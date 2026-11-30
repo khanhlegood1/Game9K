@@ -19,7 +19,7 @@ export function GameBuildUploader({ gameId, disabled = false }: { gameId: string
     setBusy(true);
     setStatus("Preparing secure upload…");
     try {
-      const intentResponse = await fetch(\`/api/studio/games/\${gameId}/uploads\`, {
+      const intentResponse = await fetch("/api/studio/games/" + gameId + "/uploads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ filename: file.name, size: file.size })
@@ -34,14 +34,14 @@ export function GameBuildUploader({ gameId, disabled = false }: { gameId: string
         headers: intent.requiredHeaders,
         body: file
       });
-      if (!uploadResponse.ok) throw new Error(\`R2 upload failed (\${uploadResponse.status}).\`);
+      if (!uploadResponse.ok) throw new Error("R2 upload failed (" + uploadResponse.status + ").");
 
       setStatus("Verifying uploaded file…");
-      const completeResponse = await fetch(\`/api/studio/versions/\${intent.versionId}/complete\`, { method: "POST" });
+      const completeResponse = await fetch("/api/studio/versions/" + intent.versionId + "/complete", { method: "POST" });
       const completeBody = await completeResponse.json();
       if (!completeResponse.ok) throw new Error(completeBody.error || "Could not verify upload.");
 
-      setStatus(\`Version \${intent.versionNumber} uploaded. It is waiting for archive inspection; it is not public.\`);
+      setStatus("Version " + intent.versionNumber + " uploaded. It is waiting for archive inspection; it is not public.");
       setFile(null);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Upload failed.");
