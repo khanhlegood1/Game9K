@@ -27,7 +27,10 @@ test("reviewer and developer preview capabilities have distinct signed scopes", 
   const reviewer = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "reviewer" }));
   assert.equal((await verifyPreviewHost(developer.hostname, { baseDomain, secret })).scope, "developer");
   assert.equal((await verifyPreviewHost(reviewer.hostname, { baseDomain, secret })).scope, "reviewer");
+  const arena = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "arena" }));
+  assert.equal((await verifyPreviewHost(arena.hostname, { baseDomain, secret })).scope, "arena");
   assert.notEqual(developer.hostname, reviewer.hostname);
+  assert.notEqual(reviewer.hostname, arena.hostname);
 });
 
 test("rejects tampered, expired and wrong-domain preview hosts", async () => {
