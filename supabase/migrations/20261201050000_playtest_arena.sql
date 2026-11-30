@@ -178,7 +178,7 @@ declare
   v_started timestamptz;
   v_completed timestamptz;
 begin
-  if p_session_id is null or p_player_id is null
+  if p_session_id is null or p_player_id is null or p_side is null or p_action is null
      or p_side not in ('left', 'right') or p_action not in ('start', 'complete') then
     raise exception 'invalid_phase_event' using errcode = '22023';
   end if;
