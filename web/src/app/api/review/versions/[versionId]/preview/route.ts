@@ -30,7 +30,7 @@ export async function POST(request: Request, context: { params: Promise<{ versio
   if (gameError || !game || game.owner_id === user.id) return NextResponse.json({ error: "Review preview is not allowed." }, { status: 403 });
   try {
     const expiresAt = Math.floor(Date.now() / 1000) + 300;
-    return NextResponse.json({ url: createPreviewUrl(game.id, version.id, expiresAt), expiresAt }, {
+    return NextResponse.json({ url: createPreviewUrl(game.id, version.id, expiresAt, "reviewer"), expiresAt }, {
       headers: { "Cache-Control": "no-store, max-age=0", Pragma: "no-cache" }
     });
   } catch (previewError) {
