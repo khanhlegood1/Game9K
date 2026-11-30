@@ -26,6 +26,10 @@ function positiveInteger(name, fallback) {
 
 const accountId = requiredEnv("R2_ACCOUNT_ID");
 const endpoint = process.env.R2_ENDPOINT || "https://" + accountId + ".r2.cloudflarestorage.com";
+const endpointUrl = new URL(endpoint);
+if (endpointUrl.protocol !== "https:" || endpointUrl.username || endpointUrl.password || endpointUrl.pathname !== "/") {
+  throw new Error("R2_ENDPOINT must be a trusted HTTPS origin without a path.");
+}
 const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"), {
   auth: { autoRefreshToken: false, persistSession: false }
 });
@@ -93,7 +97,7 @@ async function processVersion(version) {
       manifest: { schema_version: 1, files: extraction.manifest },
       scan_report: {
         status: "passed",
-        checks: ["archive_size", "zip_structure", "path_safety", "entry_limits", "symlink_rejection", "encryption_rejection", "root_index_html", "per_file_sha256"],
+        checks: ["archive_size", "zip_structure", "path_safety", "entry_limits", "symlink_rejection", "encryption_rejection", "root_index_html", "per_file_sha256", "per_file_crc32"],
         archive_bytes: downloaded.bytes,
         extracted_bytes: extraction.totalBytes,
         entry_count: extraction.entryCount,
