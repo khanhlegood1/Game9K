@@ -1,0 +1,60 @@
+name: GAME9K Preview Runtime CI
+
+on:
+  pull_request:
+    paths:
+      - "runtime/preview-worker/**"
+      - "web/src/lib/preview/**"
+      - "web/src/app/api/studio/versions/**/preview/**"
+      - "web/src/components/studio/GamePreview.tsx"
+      - "web/src/app/studio/games/**"
+      - ".github/workflows/preview-runtime-ci.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "runtime/preview-worker/**"
+      - ".github/workflows/preview-runtime-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  security-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: runtime/preview-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: runtime/preview-worker/package.json
+      - name: Install worker tooling
+        run: npm install
+      - name: Syntax check
+        run: node --check src/index.mjs && node --check src/security.mjs
+      - name: Test preview token and path security
+        run: npm test
+
+  web-ci:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
