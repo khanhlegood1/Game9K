@@ -21,11 +21,20 @@ test("creates and verifies a short-lived signed isolated hostname", async () => 
   assert.equal(token.expiresAt, expiresAt);
 });
 
+test("reviewer and developer preview capabilities have distinct signed scopes", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 300;
+  const developer = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));
+  const reviewer = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "reviewer" }));
+  assert.equal((await verifyPreviewHost(developer.hostname, { baseDomain, secret })).scope, "developer");
+  assert.equal((await verifyPreviewHost(reviewer.hostname, { baseDomain, secret })).scope, "reviewer");
+  assert.notEqual(developer.hostname, reviewer.hostname);
+});
+
 test("rejects tampered, expired and wrong-domain preview hosts", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 300;
   const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));
   const labels = url.hostname.split(".");
-  labels[3] = "s00000000000000000000000000000000";
+  labels[4] = "s00000000000000000000000000000000";
   await assert.rejects(() => verifyPreviewHost(labels.join("."), { baseDomain, secret }));
   await assert.rejects(() => verifyPreviewHost(url.hostname, { baseDomain: "other.example", secret }));
   const expired = new URL(await createPreviewHost({ gameId, versionId, expiresAt: 1000000000, baseDomain, secret }));
