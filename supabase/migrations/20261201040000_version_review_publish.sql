@@ -26,7 +26,7 @@ declare
 begin
   if p_original_filename is null
     or char_length(p_original_filename) not between 5 and 255
-    or p_original_filename !~* '\\.zip$'
+    or p_original_filename !~* '[.]zip$'
     or p_expected_size_bytes not between 1 and 104857600 then
     raise exception 'invalid_upload_metadata' using errcode = '22023';
   end if;
