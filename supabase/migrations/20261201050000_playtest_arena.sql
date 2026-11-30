@@ -241,7 +241,7 @@ declare
   v_selected uuid;
   v_vote uuid := gen_random_uuid();
 begin
-  if p_session_id is null or p_player_id is null
+  if p_session_id is null or p_player_id is null or p_choice is null
      or p_choice not in ('left', 'right', 'tie', 'neither')
      or char_length(coalesce(p_feedback, '')) > 2000 then
     raise exception 'invalid_vote' using errcode = '22023';
