@@ -33,24 +33,24 @@ test("rejects encrypted and symlink entries", () => {
     generalPurposeBitFlag: 1, compressedSize: 1, uncompressedSize: 1, externalFileAttributes: 0
   }), /encrypted_entry/);
   assert.throws(() => validateEntryMetadata({
-    generalPurposeBitFlag: 0, compressedSize: 1, uncompressedSize: 1,
+    generalPurposeBitFlag: 0, compressionMethod: 8, compressedSize: 1, uncompressedSize: 1,
     externalFileAttributes: 0o120777 << 16
   }), /symlink_entry/);
 });
 
 test("rejects oversized entries and extreme compression ratios", () => {
   assert.throws(() => validateEntryMetadata({
-    generalPurposeBitFlag: 0, compressedSize: 1, uncompressedSize: DEFAULT_LIMITS.maxFileBytes + 1,
+    generalPurposeBitFlag: 0, compressionMethod: 8, compressedSize: 1, uncompressedSize: DEFAULT_LIMITS.maxFileBytes + 1,
     externalFileAttributes: 0
   }), /file_size_limit_exceeded/);
   assert.throws(() => validateEntryMetadata({
-    generalPurposeBitFlag: 0, compressedSize: 1024, uncompressedSize: 1024 * 101,
+    generalPurposeBitFlag: 0, compressionMethod: 8, compressedSize: 1024, uncompressedSize: 1024 * 101,
     externalFileAttributes: 0
   }), /compression_ratio_limit_exceeded/);
 });
 
 test("rejects malformed entry sizes", () => {
   assert.throws(() => validateEntryMetadata({
-    generalPurposeBitFlag: 0, compressedSize: -1, uncompressedSize: 0, externalFileAttributes: 0
+    generalPurposeBitFlag: 0, compressionMethod: 8, compressedSize: -1, uncompressedSize: 0, externalFileAttributes: 0
   }), /invalid_entry_size/);
 });
