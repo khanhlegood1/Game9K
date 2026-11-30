@@ -1,0 +1,17 @@
+name = "game9k-isolated-preview"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[[r2_buckets]]
+binding = "INSPECTED_BUILDS"
+bucket_name = "game9k-inspected"
+
+# Configure a wildcard DNS record and Worker route in Cloudflare:
+# *.preview.game9k.com/*
+# Secrets are set with: npx wrangler secret put PREVIEW_SIGNING_SECRET
+# npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# npx wrangler secret put SUPABASE_URL
+[vars]
+PREVIEW_BASE_DOMAIN = "preview.game9k.com"
+PREVIEW_PARENT_ORIGINS = "https://game9k.com,https://www.game9k.com"
