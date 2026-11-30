@@ -6,6 +6,7 @@ import path from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import yauzl from "yauzl";
+import { createCrc32 } from "./crc32.mjs";
 import {
   createPathRegistry,
   DEFAULT_LIMITS,
@@ -58,6 +59,7 @@ async function extractEntry(zipfile, entry, destination, expectedSize) {
     zipfile.openReadStream(entry, (error, stream) => error ? reject(error) : resolve(stream));
   });
   const hash = createHash("sha256");
+  const crc = createCrc32();
   let bytes = 0;
   const meter = new Transform({
     transform(chunk, _encoding, callback) {
@@ -67,6 +69,7 @@ async function extractEntry(zipfile, entry, destination, expectedSize) {
         return;
       }
       hash.update(chunk);
+      crc.update(chunk);
       callback(null, chunk);
     }
   });
@@ -84,6 +87,10 @@ async function extractEntry(zipfile, entry, destination, expectedSize) {
   if (bytes !== expectedSize) {
     await rm(destination, { force: true });
     throw new Error("entry_size_mismatch");
+  }
+  if (crc.digest() !== (Number(entry.crc32) >>> 0)) {
+    await rm(destination, { force: true });
+    throw new Error("entry_crc_mismatch");
   }
   return { bytes, sha256: hash.digest("hex") };
 }
