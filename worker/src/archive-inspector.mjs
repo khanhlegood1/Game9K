@@ -98,7 +98,6 @@ async function extractEntry(zipfile, entry, destination, expectedSize) {
 export async function inspectArchive(archivePath, options = {}) {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const tempRoot = await mkdtemp(path.join(tmpdir(), "game9k-inspect-"));
-  const zipfile = await openZip(archivePath);
   const registry = createPathRegistry();
   const manifest = [];
   let entryCount = 0;
@@ -106,6 +105,7 @@ export async function inspectArchive(archivePath, options = {}) {
   let rootIndexFound = false;
 
   try {
+    const zipfile = await openZip(archivePath);
     await new Promise((resolve, reject) => {
       let settled = false;
       const fail = (error) => {
