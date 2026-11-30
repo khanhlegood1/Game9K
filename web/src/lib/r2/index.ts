@@ -5,7 +5,7 @@ const region = "auto";
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(\`Missing server environment variable: \${name}\`);
+  if (!value) throw new Error("Missing server environment variable: " + name);
   return value;
 }
 
@@ -35,9 +35,11 @@ function canonicalQuery(entries: Array<[string, string]>): string {
 function requestConfig(objectKey: string) {
   const accountId = requiredEnv("R2_ACCOUNT_ID");
   const bucket = requiredEnv("R2_BUCKET_QUARANTINE");
-  const endpoint = process.env.R2_ENDPOINT || \`https://\${accountId}.r2.cloudflarestorage.com\`;
+  const endpoint = process.env.R2_ENDPOINT || "https://" + accountId + ".r2.cloudflarestorage.com";
   const base = new URL(endpoint);
-  if (base.protocol !== "https:" || base.username || base.password) throw new Error("R2 endpoint must be a trusted HTTPS URL.");
+  if (base.protocol !== "https:" || base.username || base.password || base.pathname !== "/") {
+    throw new Error("R2 endpoint must be a trusted HTTPS origin without a path.");
+  }
   const path = "/" + [bucket, ...objectKey.split("/")].map(encodeRfc3986).join("/");
   return { base, path, url: base.origin + path, accessKey: requiredEnv("R2_ACCESS_KEY_ID"), secretKey: requiredEnv("R2_SECRET_ACCESS_KEY") };
 }
@@ -51,13 +53,12 @@ async function signingKey(secret: string, date: string): Promise<ArrayBuffer> {
 
 export async function createPresignedPutUrl(objectKey: string): Promise<string> {
   const config = requestConfig(objectKey);
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
   const date = amzDate.slice(0, 8);
-  const scope = \`\${date}/\${region}/\${service}/aws4_request\`;
+  const scope = date + "/" + region + "/" + service + "/aws4_request";
   const params: Array<[string, string]> = [
     ["X-Amz-Algorithm", algorithm],
-    ["X-Amz-Credential", \`\${config.accessKey}/\${scope}\`],
+    ["X-Amz-Credential", config.accessKey + "/" + scope],
     ["X-Amz-Date", amzDate],
     ["X-Amz-Expires", "900"],
     ["X-Amz-SignedHeaders", "content-type;host"]
@@ -72,17 +73,19 @@ export async function createPresignedPutUrl(objectKey: string): Promise<string> 
 
 export async function headR2Object(objectKey: string): Promise<{ exists: boolean; size: number | null }> {
   const config = requestConfig(objectKey);
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
   const date = amzDate.slice(0, 8);
-  const scope = \`\${date}/\${region}/\${service}/aws4_request\`;
+  const scope = date + "/" + region + "/" + service + "/aws4_request";
   const payloadHash = "UNSIGNED-PAYLOAD";
-  const canonicalHeaders = \`host:\${config.base.host}\nx-amz-content-sha256:\${payloadHash}\nx-amz-date:\${amzDate}\n\`;
+  const canonicalHeaders = "host:" + config.base.host
+    + "\nx-amz-content-sha256:" + payloadHash
+    + "\nx-amz-date:" + amzDate;
   const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
   const canonicalRequest = ["HEAD", config.path, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
   const stringToSign = [algorithm, amzDate, scope, await sha256(canonicalRequest)].join("\n");
   const signature = hex(await hmac(await signingKey(config.secretKey, date), stringToSign));
-  const authorization = \`\${algorithm} Credential=\${config.accessKey}/\${scope}, SignedHeaders=\${signedHeaders}, Signature=\${signature}\`;
+  const authorization = algorithm + " Credential=" + config.accessKey + "/" + scope
+    + ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
   const response = await fetch(config.url, {
     method: "HEAD",
     headers: { authorization, "x-amz-date": amzDate, "x-amz-content-sha256": payloadHash },
@@ -90,7 +93,7 @@ export async function headR2Object(objectKey: string): Promise<{ exists: boolean
     redirect: "error"
   });
   if (response.status === 404) return { exists: false, size: null };
-  if (!response.ok) throw new Error(\`R2 HEAD failed with status \${response.status}.\`);
+  if (!response.ok) throw new Error("R2 HEAD failed with status " + response.status + ".");
   const size = Number(response.headers.get("content-length"));
   return { exists: true, size: Number.isSafeInteger(size) ? size : null };
 }
