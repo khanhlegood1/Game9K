@@ -16,7 +16,7 @@ export default async function ReviewQueuePage() {
   if (roleError || !roles?.some(({ role }) => role === "reviewer" || role === "admin")) redirect("/studio");
 
   const { data: versions, error } = await admin.from("game_versions")
-    .select("id,game_id,version_number,status,created_at,changelog,manifest,scan_report")
+    .select("id,game_id,version_number,status,created_at,submitted_at,changelog,manifest,scan_report")
     .eq("status", "in_review").order("submitted_at", { ascending: true });
   if (error) throw new Error("Could not load the review queue.");
   const gameIds = Array.from(new Set((versions || []).map((version) => version.game_id)));
@@ -37,7 +37,7 @@ export default async function ReviewQueuePage() {
             return (
               <article className="version-list-item" key={version.id}>
                 <div className="version-list-meta"><div><p className="eyebrow">{game.slug}</p><h2>{game.title} · v{version.version_number}</h2></div><span className="status-pill status-in_review">in review</span></div>
-                <p className="muted-copy">Submitted {new Date(version.created_at).toLocaleString("vi-VN")}</p>
+                <p className="muted-copy">Submitted {new Date(version.submitted_at || version.created_at).toLocaleString("vi-VN")}</p>
                 <h3>Changelog</h3><p>{version.changelog || "No changelog supplied."}</p>
                 <details><summary>Technical inspection report</summary><pre className="review-json">{JSON.stringify({ scan_report: version.scan_report, manifest: version.manifest }, null, 2)}</pre></details>
                 <ReviewPreview versionId={version.id} />
