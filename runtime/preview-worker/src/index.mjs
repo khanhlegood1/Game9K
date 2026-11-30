@@ -78,7 +78,6 @@ export default {
     headers.set("Referrer-Policy", "no-referrer");
     headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
-    headers.set("X-Frame-Options", "SAMEORIGIN");
     if (assetPath.toLowerCase().endsWith(".html")) {
       headers.set("Content-Type", "text/html; charset=utf-8");
     }
