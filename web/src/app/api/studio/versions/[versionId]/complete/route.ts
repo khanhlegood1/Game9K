@@ -20,7 +20,11 @@ export async function POST(_request: Request, context: { params: Promise<{ versi
       .eq("id", versionId).maybeSingle();
     if (error || !version) return NextResponse.json({ error: "Upload version not found." }, { status: 404 });
 
-    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);\n    if (!roles?.some(({ role }) => role === "developer" || role === "admin")) {\n      return NextResponse.json({ error: "Approved developer access required." }, { status: 403 });\n    }\n    const { data: game } = await supabase.from("games").select("id")
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+    if (!roles?.some(({ role }) => role === "developer" || role === "admin")) {
+      return NextResponse.json({ error: "Approved developer access required." }, { status: 403 });
+    }
+    const { data: game } = await supabase.from("games").select("id")
       .eq("id", version.game_id).eq("owner_id", user.id).maybeSingle();
     if (!game) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
     if (version.status === "uploaded") return NextResponse.json({ ok: true, status: "uploaded", versionId });
