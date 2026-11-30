@@ -63,9 +63,9 @@ export async function createPresignedPutUrl(objectKey: string): Promise<string> 
     ["X-Amz-SignedHeaders", "content-type;host"]
   ];
   const query = canonicalQuery(params);
-  const canonicalHeaders = "content-type:application/zip\\nhost:" + config.base.host + "\\n";
-  const canonicalRequest = ["PUT", config.path, query, canonicalHeaders, "content-type;host", "UNSIGNED-PAYLOAD"].join("\\n");
-  const stringToSign = [algorithm, amzDate, scope, await sha256(canonicalRequest)].join("\\n");
+  const canonicalHeaders = "content-type:application/zip\nhost:" + config.base.host;
+  const canonicalRequest = ["PUT", config.path, query, canonicalHeaders, "content-type;host", "UNSIGNED-PAYLOAD"].join("\n");
+  const stringToSign = [algorithm, amzDate, scope, await sha256(canonicalRequest)].join("\n");
   const signature = hex(await hmac(await signingKey(config.secretKey, date), stringToSign));
   return config.url + "?" + query + "&X-Amz-Signature=" + signature;
 }
@@ -77,10 +77,10 @@ export async function headR2Object(objectKey: string): Promise<{ exists: boolean
   const date = amzDate.slice(0, 8);
   const scope = \`\${date}/\${region}/\${service}/aws4_request\`;
   const payloadHash = "UNSIGNED-PAYLOAD";
-  const canonicalHeaders = \`host:\${config.base.host}\\nx-amz-content-sha256:\${payloadHash}\\nx-amz-date:\${amzDate}\\n\`;
+  const canonicalHeaders = \`host:\${config.base.host}\nx-amz-content-sha256:\${payloadHash}\nx-amz-date:\${amzDate}\n\`;
   const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
-  const canonicalRequest = ["HEAD", config.path, "", canonicalHeaders, signedHeaders, payloadHash].join("\\n");
-  const stringToSign = [algorithm, amzDate, scope, await sha256(canonicalRequest)].join("\\n");
+  const canonicalRequest = ["HEAD", config.path, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+  const stringToSign = [algorithm, amzDate, scope, await sha256(canonicalRequest)].join("\n");
   const signature = hex(await hmac(await signingKey(config.secretKey, date), stringToSign));
   const authorization = \`\${algorithm} Credential=\${config.accessKey}/\${scope}, SignedHeaders=\${signedHeaders}, Signature=\${signature}\`;
   const response = await fetch(config.url, {
