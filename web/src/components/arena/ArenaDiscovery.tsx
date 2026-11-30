@@ -21,7 +21,7 @@ export function ArenaDiscovery() {
   }, []);
   if (loading) return <p className="notice">Loading active playtests…</p>;
   if (message) return <p className="notice error">{message}</p>;
-  if (!battles.length) return <div className="arena-empty"><span className="arena-mark">A/B</span><h2>No active playtests yet</h2><p>When creators submit two inspected builds to the Arena, they'll appear here.</p></div>;
+  if (!battles.length) return <div className="arena-empty"><span className="arena-mark">A/B</span><h2>No active playtests yet</h2><p>When creators submit two inspected builds to the Arena, they&apos;ll appear here.</p></div>;
   return <div className="arena-battle-grid">{battles.map((battle) => (
     <article className="arena-battle-card" key={battle.id}>
       <p className="eyebrow">{battle.game.category.toUpperCase()} · VERSION BATTLE</p>
