@@ -11,6 +11,7 @@ export async function POST(request: Request, context: { params: Promise<{ gameId
   try {
     const { gameId } = await context.params;
     if (!/^[0-9a-f-]{36}$/i.test(gameId)) return NextResponse.json({ error: "Invalid game ID." }, { status: 400 });
+
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
@@ -27,12 +28,16 @@ export async function POST(request: Request, context: { params: Promise<{ gameId
     }
 
     let body: { filename?: unknown; size?: unknown };
-    try { body = await request.json() as { filename?: unknown; size?: unknown }; }
-    catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
+    try {
+      body = await request.json() as { filename?: unknown; size?: unknown };
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 });
+    }
+
     if (typeof body.filename !== "string" || typeof body.size !== "number"
       || !Number.isSafeInteger(body.size) || body.size < 1 || body.size > MAX_UPLOAD_BYTES
-      || body.filename.length > 255 || !/\.zip$/i.test(body.filename)
-      || /[\/\\\\\u0000-\u001f]/.test(body.filename)) {
+      || body.filename.length < 5 || body.filename.length > 255 || !/\.zip$/i.test(body.filename)
+      || /[\/\\\u0000-\u001f]/.test(body.filename)) {
       return NextResponse.json({ error: "Choose a ZIP file between 1 byte and 100 MiB." }, { status: 400 });
     }
 
@@ -56,13 +61,14 @@ export async function POST(request: Request, context: { params: Promise<{ gameId
         .eq("id", data.version_id).eq("status", "upload_pending");
       throw signError;
     }
+
     return NextResponse.json({
       versionId: data.version_id,
       versionNumber: data.version_number,
       uploadUrl,
       expiresAt: data.expires_at,
       requiredHeaders: { "Content-Type": "application/zip" }
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Upload intent error", error);
     return NextResponse.json({ error: "Upload service is not configured or temporarily unavailable." }, { status: 503 });
