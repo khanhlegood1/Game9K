@@ -19,6 +19,16 @@ export default async function ReviewQueuePage() {
     .select("id,game_id,version_number,status,created_at,submitted_at,changelog,manifest,scan_report")
     .eq("status", "in_review").order("submitted_at", { ascending: true });
   if (error) throw new Error("Could not load the review queue.");
+  const versionIds = (versions || []).map((version) => version.id);
+  const { data: decisions } = versionIds.length
+    ? await admin.from("review_decisions").select("game_version_id,gate").in("game_version_id", versionIds)
+    : { data: [] };
+  const gatesByVersion = new Map<string, string[]>();
+  for (const decision of decisions || []) {
+    const current = gatesByVersion.get(decision.game_version_id) || [];
+    current.push(decision.gate);
+    gatesByVersion.set(decision.game_version_id, current);
+  }
   const gameIds = Array.from(new Set((versions || []).map((version) => version.game_id)));
   const { data: games } = gameIds.length
     ? await admin.from("games").select("id,title,slug,owner_id").in("id", gameIds)
@@ -41,7 +51,7 @@ export default async function ReviewQueuePage() {
                 <h3>Changelog</h3><p>{version.changelog || "No changelog supplied."}</p>
                 <details><summary>Technical inspection report</summary><pre className="review-json">{JSON.stringify({ scan_report: version.scan_report, manifest: version.manifest }, null, 2)}</pre></details>
                 <ReviewPreview versionId={version.id} />
-                <ReviewDecisionPanel versionId={version.id} />
+                <ReviewDecisionPanel versionId={version.id} completedGates={gatesByVersion.get(version.id) || []} />
               </article>
             );
           })}
