@@ -42,17 +42,18 @@ export async function POST(request: Request, context: { params: Promise<{ gameId
     }
 
     const admin = createAdminClient();
-    const { data, error } = await admin.rpc("create_game_upload_intent", {
+    const { data: rawIntent, error } = await admin.rpc("create_game_upload_intent", {
       p_game_id: gameId,
       p_owner_id: user.id,
       p_original_filename: body.filename,
       p_expected_size_bytes: body.size
     }).single();
-    if (error || !data) {
+    if (error || !rawIntent) {
       console.error("create_game_upload_intent failed", error?.message);
       return NextResponse.json({ error: "Could not create upload intent." }, { status: 409 });
     }
 
+    const data = rawIntent as unknown as { version_id: string; version_number: number; object_key: string; expires_at: string };
     let uploadUrl: string;
     try {
       uploadUrl = await createPresignedPutUrl(data.object_key);
