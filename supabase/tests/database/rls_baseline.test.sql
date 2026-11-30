@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(17);
+select plan(20);
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'profiles'), 'RLS enabled on profiles');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'user_roles'), 'RLS enabled on user_roles');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'games'), 'RLS enabled on games');
@@ -23,3 +23,8 @@ select ok((select exists (select 1 from pg_enum e join pg_type t on t.oid = e.en
 select ok(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'game_versions' and column_name = 'upload_intent_id'), 'upload intent identifier exists');
 select * from finish();
 rollback;
+
+-- Upload-intent creation is server-only and must be SECURITY DEFINER.
+select ok(exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'create_game_upload_intent' and p.prosecdef), 'upload intent RPC is SECURITY DEFINER');
+select ok(has_function_privilege('service_role', 'public.create_game_upload_intent(uuid,uuid,text,bigint)', 'EXECUTE'), 'service role can create upload intents');
+select ok(not has_function_privilege('authenticated', 'public.create_game_upload_intent(uuid,uuid,text,bigint)', 'EXECUTE'), 'authenticated clients cannot call upload intent RPC');
