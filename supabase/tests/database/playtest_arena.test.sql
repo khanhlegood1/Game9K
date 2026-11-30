@@ -2,13 +2,15 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(25);
+select plan(27);
 
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'playtest_battles'), 'battle table has RLS enabled');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'playtest_sessions'), 'session table has RLS enabled');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'playtest_votes'), 'vote table has RLS enabled');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'playtest_events'), 'event table has RLS enabled');
 select ok(not exists (select 1 from pg_policies where schemaname = 'public' and tablename in ('playtest_battles','playtest_sessions','playtest_votes','playtest_events')), 'Arena tables expose no direct client policies');
+select ok(exists (select 1 from pg_trigger where tgname = 'game_version_revoke_arena_battles' and not tgisinternal), 'ineligible build status automatically closes its Arena battles');
+select ok(pg_get_functiondef('public.revoke_ineligible_arena_battles()'::regprocedure) like '%closed%', 'status trigger revokes open battle access');
 
 select ok(exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'create_playtest_battle' and p.prosecdef), 'battle creation is SECURITY DEFINER');
 select ok(exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'start_playtest_session' and p.prosecdef), 'session creation is SECURITY DEFINER');
