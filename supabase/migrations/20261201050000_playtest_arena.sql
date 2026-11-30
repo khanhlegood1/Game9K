@@ -297,6 +297,30 @@ begin
 end;
 $function$;
 
+
+create or replace function public.revoke_ineligible_arena_battles()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.status not in ('preview_ready', 'approved', 'published', 'superseded') then
+    update public.playtest_battles
+    set status = 'closed', closed_at = now()
+    where status = 'open'
+      and (version_a_id = new.id or version_b_id = new.id);
+  end if;
+  return new;
+end;
+$function$;
+
+create trigger game_version_revoke_arena_battles
+after update of status on public.game_versions
+for each row
+when (old.status is distinct from new.status)
+execute function public.revoke_ineligible_arena_battles();
+
 revoke all on function public.close_playtest_battle(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.close_playtest_battle(uuid, uuid) to service_role;
 
