@@ -18,7 +18,7 @@ Arena preview URLs are short-lived, HMAC-signed host capabilities using the `a` 
 
 ## Ranking model
 
-The leaderboard uses an iterative Bradley–Terry maximum-likelihood approximation over pairwise comparisons. Left/right votes are mapped back to the underlying version IDs using the randomized session assignment. Ties contribute half a win to each version; “neither” is retained in vote totals but excluded from preference fitting. Scores are relative within a game's observed comparison graph and are not absolute quality or safety scores. Comparisons, wins, ties and losses are shown beside each rating.
+The leaderboard uses an iterative Bradley–Terry maximum-likelihood approximation over pairwise comparisons. Left/right votes are mapped back to the underlying version IDs using the randomized session assignment. Ties contribute half a win to each version; “neither” is retained in vote totals but excluded from preference fitting. Scores are relative within a game's observed comparison graph and are not absolute quality or safety scores. Comparisons, wins, ties and losses are shown beside each rating. The UI also shows an approximate 95% rating range using a diagonal-information standard-error approximation; it is a directional uncertainty indicator, not a full covariance-adjusted confidence interval.
 
 ## Privacy and anti-abuse boundaries
 
