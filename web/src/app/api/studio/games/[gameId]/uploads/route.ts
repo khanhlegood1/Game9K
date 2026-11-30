@@ -48,7 +48,7 @@ export async function POST(request: Request, context: { params: Promise<{ gameId
       return NextResponse.json({ error: "Could not create upload intent." }, { status: 409 });
     }
 
-    const uploadUrl = await createPresignedPutUrl(data.object_key);
+    let uploadUrl: string;\n    try { uploadUrl = await createPresignedPutUrl(data.object_key); }\n    catch (signError) {\n      await admin.from("game_versions").update({ status: "quarantined" }).eq("id", data.version_id).eq("status", "upload_pending");\n      throw signError;\n    }
     return NextResponse.json({
       versionId: data.version_id,
       versionNumber: data.version_number,
