@@ -74,15 +74,16 @@ async function processVersion(version) {
   const archivePath = path.join(workDir, "build.zip");
   let extraction = null;
   try {
-    if (!version.upload_expected_size_bytes ||
-        version.upload_expected_size_bytes > limits.maxArchiveBytes) {
+    const expectedBytes = Number(version.upload_expected_size_bytes);
+    if (!Number.isSafeInteger(expectedBytes) || expectedBytes < 1 ||
+        expectedBytes > limits.maxArchiveBytes) {
       throw new Error("archive_size_limit_exceeded");
     }
     const downloaded = await downloadQuarantineObject(
       s3,
       quarantineBucket,
       version.original_object_key,
-      version.upload_expected_size_bytes,
+      expectedBytes,
       archivePath,
       limits.maxArchiveBytes
     );
