@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(19);
+select plan(18);
 
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'game_release_events'), 'release audit ledger has RLS enabled');
 select ok(not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'game_release_events'), 'release audit ledger has no client policies');
