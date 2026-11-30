@@ -8,8 +8,9 @@ const gates = [
   { id: "learning_quality", label: "Learning quality" }
 ] as const;
 
-export function ReviewDecisionPanel({ versionId }: { versionId: string }) {
-  const [gate, setGate] = useState<(typeof gates)[number]["id"]>("technical");
+export function ReviewDecisionPanel({ versionId, completedGates = [] }: { versionId: string; completedGates?: string[] }) {
+  const remainingGates = gates.filter((item) => !completedGates.includes(item.id));
+  const [gate, setGate] = useState<(typeof gates)[number]["id"]>(remainingGates[0]?.id || "technical");
   const [decision, setDecision] = useState("approved");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,13 +33,13 @@ export function ReviewDecisionPanel({ versionId }: { versionId: string }) {
   return (
     <div className="review-decision-panel">
       <div className="form-grid">
-        <label>Review gate<select value={gate} onChange={(event) => setGate(event.target.value as typeof gate)}>{gates.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+        <label>Review gate<select value={gate} onChange={(event) => setGate(event.target.value as typeof gate)} disabled={remainingGates.length === 0}>{remainingGates.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
         <label>Decision<select value={decision} onChange={(event) => setDecision(event.target.value)}><option value="approved">Approve gate</option><option value="changes_requested">Request changes</option><option value="rejected">Reject version</option></select></label>
       </div>
       <label>Reviewer notes<textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} maxLength={4000} placeholder="Record evidence and rationale…" /></label>
-      <button className="button primary" type="button" disabled={busy} onClick={submit}>{busy ? "Saving…" : "Record review decision →"}</button>
+      <button className="button primary" type="button" disabled={busy || remainingGates.length === 0} onClick={submit}>{remainingGates.length === 0 ? "All gates decided" : busy ? "Saving…" : "Record review decision →"}</button>
       {message ? <p className="notice" role="status">{message}</p> : null}
-      <p className="muted-copy">Each gate can be decided once. Three independent approvals are required before publishing.</p>
+      <p className="muted-copy">Completed gates: {completedGates.length ? completedGates.join(", ") : "none"}. Each gate can be decided once; three approvals are required before publishing.</p>
     </div>
   );
 }
