@@ -26,7 +26,9 @@ export async function POST(request: Request, context: { params: Promise<{ gameId
       return NextResponse.json({ error: "Game not found or not accepting a new build." }, { status: 404 });
     }
 
-    let body: { filename?: unknown; size?: unknown };\n    try { body = await request.json() as { filename?: unknown; size?: unknown }; }\n    catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
+    let body: { filename?: unknown; size?: unknown };
+    try { body = await request.json() as { filename?: unknown; size?: unknown }; }
+    catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
     if (typeof body.filename !== "string" || typeof body.size !== "number"
       || !Number.isSafeInteger(body.size) || body.size < 1 || body.size > MAX_UPLOAD_BYTES
       || body.filename.length > 255 || !/\.zip$/i.test(body.filename)
