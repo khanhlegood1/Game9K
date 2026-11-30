@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildPreviewCsp,
+  createPreviewHost,
+  safeObjectPath,
+  verifyPreviewHost
+} from "../src/security.mjs";
+
+const gameId = "123e4567-e89b-42d3-a456-426614174000";
+const versionId = "123e4567-e89b-42d3-a456-426614174001";
+const secret = "0123456789abcdef0123456789abcdef";
+const baseDomain = "preview.game9k.com";
+
+test("creates and verifies a short-lived signed isolated hostname", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 300;
+  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));
+  const token = await verifyPreviewHost(url.hostname, { baseDomain, secret });
+  assert.equal(token.gameId, gameId);
+  assert.equal(token.versionId, versionId);
+  assert.equal(token.expiresAt, expiresAt);
+});
+
+test("rejects tampered, expired and wrong-domain preview hosts", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 300;
+  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));
+  const labels = url.hostname.split(".");
+  labels[3] = "sAAAAAAAAAAAAAAAAAAAAAA";
+  await assert.rejects(() => verifyPreviewHost(labels.join("."), { baseDomain, secret }));
+  await assert.rejects(() => verifyPreviewHost(url.hostname, { baseDomain: "other.example", secret }));
+  const expired = new URL(await createPreviewHost({ gameId, versionId, expiresAt: 1000000000, baseDomain, secret }));
+  await assert.rejects(() => verifyPreviewHost(expired.hostname, { baseDomain, secret }));
+});
+
+test("normalizes asset path and rejects traversal and malformed encoding", () => {
+  assert.equal(safeObjectPath("/"), "index.html");
+  assert.equal(safeObjectPath("/assets/app.js"), "assets/app.js");
+  assert.throws(() => safeObjectPath("/%2e%2e/secrets.txt"));
+  assert.throws(() => safeObjectPath("/assets/%2F%2e%2e/secret"));
+  assert.throws(() => safeObjectPath("/assets/%ZZ"));
+});
+
+test("CSP only allows configured HTTPS parent origins", () => {
+  const csp = buildPreviewCsp("https://game9k.com,https://www.game9k.com");
+  assert.match(csp, /frame-ancestors https:\/\/game9k.com https:\/\/www.game9k.com/);
+  assert.throws(() => buildPreviewCsp("https://game9k.com,https://evil.example/path"));
+  assert.throws(() => buildPreviewCsp(""));
+});
