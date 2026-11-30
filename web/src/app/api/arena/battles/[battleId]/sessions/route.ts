@@ -13,6 +13,7 @@ export async function POST(request: Request, context: { params: Promise<{ battle
   const session = await createClient();
   const { data: { user } } = await session.auth.getUser();
   if (!user) return NextResponse.json({ error: "Sign in to enter the Arena." }, { status: 401 });
+  if (!process.env.PREVIEW_SIGNING_SECRET || !process.env.PREVIEW_BASE_DOMAIN) return NextResponse.json({ error: "Arena preview runtime is not configured." }, { status: 503 });
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("start_playtest_session", { p_battle_id: battleId, p_player_id: user.id });
   if (error || !data?.[0]) {
@@ -22,7 +23,7 @@ export async function POST(request: Request, context: { params: Promise<{ battle
   const { data: battle } = await admin.from("playtest_battles").select("game_id").eq("id", battleId).maybeSingle();
   if (!battle) return NextResponse.json({ error: "Battle not found." }, { status: 404 });
   try {
-    const expiresAt = Math.floor(Date.now() / 1000) + 300;
+    const expiresAt = Math.floor(Date.now() / 1000) + 600;
     return NextResponse.json({
       sessionId: result.session_id,
       leftVersionId: result.left_version_id,
