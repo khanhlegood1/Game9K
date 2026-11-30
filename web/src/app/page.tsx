@@ -16,7 +16,7 @@ export default function HomePage() {
         <nav aria-label="Main navigation">
           <a href="#play">PLAY</a><a href="#learn">LEARN</a><a href="#loyalty">LOYALTY</a><a href="#launchpad">LAUNCHPAD</a><a href="#studio">STUDIO</a>
         </nav>
-        <a className="sign-in" href="#join">Join GAME9K <span aria-hidden="true">↗</span></Link>
+        <a className="sign-in" href="#join">Join GAME9K <span aria-hidden="true">↗</span></a>
       </header>
 
       <section className="hero">
@@ -24,7 +24,7 @@ export default function HomePage() {
           <p className="eyebrow">LEARN THROUGH PLAY · PLAY TO CREATE</p>
           <h1>Play smarter.<br/><span className="mint">Grow together.</span></h1>
           <p className="hero-description">A curated world of educational games where every play session can build knowledge, every achievement has meaning, and every great creator can grow version by version.</p>
-          <div className="hero-actions"><a className="button primary" href="#play">Explore games <span>→</span></Link><a className="button secondary" href="#studio">For creators</a></div>
+          <div className="hero-actions"><a className="button primary" href="#play">Explore games <span>→</span></a><a className="button secondary" href="#studio">For creators</a></div>
           <div className="culture"><span>K1 · KNOW</span><i/><span>K2 · KINSHIP</span><i/><span>K3 · KREATE</span></div>
         </div>
         <div className="hero-visual" aria-label="GAME9K learning universe illustration"><div className="halo"/><div className="planet-core">9K</div><div className="orbit orbit-a"/><div className="orbit orbit-b"/><span className="float-tag tag-one">KNOW</span><span className="float-tag tag-two">CREATE</span><span className="float-tag tag-three">LEVEL UP</span></div>
