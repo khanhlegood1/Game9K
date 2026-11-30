@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(20);
+select plan(24);
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'profiles'), 'RLS enabled on profiles');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'user_roles'), 'RLS enabled on user_roles');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'games'), 'RLS enabled on games');
@@ -26,6 +26,12 @@ select ok(exists (select 1 from information_schema.columns where table_schema = 
 select ok(exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'create_game_upload_intent' and p.prosecdef), 'upload intent RPC is SECURITY DEFINER');
 select ok(has_function_privilege('service_role', 'public.create_game_upload_intent(uuid,uuid,text,bigint)', 'EXECUTE'), 'service role can create upload intents');
 select ok(not has_function_privilege('authenticated', 'public.create_game_upload_intent(uuid,uuid,text,bigint)', 'EXECUTE'), 'authenticated clients cannot call upload intent RPC');
+
+-- Archive inspection is claimed only by the trusted worker.
+select ok(exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'claim_next_upload_for_inspection' and p.prosecdef), 'inspection claim RPC is SECURITY DEFINER');
+select ok(has_function_privilege('service_role', 'public.claim_next_upload_for_inspection()', 'EXECUTE'), 'service role can claim uploads for inspection');
+select ok(not has_function_privilege('authenticated', 'public.claim_next_upload_for_inspection()', 'EXECUTE'), 'authenticated clients cannot claim uploads for inspection');
+select ok(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'game_versions' and column_name = 'scan_started_at'), 'inspection claim timestamp exists');
 
 select * from finish();
 rollback;
