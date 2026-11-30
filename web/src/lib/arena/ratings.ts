@@ -7,6 +7,9 @@ export type ArenaVote = {
 export type ArenaRating = {
   versionId: string;
   rating: number;
+  ratingLow: number;
+  ratingHigh: number;
+  uncertainty: number;
   comparisons: number;
   wins: number;
   ties: number;
@@ -57,12 +60,31 @@ export function calculateBradleyTerry(versionIds: string[], votes: ArenaVote[]):
     const geometricMean = Math.exp(logs.reduce((sum, value) => sum + value, 0) / Math.max(1, logs.length));
     for (const id of ids) strength.set(id, (next.get(id) || 1) / geometricMean);
   }
-  return ids.map((versionId) => ({
+  const information = new Map(ids.map((id) => [id, 0]));
+  for (const [key, count] of pairs) {
+    const [a, b] = key.split("|");
+    const sa = strength.get(a) || 1;
+    const sb = strength.get(b) || 1;
+    const p = sa / (sa + sb);
+    const info = count * p * (1 - p);
+    information.set(a, (information.get(a) || 0) + info);
+    information.set(b, (information.get(b) || 0) + info);
+  }
+  return ids.map((versionId) => {
+    const rating = 1000 + 400 * Math.log10(strength.get(versionId) || 1);
+    const info = information.get(versionId) || 0;
+    const standardError = info > 0 ? 1 / Math.sqrt(info) : 2;
+    const margin = 1.96 * (400 / Math.LN10) * standardError;
+    return {
     versionId,
-    rating: Math.round(1000 + 400 * Math.log10(strength.get(versionId) || 1)),
+    rating: Math.round(rating),
+    ratingLow: Math.round(rating - margin),
+    ratingHigh: Math.round(rating + margin),
+    uncertainty: Math.round(margin),
     comparisons: comparisons.get(versionId) || 0,
     wins: wins.get(versionId) || 0,
     ties: ties.get(versionId) || 0,
     losses: losses.get(versionId) || 0
-  })).sort((a, b) => b.rating - a.rating || b.comparisons - a.comparisons);
+  };
+  }).sort((a, b) => b.rating - a.rating || b.comparisons - a.comparisons);
 }
