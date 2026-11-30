@@ -23,7 +23,7 @@ export async function POST(request: Request, context: { params: Promise<{ gameId
 
     const { data: game, error: gameError } = await supabase.from("games").select("id,status")
       .eq("id", gameId).eq("owner_id", user.id).maybeSingle();
-    if (gameError || !game || !["draft", "rejected"].includes(game.status)) {
+    if (gameError || !game || !["draft", "rejected", "published"].includes(game.status)) {
       return NextResponse.json({ error: "Game not found or not accepting a new build." }, { status: 404 });
     }
 

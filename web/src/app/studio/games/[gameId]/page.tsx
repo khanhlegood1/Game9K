@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { GameBuildUploader } from "@/components/studio/GameBuildUploader";
 import { GamePreview } from "@/components/studio/GamePreview";
+import { VersionReleaseActions } from "@/components/studio/VersionReleaseActions";
 import { updateGame } from "../actions";
 
 type GameRecord = {
@@ -30,7 +31,7 @@ export default async function EditGamePage({ params, searchParams }: {
   if (!data) notFound();
   const game = data as GameRecord;
   const { data: versions } = await supabase.from("game_versions")
-    .select("id,version_number,status,created_at")
+    .select("id,version_number,status,created_at,changelog")
     .eq("game_id", game.id).order("version_number", { ascending: false });
   const objectives = Array.isArray(game.learning_objectives) ? game.learning_objectives.join("\n") : "";
 
@@ -65,16 +66,22 @@ export default async function EditGamePage({ params, searchParams }: {
                   <span className={"status-pill status-" + version.status}>{version.status.replace("_", " ")}</span>
                 </div>
                 {version.status === "preview_ready" ? (
-                  <GamePreview versionId={version.id} versionNumber={version.version_number} />
+                  <>
+                    <GamePreview versionId={version.id} versionNumber={version.version_number} />
+                    <VersionReleaseActions gameId={game.id} versionId={version.id} status={version.status} changelog={version.changelog} />
+                  </>
                 ) : (
-                  <p className="muted-copy">Preview becomes available after secure archive inspection succeeds.</p>
+                  <>
+                    <p className="muted-copy">This version is not currently available for preview or release actions.</p>
+                    <VersionReleaseActions gameId={game.id} versionId={version.id} status={version.status} changelog={version.changelog} />
+                  </>
                 )}
               </div>
             ))}
           </div>
         )}
       </section>
-      <GameBuildUploader gameId={game.id} disabled={game.status !== "draft" && game.status !== "rejected"} />
+      <GameBuildUploader gameId={game.id} disabled={game.status !== "draft" && game.status !== "rejected" && game.status !== "published"} />
     </main>
   );
 }

@@ -6,7 +6,7 @@ This Cloudflare Worker serves inspected HTML5 files from a private R2 bucket on 
 
 - Studio creates a five-minute HMAC-SHA256 capability hostname after authenticating the developer and checking game ownership and `preview_ready` status.
 - The host encodes game ID, version ID, expiry and a truncated 128-bit signature in separate DNS labels. The signature is checked on every asset request.
-- The Worker also checks the current Supabase version status on every request. A version that is no longer `preview_ready` is not served.
+- The Worker also checks the current Supabase version status on every request. A developer preview is served only while the version is `preview_ready`; a reviewer capability is served only while the version is `in_review`. Other states revoke access.
 - The Worker reads only the configured private inspected R2 bucket. No public bucket URL is exposed.
 - Only GET and HEAD are accepted. Paths are decoded once and traversal, backslashes, control characters and malformed encodings are rejected.
 - Responses use a restrictive CSP, no-store caching, no-referrer and disabled sensitive browser permissions.

@@ -12,7 +12,7 @@ function response(status, message) {
   });
 }
 
-async function lookupVersion(env, versionId, gameId) {
+async function lookupVersion(env, versionId, gameId, tokenScope) {
   const url = new URL("/rest/v1/game_versions", env.SUPABASE_URL);
   url.searchParams.set("select", "status,inspected_object_key");
   url.searchParams.set("id", "eq." + versionId);
@@ -31,7 +31,8 @@ async function lookupVersion(env, versionId, gameId) {
   const rows = await result.json();
   if (!Array.isArray(rows) || rows.length !== 1) return null;
   const row = rows[0];
-  if (row.status !== "preview_ready" || typeof row.inspected_object_key !== "string") return null;
+  const allowedStatus = tokenScope === "reviewer" ? "in_review" : "preview_ready";
+  if (row.status !== allowedStatus || typeof row.inspected_object_key !== "string") return null;
   if (!row.inspected_object_key.startsWith("games/" + gameId + "/versions/" + versionId + "/")) return null;
   return row;
 }
@@ -59,7 +60,7 @@ export default {
 
     let version;
     try {
-      version = await lookupVersion(env, token.versionId, token.gameId);
+      version = await lookupVersion(env, token.versionId, token.gameId, token.scope);
     } catch {
       return response(503, "Preview authorization is temporarily unavailable");
     }
