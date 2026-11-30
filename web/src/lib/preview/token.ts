@@ -13,7 +13,7 @@ export function createPreviewUrl(gameId: string, versionId: string, expiresAt: n
     throw new Error("Preview base domain is not configured.");
   }
   const message = gameId.toLowerCase() + "." + versionId.toLowerCase() + "." + String(expiresAt);
-  const signature = createHmac("sha256", secret).update(message).digest().subarray(0, 16).toString("base64url");
+  const signature = createHmac("sha256", secret).update(message).digest().subarray(0, 16).toString("hex");
   const gameHex = gameId.replace(/-/g, "").toLowerCase();
   const versionHex = versionId.replace(/-/g, "").toLowerCase();
   const hostname = "g" + gameHex + ".v" + versionHex + ".e" + expiresAt + ".s" + signature + "." + baseDomain.toLowerCase();
