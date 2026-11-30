@@ -1,0 +1,35 @@
+name: GAME9K ZIP Worker CI
+
+on:
+  pull_request:
+    paths:
+      - "worker/**"
+      - ".github/workflows/worker-ci.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "worker/**"
+      - ".github/workflows/worker-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: Run archive policy tests
+        run: npm test
