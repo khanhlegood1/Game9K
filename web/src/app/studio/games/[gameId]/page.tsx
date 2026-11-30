@@ -33,7 +33,7 @@ export default async function EditGamePage({ params, searchParams }: {
   return (
     <main className="site-shell studio-shell">
       <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><Link className="button secondary" href="/studio/games">All games</Link></header>
-      <section className="studio-heading"><p className="eyebrow">GAME RECORD · DRAFT MANAGEMENT</p><div className="studio-heading-row"><div><h1>{game.title}</h1><p className="muted-copy">/{game.slug} · Updated {new Date(game.updated_at).toLocaleString("vi-VN")}</p></div><span className={\`status-pill status-\${game.status}\`}>{game.status.replace("_", " ")}</span></div></section>
+      <section className="studio-heading"><p className="eyebrow">GAME RECORD · DRAFT MANAGEMENT</p><div className="studio-heading-row"><div><h1>{game.title}</h1><p className="muted-copy">/{game.slug} · Updated {new Date(game.updated_at).toLocaleString("vi-VN")}</p></div><span className={"status-pill status-" + game.status}>{game.status.replace("_", " ")}</span></div></section>
       {query.saved || query.created ? <p className="notice success">Game draft saved.</p> : null}
       {query.error && errors[query.error] ? <p className="notice error">{errors[query.error]}</p> : null}
       {game.status !== "draft" && game.status !== "rejected" ? <p className="notice">This record is read-only while its review or publication state is active.</p> : <form action={updateGame} className="studio-form">
