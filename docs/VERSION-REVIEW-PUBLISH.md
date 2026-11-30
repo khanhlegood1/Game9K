@@ -28,7 +28,7 @@ Migration `20261201040000_version_review_publish.sql` creates:
 - `rollback_game_release`: owner/developer or admin atomically restores a previously published version.
 - `game_release_events`: append-only release audit ledger.
 
-All RPCs are SECURITY DEFINER with an empty search_path and EXECUTE granted only to `service_role`. The application server must authenticate the session and pass the authenticated actor ID; never accept actor IDs from request bodies. Client RLS cannot write release states, decisions or audit events.
+All RPCs are SECURITY DEFINER with an empty search_path and EXECUTE granted only to `service_role`. The application server must authenticate the session and pass the authenticated actor ID; never accept actor IDs from request bodies. Preview capabilities are scope-signed: developer tokens are valid only for `preview_ready`, reviewer tokens only for `in_review`. Client RLS cannot write release states, decisions or audit events.
 
 ## Operational sequence
 
