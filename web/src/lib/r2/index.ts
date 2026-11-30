@@ -28,7 +28,7 @@ function encodeRfc3986(value: string): string {
 
 function canonicalQuery(entries: Array<[string, string]>): string {
   return entries.map(([key, value]) => [encodeRfc3986(key), encodeRfc3986(value)] as const)
-    .sort(([ak, av], [bk, bv]) => ak.localeCompare(bk) || av.localeCompare(bv))
+    .sort(([ak, av], [bk, bv]) => ak < bk ? -1 : ak > bk ? 1 : av < bv ? -1 : av > bv ? 1 : 0)
     .map(([key, value]) => key + "=" + value).join("&");
 }
 
