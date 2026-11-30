@@ -122,6 +122,9 @@ export async function inspectArchive(archivePath, options = {}) {
 
           const normalized = normalizeArchivePath(entry.fileName);
           const { compressedSize, uncompressedSize } = validateEntryMetadata(entry, limits);
+          if (normalized.isDirectory && uncompressedSize !== 0) {
+            throw new Error("directory_entry_contains_data");
+          }
           registry.add(normalized.path);
 
           const destination = path.join(tempRoot, ...normalized.path.split("/"));
