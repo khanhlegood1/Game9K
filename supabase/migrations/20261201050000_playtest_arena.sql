@@ -187,6 +187,9 @@ begin
   if not found or v_session.completed_at is not null then
     raise exception 'session_unavailable' using errcode = '55000';
   end if;
+  if not exists (select 1 from public.playtest_battles b where b.id = v_session.battle_id and b.status = 'open') then
+    raise exception 'battle_closed' using errcode = '55000';
+  end if;
   if p_side = 'left' then
     v_started := v_session.left_started_at; v_completed := v_session.left_completed_at;
   else
@@ -248,6 +251,9 @@ begin
   if not found or v_session.completed_at is not null
      or v_session.left_completed_at is null or v_session.right_completed_at is null then
     raise exception 'both_builds_must_be_played' using errcode = '55000';
+  end if;
+  if not exists (select 1 from public.playtest_battles b where b.id = v_session.battle_id and b.status = 'open') then
+    raise exception 'battle_closed' using errcode = '55000';
   end if;
   if v_session.left_completed_at < v_session.left_started_at + interval '5 seconds'
      or v_session.right_completed_at < v_session.right_started_at + interval '5 seconds' then
