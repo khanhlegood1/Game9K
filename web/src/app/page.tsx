@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const pillars = [
   { code: "01", name: "PLAY", title: "A curated universe of games", detail: "Discover reviewed educational games through editorial collections, not an unfiltered upload feed." },
   { code: "02", name: "LEARN", title: "Progress with purpose", detail: "Follow learning paths, practice skills and see the outcomes behind every game." },
@@ -10,7 +12,7 @@ export default function HomePage() {
   return (
     <main className="site-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="GAME9K home"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></a>
+        <Link className="brand" href="/" aria-label="GAME9K home"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></a>
         <nav aria-label="Main navigation">
           <a href="#play">PLAY</a><a href="#learn">LEARN</a><a href="#loyalty">LOYALTY</a><a href="#launchpad">LAUNCHPAD</a><a href="#studio">STUDIO</a>
         </nav>
@@ -39,7 +41,7 @@ export default function HomePage() {
         <p className="eyebrow">THE GAME9K CULTURE</p><h2>KNOW. KINSHIP. KREATE.</h2>
         <div className="culture-grid"><div><b>K1 · KNOW</b><p>Knowledge · Kreativity · Kuriosity</p><small>Individual growth</small></div><div><b>K2 · KINSHIP</b><p>Kindness · Keep Promises · Kaizen</p><small>Team trust</small></div><div><b>K3 · KREATE</b><p>Kinetic · Katalyst · Kingdom</p><small>Future building</small></div></div>
       </section>
-      <footer><a className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></a><span>Learn through Play. Play to Create. Create the Future.</span></footer>
+      <footer><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><span>Learn through Play. Play to Create. Create the Future.</span></footer>
     </main>
   );
 }
