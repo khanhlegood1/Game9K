@@ -31,7 +31,7 @@ async function lookupVersion(env, versionId, gameId) {
   const rows = await result.json();
   if (!Array.isArray(rows) || rows.length !== 1) return null;
   const row = rows[0];
-  if (row.status !== "preview_ready" || typeof row.inspected_object_key !== "string") return null;
+  if (!["preview_ready", "in_review"].includes(row.status) || typeof row.inspected_object_key !== "string") return null;
   if (!row.inspected_object_key.startsWith("games/" + gameId + "/versions/" + versionId + "/")) return null;
   return row;
 }
