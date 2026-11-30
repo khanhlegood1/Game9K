@@ -17,6 +17,6 @@ export function createPreviewUrl(gameId: string, versionId: string, expiresAt: n
   const signature = createHmac("sha256", secret).update(message).digest().subarray(0, 16).toString("hex");
   const gameHex = gameId.replace(/-/g, "").toLowerCase();
   const versionHex = versionId.replace(/-/g, "").toLowerCase();
-  const hostname = "g" + gameHex + ".v" + versionHex + ".e" + expiresAt + ".s" + signature + "." + baseDomain.toLowerCase();
+  const hostname = "g" + gameHex + ".v" + versionHex + ".e" + expiresAt + "." + scopeLabel + ".s" + signature + "." + baseDomain.toLowerCase();
   return "https://" + hostname + "/index.html";
 }
