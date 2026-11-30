@@ -263,6 +263,37 @@ begin
 end;
 $$;
 
+
+create or replace function public.close_playtest_battle(p_battle_id uuid, p_actor_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_battle public.playtest_battles%rowtype;
+  v_game public.games%rowtype;
+begin
+  if p_battle_id is null or p_actor_id is null then
+    raise exception 'invalid_close_request' using errcode = '22023';
+  end if;
+  select * into v_battle from public.playtest_battles b where b.id = p_battle_id for update;
+  if not found or v_battle.status <> 'open' then
+    raise exception 'battle_not_open' using errcode = '55000';
+  end if;
+  select * into v_game from public.games g where g.id = v_battle.game_id;
+  if not found or (v_game.owner_id <> p_actor_id and not exists (
+    select 1 from public.user_roles ur where ur.user_id = p_actor_id and ur.role = 'admin'
+  )) then
+    raise exception 'game_access_denied' using errcode = '42501';
+  end if;
+  update public.playtest_battles set status = 'closed', closed_at = now() where id = p_battle_id;
+end;
+$;
+
+revoke all on function public.close_playtest_battle(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.close_playtest_battle(uuid, uuid) to service_role;
+
 revoke all on function public.create_playtest_battle(uuid, uuid, uuid, uuid) from public, anon, authenticated;
 revoke all on function public.start_playtest_session(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.record_playtest_phase(uuid, uuid, text, text) from public, anon, authenticated;
