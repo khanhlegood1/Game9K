@@ -7,7 +7,7 @@ create table public.game_release_events (
   game_id uuid not null references public.games(id) on delete restrict,
   game_version_id uuid not null references public.game_versions(id) on delete restrict,
   actor_id uuid references auth.users(id) on delete set null,
-  event_type text not null check (event_type in ('submitted_for_review', 'review_approved', 'review_rejected', 'published', 'rolled_back')),
+  event_type text not null check (event_type in ('submitted_for_review', 'review_approved', 'review_rejected', 'review_changes_requested', 'published', 'rolled_back')),
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
@@ -99,7 +99,7 @@ declare
   v_game public.games%rowtype;
   v_next public.version_status;
 begin
-  if p_reviewer_id is null or p_version_id is null
+  if p_reviewer_id is null or p_version_id is null or p_gate is null or p_decision is null
      or p_gate not in ('technical', 'safety', 'learning_quality')
      or p_decision not in ('approved', 'rejected', 'changes_requested')
      or p_evidence is null or jsonb_typeof(p_evidence) <> 'object'
@@ -164,7 +164,9 @@ begin
 
   insert into public.game_release_events(game_id, game_version_id, actor_id, event_type, details)
   values (v_game.id, p_version_id, p_reviewer_id,
-    case when v_next = 'approved' then 'review_approved' else 'review_rejected' end,
+    case when v_next = 'approved' then 'review_approved'
+         when p_decision = 'changes_requested' then 'review_changes_requested'
+         else 'review_rejected' end,
     jsonb_build_object('gate', p_gate, 'decision', p_decision, 'status', v_next));
 
   return v_next;
