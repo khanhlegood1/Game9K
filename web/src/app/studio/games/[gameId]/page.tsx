@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { updateGame } from "../actions";
+
+type GameRecord = {
+  id: string; title: string; slug: string; short_description: string;
+  description: string; category: string; age_rating: string;
+  learning_objectives: string[]; status: string; published_version_id: string | null;
+  updated_at: string;
+};
+
+const errors: Record<string, string> = {
+  "slug-taken": "That slug is already in use.",
+  save: "Could not save changes.",
+  "not-editable": "This game is not editable in its current state."
+};
+
+export default async function EditGamePage({ params, searchParams }: {
+  params: Promise<{ gameId: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; created?: string }>;
+}) {
+  const { gameId } = await params;
+  const query = await searchParams;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data } = await supabase.from("games").select("*")
+    .eq("id", gameId).eq("owner_id", user.id).maybeSingle();
+  if (!data) notFound();
+  const game = data as GameRecord;
+  const objectives = Array.isArray(game.learning_objectives) ? game.learning_objectives.join("\n") : "";
+
+  return (
+    <main className="site-shell studio-shell">
+      <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><Link className="button secondary" href="/studio/games">All games</Link></header>
+      <section className="studio-heading"><p className="eyebrow">GAME RECORD · DRAFT MANAGEMENT</p><div className="studio-heading-row"><div><h1>{game.title}</h1><p className="muted-copy">/{game.slug} · Updated {new Date(game.updated_at).toLocaleString("vi-VN")}</p></div><span className={`status-pill status-${game.status}`}>{game.status.replace("_", " ")}</span></div></section>
+      {query.saved || query.created ? <p className="notice success">Game draft saved.</p> : null}
+      {query.error && errors[query.error] ? <p className="notice error">{errors[query.error]}</p> : null}
+      {game.status !== "draft" && game.status !== "rejected" ? <p className="notice">This record is read-only while its review or publication state is active.</p> : <form action={updateGame} className="studio-form">
+        <input type="hidden" name="id" value={game.id} />
+        <label>Game title<input name="title" required maxLength={100} defaultValue={game.title} /></label>
+        <label>URL slug<input name="slug" required maxLength={80} defaultValue={game.slug} /></label>
+        <label>Short description<input name="short_description" maxLength={180} defaultValue={game.short_description} /></label>
+        <label>Full description<textarea name="description" rows={5} maxLength={10000} defaultValue={game.description} /></label>
+        <div className="form-grid">
+          <label>Learning category<select name="category" defaultValue={game.category}><option value="general">General</option><option value="math">Math</option><option value="science">Science</option><option value="language">Language</option><option value="logic">Logic</option><option value="coding">Coding</option><option value="arts">Arts</option><option value="history">History</option></select></label>
+          <label>Age rating<select name="age_rating" defaultValue={game.age_rating}><option value="all">All ages</option><option value="3+">3+</option><option value="6+">6+</option><option value="9+">9+</option><option value="12+">12+</option><option value="16+">16+</option></select></label>
+        </div>
+        <label>Learning objectives <span className="muted-copy">(one per line, up to 10)</span><textarea name="learning_objectives" rows={4} defaultValue={objectives} /></label>
+        <div className="form-actions"><Link className="button secondary" href="/studio/games">Cancel</Link><button className="button primary" type="submit">Save changes →</button></div>
+      </form>}
+      <section className="version-placeholder"><p className="eyebrow">NEXT STEP</p><h2>Game builds & versions</h2><p className="muted-copy">ZIP upload, malware scanning, isolated preview and immutable version records will be connected in the next implementation stage.</p><button className="button secondary" disabled type="button">Upload build · Coming next</button></section>
+    </main>
+  );
+}
