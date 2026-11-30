@@ -66,11 +66,15 @@ export default async function EditGamePage({ params, searchParams }: {
                   <span className={"status-pill status-" + version.status}>{version.status.replace("_", " ")}</span>
                 </div>
                 {version.status === "preview_ready" ? (
-                  <GamePreview versionId={version.id} versionNumber={version.version_number} />
-                  <VersionReleaseActions gameId={game.id} versionId={version.id} status={version.status} changelog={version.changelog} />
+                  <>
+                    <GamePreview versionId={version.id} versionNumber={version.version_number} />
+                    <VersionReleaseActions gameId={game.id} versionId={version.id} status={version.status} changelog={version.changelog} />
+                  </>
                 ) : (
-                  <p className="muted-copy">This version is not currently available for preview or release actions.</p>
-                  <VersionReleaseActions gameId={game.id} versionId={version.id} status={version.status} changelog={version.changelog} />
+                  <>
+                    <p className="muted-copy">This version is not currently available for preview or release actions.</p>
+                    <VersionReleaseActions gameId={game.id} versionId={version.id} status={version.status} changelog={version.changelog} />
+                  </>
                 )}
               </div>
             ))}
