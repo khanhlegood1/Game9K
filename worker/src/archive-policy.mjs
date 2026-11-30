@@ -36,7 +36,14 @@ export function validateEntryMetadata(entry, limits = DEFAULT_LIMITS) {
   if ((flags & 0x40) !== 0) throw new Error("strong_encryption_entry");
 
   const unixMode = (Number(entry.externalFileAttributes || 0) >>> 16) & 0xffff;
-  if ((unixMode & 0xf000) === 0xa000) throw new Error("symlink_entry");
+  const unixType = unixMode & 0xf000;
+  if (unixType === 0xa000) throw new Error("symlink_entry");
+  if (unixType !== 0 && unixType !== 0x8000 && unixType !== 0x4000) {
+    throw new Error("unsupported_unix_entry_type");
+  }
+  if (entry.compressionMethod !== 0 && entry.compressionMethod !== 8) {
+    throw new Error("unsupported_compression_method");
+  }
 
   const compressedSize = Number(entry.compressedSize);
   const uncompressedSize = Number(entry.uncompressedSize);
