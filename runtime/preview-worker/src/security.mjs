@@ -1,18 +1,6 @@
 const UUID_HEX = /^[0-9a-f]{32}$/;
-const SIGNATURE = /^[A-Za-z0-9_-]{22}$/;
+const SIGNATURE = /^[0-9a-f]{32}$/;
 const EXPIRY = /^[0-9]{10}$/;
-
-function base64Url(bytes) {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function fromBase64Url(value) {
-  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4);
-  const binary = atob(padded);
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
-}
 
 export function uuidToHex(value) {
   if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
@@ -43,7 +31,7 @@ export async function createPreviewHost({ gameId, versionId, expiresAt, baseDoma
   const versionHex = uuidToHex(versionId);
   const expiry = String(expiresAt);
   if (!EXPIRY.test(expiry)) throw new Error("invalid_expiry");
-  const signature = base64Url((await hmac(secret, gameId + "." + versionId + "." + expiry)).slice(0, 16));
+  const signature = Array.from((await hmac(secret, gameId + "." + versionId + "." + expiry)).slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return "https://g" + gameHex + ".v" + versionHex + ".e" + expiry + ".s" + signature + "." + baseDomain + "/index.html";
 }
 
