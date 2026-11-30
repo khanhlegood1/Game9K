@@ -10,7 +10,7 @@
 
 ## Creator controls
 
-The Studio game page can create a battle from two inspected builds and lists active battles for that game. The owner or an admin can close a battle. Closing it prevents new sessions and revokes arena preview access at the isolated preview Worker.
+The Studio game page can create a battle from two inspected builds and lists active battles for that game. The owner or an admin can close a battle. Closing it prevents new sessions and revokes arena preview access at the isolated preview Worker. Battles are also closed automatically if either build enters a non-playtestable status, such as human review, rejection or quarantine.
 
 ## Preview isolation
 
