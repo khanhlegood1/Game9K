@@ -1,0 +1,100 @@
+const UUID_HEX = /^[0-9a-f]{32}$/;
+const SIGNATURE = /^[0-9a-f]{32}$/;
+const EXPIRY = /^[0-9]{10}$/;
+
+export function uuidToHex(value) {
+  if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+    throw new Error("invalid_uuid");
+  }
+  return value.replace(/-/g, "").toLowerCase();
+}
+
+export function hexToUuid(value) {
+  if (!UUID_HEX.test(value)) throw new Error("invalid_uuid_label");
+  return value.slice(0, 8) + "-" + value.slice(8, 12) + "-" + value.slice(12, 16) + "-" + value.slice(16, 20) + "-" + value.slice(20);
+}
+
+async function hmac(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
+}
+
+export async function createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }) {
+  if (!secret || new TextEncoder().encode(secret).length < 32) throw new Error("preview_secret_too_short");
+  const gameHex = uuidToHex(gameId);
+  const versionHex = uuidToHex(versionId);
+  const expiry = String(expiresAt);
+  if (!EXPIRY.test(expiry)) throw new Error("invalid_expiry");
+  const signature = Array.from((await hmac(secret, gameId + "." + versionId + "." + expiry)).slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return "https://g" + gameHex + ".v" + versionHex + ".e" + expiry + ".s" + signature + "." + baseDomain + "/index.html";
+}
+
+export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Math.floor(Date.now() / 1000) }) {
+  const suffix = "." + baseDomain.toLowerCase();
+  const host = hostname.toLowerCase();
+  if (!host.endsWith(suffix)) throw new Error("invalid_preview_domain");
+  const labels = host.slice(0, -suffix.length).split(".");
+  if (labels.length !== 4 || !labels[0].startsWith("g") || !labels[1].startsWith("v") ||
+      !labels[2].startsWith("e") || !labels[3].startsWith("s")) throw new Error("invalid_preview_host");
+  const gameId = hexToUuid(labels[0].slice(1));
+  const versionId = hexToUuid(labels[1].slice(1));
+  const expiry = labels[2].slice(1);
+  const signature = labels[3].slice(1);
+  if (!EXPIRY.test(expiry) || !SIGNATURE.test(signature)) throw new Error("invalid_preview_token");
+  const expiresAt = Number(expiry);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + 10 * 60) {
+    throw new Error("preview_token_expired");
+  }
+  const expected = (await hmac(secret, gameId + "." + versionId + "." + expiry)).slice(0, 16);
+  const actual = Uint8Array.from(signature.match(/.{2}/g) || [], (byte) => Number.parseInt(byte, 16));
+  if (actual.length !== expected.length) throw new Error("invalid_preview_signature");
+  let mismatch = 0;
+  for (let index = 0; index < expected.length; index += 1) mismatch |= expected[index] ^ actual[index];
+  if (mismatch !== 0) throw new Error("invalid_preview_signature");
+  return { gameId, versionId, expiresAt };
+}
+
+export function safeObjectPath(pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    throw new Error("invalid_asset_path");
+  }
+  if (decoded.includes("\\") || /[\u0000-\u001f\u007f]/.test(decoded)) throw new Error("invalid_asset_path");
+  const trimmed = decoded.replace(/^\/+/, "");
+  const value = trimmed || "index.html";
+  const segments = value.split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === "..")) throw new Error("invalid_asset_path");
+  return segments.join("/");
+}
+
+export function buildPreviewCsp(parentOrigins) {
+  const origins = String(parentOrigins || "").split(",").map((value) => value.trim()).filter(Boolean);
+  if (origins.length === 0) throw new Error("preview_parent_origins_required");
+  for (const origin of origins) {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== "https:" || parsed.origin !== origin) throw new Error("invalid_preview_parent_origin");
+  }
+  return [
+    "default-src 'self' data: blob:",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' data: blob:",
+    "worker-src 'self' blob:",
+    "frame-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'none'",
+    "frame-ancestors " + origins.join(" ")
+  ].join("; ");
+}

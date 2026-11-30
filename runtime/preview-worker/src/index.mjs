@@ -1,0 +1,89 @@
+import { buildPreviewCsp, safeObjectPath, verifyPreviewHost } from "./security.mjs";
+
+function response(status, message) {
+  return new Response(message, {
+    status,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer"
+    }
+  });
+}
+
+async function lookupVersion(env, versionId, gameId) {
+  const url = new URL("/rest/v1/game_versions", env.SUPABASE_URL);
+  url.searchParams.set("select", "status,inspected_object_key");
+  url.searchParams.set("id", "eq." + versionId);
+  url.searchParams.set("game_id", "eq." + gameId);
+  url.searchParams.set("limit", "1");
+  const result = await fetch(url, {
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY,
+      Accept: "application/json"
+    },
+    signal: AbortSignal.timeout(4000),
+    cf: { cacheTtl: 0, cacheEverything: false }
+  });
+  if (!result.ok) throw new Error("version_lookup_failed");
+  const rows = await result.json();
+  if (!Array.isArray(rows) || rows.length !== 1) return null;
+  const row = rows[0];
+  if (row.status !== "preview_ready" || typeof row.inspected_object_key !== "string") return null;
+  if (!row.inspected_object_key.startsWith("games/" + gameId + "/versions/" + versionId + "/")) return null;
+  return row;
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method !== "GET" && request.method !== "HEAD") return response(405, "Method not allowed");
+    if (!env.INSPECTED_BUILDS || !env.PREVIEW_SIGNING_SECRET || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+      return response(503, "Preview runtime is not configured");
+    }
+
+    let token;
+    let assetPath;
+    let csp;
+    try {
+      token = await verifyPreviewHost(new URL(request.url).hostname, {
+        baseDomain: env.PREVIEW_BASE_DOMAIN,
+        secret: env.PREVIEW_SIGNING_SECRET
+      });
+      assetPath = safeObjectPath(new URL(request.url).pathname);
+      csp = buildPreviewCsp(env.PREVIEW_PARENT_ORIGINS);
+    } catch {
+      return response(403, "Invalid or expired preview access");
+    }
+
+    let version;
+    try {
+      version = await lookupVersion(env, token.versionId, token.gameId);
+    } catch {
+      return response(503, "Preview authorization is temporarily unavailable");
+    }
+    if (!version) return response(404, "Preview version is unavailable");
+
+    const key = version.inspected_object_key + assetPath;
+    const object = await env.INSPECTED_BUILDS.get(key);
+    if (!object) return response(404, "Preview asset not found");
+
+    const headers = new Headers();
+    object.writeHttpMetadata(headers);
+    headers.set("ETag", object.httpEtag);
+    headers.set("Cache-Control", "private, no-store, max-age=0");
+    headers.set("Content-Security-Policy", csp);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "no-referrer");
+    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+    headers.set("Cross-Origin-Opener-Policy", "same-origin");
+    if (assetPath.toLowerCase().endsWith(".html")) {
+      headers.set("Content-Type", "text/html; charset=utf-8");
+    }
+    return new Response(request.method === "HEAD" ? null : object.body, {
+      status: 200,
+      headers
+    });
+  }
+};

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { GameBuildUploader } from "@/components/studio/GameBuildUploader";
+import { GamePreview } from "@/components/studio/GamePreview";
 import { updateGame } from "../actions";
 
 type GameRecord = {
@@ -28,6 +29,9 @@ export default async function EditGamePage({ params, searchParams }: {
   const { data } = await supabase.from("games").select("*").eq("id", gameId).eq("owner_id", user.id).maybeSingle();
   if (!data) notFound();
   const game = data as GameRecord;
+  const { data: versions } = await supabase.from("game_versions")
+    .select("id,version_number,status,created_at")
+    .eq("game_id", game.id).order("version_number", { ascending: false });
   const objectives = Array.isArray(game.learning_objectives) ? game.learning_objectives.join("\n") : "";
 
   return (
@@ -49,6 +53,27 @@ export default async function EditGamePage({ params, searchParams }: {
         <label>Learning objectives <span className="muted-copy">(one per line, up to 10)</span><textarea name="learning_objectives" rows={4} defaultValue={objectives} /></label>
         <div className="form-actions"><Link className="button secondary" href="/studio/games">Cancel</Link><button className="button primary" type="submit">Save changes →</button></div>
       </form>}
+      <section className="version-placeholder">
+        <p className="eyebrow">BUILD VERSIONS</p>
+        <h2>Uploaded versions</h2>
+        {!versions?.length ? <p className="muted-copy">No build versions yet.</p> : (
+          <div className="version-list">
+            {versions.map((version) => (
+              <div className="version-list-item" key={version.id}>
+                <div className="version-list-meta">
+                  <strong>Version {version.version_number}</strong>
+                  <span className={"status-pill status-" + version.status}>{version.status.replace("_", " ")}</span>
+                </div>
+                {version.status === "preview_ready" ? (
+                  <GamePreview versionId={version.id} versionNumber={version.version_number} />
+                ) : (
+                  <p className="muted-copy">Preview becomes available after secure archive inspection succeeds.</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
       <GameBuildUploader gameId={game.id} disabled={game.status !== "draft" && game.status !== "rejected"} />
     </main>
   );
