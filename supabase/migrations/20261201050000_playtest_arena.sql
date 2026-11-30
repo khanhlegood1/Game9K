@@ -275,7 +275,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 declare
   v_battle public.playtest_battles%rowtype;
   v_game public.games%rowtype;
@@ -295,7 +295,7 @@ begin
   end if;
   update public.playtest_battles set status = 'closed', closed_at = now() where id = p_battle_id;
 end;
-$;
+$function$;
 
 revoke all on function public.close_playtest_battle(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.close_playtest_battle(uuid, uuid) to service_role;
