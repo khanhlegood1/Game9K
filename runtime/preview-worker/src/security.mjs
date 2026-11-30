@@ -52,7 +52,7 @@ export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Ma
     throw new Error("preview_token_expired");
   }
   const expected = (await hmac(secret, gameId + "." + versionId + "." + expiry)).slice(0, 16);
-  const actual = fromBase64Url(signature);
+  const actual = Uint8Array.from(signature.match(/.{2}/g) || [], (byte) => Number.parseInt(byte, 16));
   if (actual.length !== expected.length) throw new Error("invalid_preview_signature");
   let mismatch = 0;
   for (let index = 0; index < expected.length; index += 1) mismatch |= expected[index] ^ actual[index];
