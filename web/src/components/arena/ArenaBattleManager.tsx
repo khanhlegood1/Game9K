@@ -9,22 +9,22 @@ export function ArenaBattleManager({ gameId }: { gameId: string }) {
   const [battles, setBattles] = useState<Battle[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState("");
-  async function load() {
-    try {
-      const response = await fetch("/api/arena/battles", { cache: "no-store" });
+  useEffect(() => {
+    let active = true;
+    fetch("/api/arena/battles", { cache: "no-store" }).then(async (response) => {
       const body = await response.json() as { battles?: Battle[]; error?: string };
       if (!response.ok) throw new Error(body.error || "Could not load battles.");
-      setBattles((body.battles || []).filter((battle) => battle.game_id === gameId));
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load battles."); }
-  }
-  useEffect(() => { void load(); }, [gameId]);
+      if (active) setBattles((body.battles || []).filter((battle) => battle.game_id === gameId));
+    }).catch((error) => { if (active) setMessage(error instanceof Error ? error.message : "Could not load battles."); });
+    return () => { active = false; };
+  }, [gameId]);
   async function close(id: string) {
     setBusy(id); setMessage("");
     try {
       const response = await fetch("/api/arena/battles/" + id + "/close", { method: "POST", cache: "no-store" });
       const body = await response.json() as { error?: string };
       if (!response.ok) throw new Error(body.error || "Could not close battle.");
-      await load();
+      setBattles((current) => current.filter((battle) => battle.id !== id));
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not close battle."); }
     finally { setBusy(""); }
   }
