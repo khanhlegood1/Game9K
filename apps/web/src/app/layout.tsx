@@ -1,0 +1,18 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import "./learn/learning.css";
+import "./admin/curriculum/admin-curriculum.css";
+import "./admin/knowledge/knowledge.css";
+
+export const metadata: Metadata = {
+  title: "GAME9K — Learn through Play",
+  description: "A curated educational game universe: PLAY, LEARN, LOYALTY, LAUNCHPAD and STUDIO."
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="vi">
+      <body>{children}</body>
+    </html>
+  );
+}

@@ -3,7 +3,7 @@
 services:
   web:
     build:
-      context: ./web
+      context: ./apps/web
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?Set NEXT_PUBLIC_SUPABASE_URL}
