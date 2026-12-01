@@ -22,7 +22,7 @@ export async function submitLaunchpadContribution(formData:FormData) {
  });
  if(error) {
   console.error("Launchpad contribution failed",error.message);
-  const code=error.message.includes("23505")?"already-submitted":"submit";
+  const code=error.code==="23505"?"already-submitted":"submit";
   redirect("/launchpad?error="+code);
  }
  revalidatePath("/launchpad");
