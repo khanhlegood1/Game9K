@@ -4,6 +4,14 @@ alter table public.game_versions
   add column if not exists scan_lease_token uuid,
   add column if not exists scan_lease_expires_at timestamptz;
 
+-- Existing jobs claimed before leases were introduced become immediately reclaimable.
+update public.game_versions
+set scan_attempts = greatest(scan_attempts, 1),
+    scan_lease_token = gen_random_uuid(),
+    scan_lease_expires_at = coalesce(scan_started_at, now()) - interval '1 second'
+where status = 'scanning'
+  and scan_lease_expires_at is null;
+
 alter table public.game_versions
   add constraint game_versions_scan_attempts_nonnegative
   check (scan_attempts >= 0);
