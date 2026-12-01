@@ -1,12 +1,10 @@
 import { S3Client } from "@aws-sdk/client-s3";
 import { createClient } from "@supabase/supabase-js";
 import path from "node:path";
-import { tmpdir } from "node:os";
+import { hostname, tmpdir } from "node:os";
 import { startWorkerHeartbeat } from "./heartbeat.mjs";
 import { DEFAULT_LIMITS } from "./archive-policy.mjs";
 import { createInspectionWorker } from "./worker-core.mjs";
-
-const stopHeartbeat = startWorkerHeartbeat(path.join(tmpdir(), "game9k-worker-health"));
 
 function requiredEnv(name) {
   const value = process.env[name];
@@ -51,6 +49,25 @@ const limits = {
 const worker = createInspectionWorker({
   supabase, s3, quarantineBucket, inspectedBucket, limits
 });
+
+const workerInstanceId = process.env.WORKER_INSTANCE_ID || hostname();
+const stopHeartbeat = startWorkerHeartbeat(
+  path.join(tmpdir(), "game9k-worker-health"),
+  15_000,
+  async () => {
+    const { error } = await supabase.rpc("record_zip_worker_heartbeat", {
+      p_worker_id: workerInstanceId,
+      p_metadata: { node: process.version, app: "game9k-zip-worker" }
+    });
+    if (error) {
+      process.stderr.write(JSON.stringify({
+        event: "worker_heartbeat_failed",
+        workerId: workerInstanceId,
+        code: error.code || "unknown"
+      }) + "\n");
+    }
+  }
+);
 
 async function main() {
   const once = process.argv.includes("--once");
