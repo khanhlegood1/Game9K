@@ -110,7 +110,12 @@ export default {
         if (honorRange && request.headers.has("If-Range")) {
           const validator = await env.INSPECTED_BUILDS.head(key);
           if (!validator) return response(404, "Preview asset not found");
-          honorRange = request.headers.get("If-Range")?.trim() === validator.httpEtag;
+          const ifRange = request.headers.get("If-Range")?.trim();
+          const currentEtag = validator.httpEtag;
+          const isStrongEtag = typeof currentEtag === "string" &&
+            currentEtag.startsWith('"') &&
+            currentEtag.endsWith('"');
+          honorRange = isStrongEtag && ifRange === currentEtag;
         }
         const options = honorRange ? { range: request.headers } : undefined;
         object = await env.INSPECTED_BUILDS.get(key, options);
