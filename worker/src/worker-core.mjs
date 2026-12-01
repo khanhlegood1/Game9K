@@ -33,7 +33,7 @@ function retryDelaySeconds(attempts) {
   return Math.min(RETRY_MAX_SECONDS, RETRY_BASE_SECONDS * (2 ** Math.max(0, attempts - 1)));
 }
 
-export function createInspectionWorker({ supabase, s3, quarantineBucket, inspectedBucket, limits }) {
+export function createInspectionWorker({ supabase, s3, quarantineBucket, inspectedBucket, limits, malwareScanner = null }) {
   if (!supabase || !s3 || !quarantineBucket || !inspectedBucket || !limits) {
     throw new Error("inspection_worker_dependencies_required");
   }
@@ -89,6 +89,7 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
     const workDir = await mkdtemp(path.join(tmpdir(), "game9k-worker-"));
     const archivePath = path.join(workDir, "build.zip");
     let extraction = null;
+    let malwareScanStatus = malwareScanner ? "pending" : "not_configured";
     let leaseError = null;
     let renewing = false;
     const leaseTimer = setInterval(async () => {
@@ -126,6 +127,16 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
       assertLease();
       extraction = await inspectArchive(archivePath, { limits });
       assertLease();
+      if (malwareScanner) {
+        const malwareResult = await malwareScanner({ tempRoot: extraction.tempRoot, manifest: extraction.manifest });
+        assertLease();
+        if (malwareResult?.status === "infected") {
+          malwareScanStatus = "infected";
+          throw new Error("malware_detected:" + String(malwareResult.signature || "unknown").slice(0, 160));
+        }
+        if (malwareResult?.status !== "clean") throw new Error("malware_scan_invalid_result");
+        malwareScanStatus = "clean";
+      }
       const prefix = "games/" + version.game_id + "/versions/" + version.version_id + "/";
       await uploadInspectedFiles(s3, inspectedBucket, prefix, extraction.tempRoot, extraction.manifest, assertLease);
       assertLease();
@@ -137,14 +148,14 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
         manifest: { schema_version: 1, files: extraction.manifest },
         scan_report: {
           status: "passed",
-          checks: ["archive_size", "zip_structure", "path_safety", "entry_limits", "symlink_rejection", "encryption_rejection", "root_index_html", "per_file_sha256", "per_file_crc32"],
+          checks: ["archive_size", "zip_structure", "path_safety", "entry_limits", "symlink_rejection", "encryption_rejection", "root_index_html", "per_file_sha256", "per_file_crc32", ...(malwareScanStatus === "clean" ? ["clamav_malware_scan"] : [])],
           archive_bytes: downloaded.bytes,
           extracted_bytes: extraction.totalBytes,
           entry_count: extraction.entryCount,
           file_count: extraction.manifest.length,
           archive_sha256: downloaded.sha256,
           scan_attempts: version.scan_attempts,
-          malware_scan: "not_configured"
+          malware_scan: malwareScanStatus
         }
       });
       return { status: "preview_ready", versionId: version.version_id };
@@ -185,7 +196,7 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
             reason: message.slice(0, 240),
             scan_attempts: version.scan_attempts,
             ...(cleanupErrors.length ? { cleanup_errors: cleanupErrors } : {}),
-            malware_scan: "not_configured"
+            malware_scan: malwareScanStatus
           }
         });
       } catch (persistError) {

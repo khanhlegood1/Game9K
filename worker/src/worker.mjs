@@ -5,6 +5,7 @@ import { hostname, tmpdir } from "node:os";
 import { startWorkerHeartbeat } from "./heartbeat.mjs";
 import { DEFAULT_LIMITS } from "./archive-policy.mjs";
 import { createInspectionWorker } from "./worker-core.mjs";
+import { createClamdScanner } from "./clamd-scanner.mjs";
 
 function requiredEnv(name) {
   const value = process.env[name];
@@ -46,8 +47,20 @@ const limits = {
   maxCompressionRatio: positiveInteger("WORKER_MAX_COMPRESSION_RATIO", DEFAULT_LIMITS.maxCompressionRatio)
 };
 
+const malwareScanMode = process.env.MALWARE_SCAN_MODE || "disabled";
+if (!["disabled", "clamd"].includes(malwareScanMode)) {
+  throw new Error("MALWARE_SCAN_MODE must be disabled or clamd");
+}
+const malwareScanner = malwareScanMode === "clamd"
+  ? createClamdScanner({
+      host: process.env.CLAMD_HOST || "clamav",
+      port: positiveInteger("CLAMD_PORT", 3310),
+      timeoutMs: positiveInteger("CLAMD_TIMEOUT_MS", 120000)
+    })
+  : null;
+
 const worker = createInspectionWorker({
-  supabase, s3, quarantineBucket, inspectedBucket, limits
+  supabase, s3, quarantineBucket, inspectedBucket, limits, malwareScanner
 });
 
 const workerInstanceId = process.env.WORKER_INSTANCE_ID || hostname();
