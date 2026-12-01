@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { retryQuarantinedInspection, requeueExpiredInspection } from "./actions";
+import WorkerOpsAutoRefresh from "./auto-refresh";
 import "./worker-ops.css";
 
 export const dynamic = "force-dynamic";
@@ -102,7 +103,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
       <header className="topbar">
         <Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
         <nav><Link href="/studio">STUDIO</Link><Link href="/admin/curriculum">CURRICULUM</Link><Link href="/admin/launchpad">LAUNCHPAD</Link></nav>
-        <span className="admin-top-label">ADMIN · WORKER OPS</span>
+        <span className="admin-top-label">ADMIN · WORKER OPS</span><WorkerOpsAutoRefresh />
       </header>
 
       <section className="worker-ops-heading">
