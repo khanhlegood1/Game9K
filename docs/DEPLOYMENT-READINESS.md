@@ -7,35 +7,51 @@ This is an operational checklist for deploying the current repository. It separa
 | Component | Runtime | Responsibility | Deployment state |
 |---|---|---|---|
 | Static prototype | GitHub Pages | Root `index.html` only | Workflow exists; not the Next.js app |
-| Web application | Node.js 22 / Next.js standalone | Player, creator and admin web/API routes | Code exists; hosting must be configured |
+| Web application | Node.js 22 / Next.js standalone | Player, creator and admin web/API routes | Dockerfile and Compose service included; host still needs configuration |
 | Database and Auth | Supabase | PostgreSQL, migrations, RLS, email/password Auth | Migrations/tests exist; hosted project not verified |
 | Upload storage | Cloudflare R2 private bucket | Raw ZIP quarantine | Integration exists; bucket/credentials not verified |
-| ZIP inspection | Long-running Node.js 22 process | Claim uploads, inspect/extract ZIPs, write inspected objects | Worker exists; process not deployed |
+| ZIP inspection | Long-running Node.js 22 container | Claim uploads, inspect/extract ZIPs, write inspected objects | Dockerfile and Compose service included; external credentials required |
 | Game preview | Cloudflare Worker + R2 binding | Serve inspected builds on isolated wildcard origin | Worker exists; DNS/route/secrets/binding not deployed |
 
-## 2. Web application environment
+## 2. Coolify / Docker Compose deployment
 
-Copy `web/.env.example` to `web/.env.local` for local development. Configure the same values in the web host's server environment.
+The repository root contains `docker-compose.yml`; `web/Dockerfile` builds the Next.js standalone server and `worker/Dockerfile` builds the persistent ZIP inspection process.
+
+In Coolify:
+1. Create a Docker Compose resource connected to this repository and branch.
+2. Set the Compose file path to `docker-compose.yml` and the base directory to the repository root.
+3. Configure all variables listed below in the Coolify resource environment.
+4. Expose the `web` service on internal port `3000` through the Coolify proxy. Do not expose `zip-worker` publicly.
+5. Deploy and confirm the web health check at `/api/health` reports HTTP 200.
+6. Confirm the `zip-worker` service remains running and its logs show no missing environment variables.
+
+Important build-time behavior: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL` are passed as Docker build arguments because Next.js embeds public variables in browser bundles. If one changes, rebuild the web image. Never put service-role or R2 credentials in build arguments.
+
+The Compose file expects `SUPABASE_URL` separately for the worker (same project URL as `NEXT_PUBLIC_SUPABASE_URL`). Keep production secrets in Coolify's environment manager, not in the repository.
+
+## 3. Web application environment
 
 | Variable | Required | Purpose |
 |---|---:|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Browser/SSR key; RLS must protect every exposed table/RPC |
-| `NEXT_PUBLIC_SITE_URL` | Yes in deployed environments | Canonical HTTPS origin used to build signup email callback URLs |
-| `SUPABASE_SERVICE_ROLE_KEY` | For admin/upload workflows | Server-only elevated Supabase key; never expose to the browser |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL; public |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Browser/SSR key; public, protected by RLS |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Canonical HTTPS origin used for signup email callback URLs |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes for current admin/upload server actions | Server-only elevated Supabase key |
 | `R2_ACCOUNT_ID` | For uploads | Cloudflare account ID |
 | `R2_ACCESS_KEY_ID` | For uploads | Restricted R2 API token access key |
-| `R2_SECRET_ACCESS_KEY` | For uploads | Restricted R2 API token secret |
+| `R2_SECRET_ACCESS_KEY` | For uploads | R2 API token secret |
 | `R2_BUCKET_QUARANTINE` | For uploads | Private bucket receiving raw ZIP files |
-| `R2_ENDPOINT` | Optional | Defaults to the account R2 S3 endpoint |
+| `R2_ENDPOINT` | Optional | Defaults to account R2 S3 endpoint |
 | `PREVIEW_BASE_DOMAIN` | For preview | Dedicated preview domain, e.g. `preview.game9k.com` |
-| `PREVIEW_SIGNING_SECRET` | For preview | At least 32 random bytes; must match the Cloudflare Worker secret |
+| `PREVIEW_SIGNING_SECRET` | For preview | At least 32 random bytes; must match preview Worker secret |
 
 Only the Supabase URL, anon key and canonical site URL are public configuration. Every R2 credential, service-role key and preview signing secret must remain server-only. Do not add a `NEXT_PUBLIC_` prefix to secrets.
 
-## 3. ZIP inspection worker environment
+For local development, copy `web/.env.example` to `web/.env.local`. Compose deployment uses the Coolify environment, not a committed env file.
 
-Configure these variables in a separate long-running Node.js service with working directory `worker/`:
+## 4. ZIP inspection worker environment
+
+The `zip-worker` Compose service requires:
 
 | Variable | Required | Purpose |
 |---|---:|---|
@@ -46,7 +62,7 @@ Configure these variables in a separate long-running Node.js service with workin
 | `R2_SECRET_ACCESS_KEY` | Yes | R2 secret |
 | `R2_BUCKET_QUARANTINE` | Yes | Source ZIP bucket |
 | `R2_BUCKET_INSPECTED` | Yes | Private extracted-build bucket |
-| `R2_ENDPOINT` | Optional | Defaults to the account R2 S3 endpoint |
+| `R2_ENDPOINT` | Optional | Defaults to account R2 S3 endpoint |
 | `WORKER_POLL_INTERVAL_MS` | Optional | Defaults to 5000 |
 | `WORKER_MAX_ARCHIVE_BYTES` | Optional | Defaults to 100 MiB |
 | `WORKER_MAX_EXTRACTED_BYTES` | Optional | Defaults to 250 MiB |
@@ -54,11 +70,11 @@ Configure these variables in a separate long-running Node.js service with workin
 | `WORKER_MAX_FILE_BYTES` | Optional | Defaults to 50 MiB |
 | `WORKER_MAX_COMPRESSION_RATIO` | Optional | Defaults to 100 |
 
-Start command: `npm start` from `worker/`. Keep this as a persistent process, not a serverless request handler. Configure automatic restart and monitor its logs. The worker currently records `malware_scan: "not_configured"`; do not describe the pipeline as malware-scanned until a scanner is integrated and verified.
+The worker is a persistent process, not a serverless request handler. It uses temporary disk space while inspecting archives. Configure automatic restart and monitor logs. The worker currently records `malware_scan: "not_configured"`; archive validation is not a malware verdict.
 
-## 4. Cloudflare preview Worker
+## 5. Cloudflare preview Worker
 
-Deploy from `runtime/preview-worker/` using Wrangler. The `wrangler.toml` file declares the `INSPECTED_BUILDS` R2 binding and example variables. Verify the actual values for each environment before deploying.
+Deploy from `runtime/preview-worker/` using Wrangler. The `wrangler.toml` file declares the `INSPECTED_BUILDS` R2 binding and example variables.
 
 Required Worker secrets:
 - `PREVIEW_SIGNING_SECRET` — exactly the same secret configured in the web app.
@@ -67,17 +83,17 @@ Required Worker secrets:
 
 Required Worker variables:
 - `PREVIEW_BASE_DOMAIN` — e.g. `preview.game9k.com`.
-- `PREVIEW_PARENT_ORIGINS` — comma-separated exact HTTPS origins allowed to frame preview content. Replace the sample production origins with the real production/staging origins.
+- `PREVIEW_PARENT_ORIGINS` — comma-separated exact HTTPS origins allowed to frame preview content. Replace sample origins with actual production/staging origins.
 
 Cloudflare resources:
 1. Create a private inspected-build R2 bucket matching `bucket_name` in `wrangler.toml`.
 2. Bind it to the Worker as `INSPECTED_BUILDS`. The preview Worker should not receive quarantine-bucket access.
-3. Create a proxied wildcard DNS record for `*.preview.<your-domain>`.
+3. Create proxied wildcard DNS for `*.preview.<your-domain>`.
 4. Attach the Worker route `*.preview.<your-domain>/*` and ensure the wildcard certificate covers it.
 5. Keep the inspected bucket private; do not enable its public development URL.
-6. Deploy with `npx wrangler deploy` and run the expiry, revocation and cross-origin iframe checks in [Isolated Preview Runtime](ISOLATED-PREVIEW-RUNTIME.md).
+6. Deploy with `npx wrangler deploy` and run expiry, revocation and cross-origin iframe checks in [Isolated Preview Runtime](ISOLATED-PREVIEW-RUNTIME.md).
 
-## 5. Supabase setup and migration order
+## 6. Supabase setup and migration order
 
 1. Create a non-production Supabase project first.
 2. Configure Auth email/password and the exact Site URL / allowed redirect URL for `/auth/callback`.
@@ -87,7 +103,7 @@ Cloudflare resources:
 6. Confirm signup creates only the player role. Provision developer/admin roles through a trusted operator process; never expose role escalation to clients.
 7. Keep service-role credentials out of browser code and rotate any credential that may have been exposed.
 
-Suggested local validation from the repository root, with the Supabase CLI installed and local stack running:
+Suggested local validation from the repository root, with Supabase CLI installed and local stack running:
 
 ```bash
 supabase start
@@ -97,21 +113,6 @@ supabase test db
 
 Do not run destructive reset commands against a hosted production project.
 
-## 6. Web application hosting
-
-The web app uses Next.js standalone output (`web/next.config.ts`). The repository does not currently include a Dockerfile or Compose file. On Coolify, use a supported Node/Nixpacks build configuration or add and review a dedicated Dockerfile before selecting Docker deployment.
-
-For a Node build:
-- Root/build context: `web/`
-- Node: 22
-- Install: `npm install`
-- Build: `npm run build`
-- Start: `npm run start`
-- Port: `3000`
-- Health check: add an HTTP health endpoint before relying on automated health checks; none is defined specifically for this deployment yet.
-
-Set all web environment variables in the host before starting the app. Configure the canonical public origin as `NEXT_PUBLIC_SITE_URL`, then add that exact origin and its `/auth/callback` URL to Supabase Auth redirect allowlists.
-
 ## 7. Release gates before production traffic
 
 - [ ] Staging Supabase migrations applied and database tests pass.
@@ -119,7 +120,7 @@ Set all web environment variables in the host before starting the app. Configure
 - [ ] Signup, email confirmation, login, logout and role provisioning tested.
 - [ ] Web app deployed independently from GitHub Pages and uses the intended Supabase project.
 - [ ] R2 quarantine/inspected buckets are private; token permissions are least-privilege.
-- [ ] R2 CORS allows PUT only from the exact web origins and required headers.
+- [ ] R2 CORS allows PUT only from exact web origins and required headers.
 - [ ] Quarantine lifecycle/retention policy is configured.
 - [ ] ZIP worker is running persistently and processes a disposable valid and invalid ZIP.
 - [ ] Malware-scanning gap is explicitly accepted or a scanner has been integrated.
@@ -129,10 +130,11 @@ Set all web environment variables in the host before starting the app. Configure
 - [ ] K1 → K2 → K3 → K4 player journey is tested against staging data.
 - [ ] Backups, monitoring, alerting, incident response and secret rotation are documented.
 
-## 8. Important interpretation of CI
+## 8. CI interpretation
 
 - Web CI validates typecheck, lint and Next.js production build.
 - Worker CI validates worker syntax and archive policy tests.
+- Docker CI builds both container images and validates Compose configuration; it does not deploy them.
 - Preview Runtime CI validates preview security and web build checks.
 - Database CI applies migrations to a fresh PostgreSQL test database and runs pgTAP.
 - GitHub Pages deploys the root static prototype only.
