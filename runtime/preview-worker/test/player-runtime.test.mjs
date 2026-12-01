@@ -20,6 +20,8 @@ function makeEnv(publishedPointer) {
         assert.equal(key, "games/" + gameId + "/versions/" + versionId + "/index.html");
         return {
           body: new Blob(["<!doctype html><title>Published game</title>"]).stream(),
+          size: 46,
+          size: 46,
           httpEtag: '"test-etag"',
           writeHttpMetadata(headers) { headers.set("Content-Type", "text/html"); }
         };
@@ -49,6 +51,7 @@ test("player runtime serves only the exact currently published game version", as
   try {
     const response = await worker.fetch(new Request(url), makeEnv(versionId));
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-length"), "46");
     assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors https:\/\/game9k.com/);
   } finally {
     globalThis.fetch = originalFetch;
@@ -99,6 +102,7 @@ test("published player HEAD response keeps security headers and omits the body",
     const response = await worker.fetch(new Request(url, { method: "HEAD" }), makeEnv(versionId));
     assert.equal(response.status, 200);
     assert.equal(await response.text(), "");
+    assert.equal(response.headers.get("content-length"), "46");
     assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
