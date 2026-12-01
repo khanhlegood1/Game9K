@@ -99,7 +99,7 @@ Cloudflare resources:
 1. Create a private inspected-build R2 bucket matching `bucket_name` in `wrangler.toml`.
 2. Bind it to the Worker as `INSPECTED_BUILDS`. The preview Worker should not receive quarantine-bucket access.
 3. Create proxied wildcard DNS for `*.<PREVIEW_BASE_DOMAIN>`; its registrable domain must differ from `APP_BASE_DOMAIN`.
-4. Attach the Worker route `*.preview.<your-domain>/*` and ensure the wildcard certificate covers it.
+4. Attach the Worker route `*.<PREVIEW_BASE_DOMAIN>/*` and ensure the wildcard certificate covers it.
 5. Keep the inspected bucket private; do not enable its public development URL.
 6. Deploy with `npx wrangler deploy` and run expiry, revocation and cross-origin iframe checks in [Isolated Preview Runtime](ISOLATED-PREVIEW-RUNTIME.md).
 
@@ -134,7 +134,8 @@ Do not run destructive reset commands against a hosted production project.
 - [ ] Quarantine lifecycle/retention policy is configured.
 - [ ] ZIP worker is running persistently and processes a disposable valid and invalid ZIP.
 - [ ] Malware-scanning gap is explicitly accepted or a scanner has been integrated.
-- [ ] `APP_BASE_DOMAIN` is the application registrable domain and `PREVIEW_BASE_DOMAIN` belongs to a separate registrable domain.\n- [ ] Preview Worker rejects same-site domain configuration; secrets, R2 binding, wildcard DNS, route and parent origins are correct.
+- [ ] `APP_BASE_DOMAIN` is the application registrable domain and `PREVIEW_BASE_DOMAIN` belongs to a separate registrable domain.
+- [ ] Preview Worker rejects same-site domain configuration; secrets, R2 binding, wildcard DNS, route and parent origins are correct.
 - [ ] A preview loads only from the isolated origin; expired/revoked capabilities stop serving assets.
 - [ ] Version review, publication and rollback are tested end-to-end.
 - [ ] K1 → K2 → K3 → K4 player journey is tested against staging data.
