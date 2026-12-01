@@ -81,7 +81,7 @@ test("requires preview and application to use separate registrable domains", () 
   for (const preview of ["game9k.com", "preview.game9k.com"]) {
     assert.throws(() => assertIsolatedPreviewDomain("game9k.com", preview));
   }
-  assert.throws(() => assertIsolatedPreviewDomain("www.game9k.com", "preview.game9k.net"));
+  assert.throws(() => assertIsolatedPreviewDomain("www.game9k.com", "game9k.com"));
   assert.throws(() => assertIsolatedPreviewDomain("game9k.com", "localhost"));
   assert.throws(() => assertIsolatedPreviewDomain("", "preview.game9k.net"));
 });
