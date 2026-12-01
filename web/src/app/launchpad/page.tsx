@@ -17,6 +17,8 @@ export default async function LaunchpadPage({searchParams}:{searchParams:Promise
  const {data:roles}=user?await supabase.from("user_roles").select("role").eq("user_id",user.id):{data:[]};
  const canSubmit=Boolean(roles?.some((role)=>role.role==="player"));
  const admin=createAdminClient();
+ const {data:serverNow}=await admin.rpc("launchpad_server_time");
+ const now=Date.parse(String(serverNow||""));
  const {data:programData}=await admin.from("launchpad_programs")
   .select("id,slug,title,summary,starts_at,ends_at").eq("status","published")
   .order("starts_at",{ascending:false}).limit(50);
@@ -43,7 +45,6 @@ export default async function LaunchpadPage({searchParams}:{searchParams:Promise
   ?await admin.from("launchpad_contributions").select("milestone_id,status").eq("player_id",user.id).in("milestone_id",milestones.map((m)=>m.id))
   :{data:[] as {milestone_id:string;status:string}[]};
  const mine=new Map((mineData||[]).map((c)=>[c.milestone_id,c.status]));
- const now=Date.now();
  const openCount=milestones.filter((m)=>m.status==="open"&&new Date(m.starts_at).getTime()<=now&&new Date(m.ends_at).getTime()>=now).length;
  return <main className="site-shell launchpad-shell">
   <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><nav><Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/kinship">KINSHIP</Link><Link href="/showcase">KREATE</Link><Link href="/launchpad">LAUNCHPAD</Link></nav><Link className="sign-in" href="/studio">STUDIO</Link></header>
