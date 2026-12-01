@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const OBJECT_KEY = new RegExp("^games/(" + UUID + ")/versions/(" + UUID + ")/.+$");
 const DEFAULT_GRACE_MS = 24 * 60 * 60 * 1000;
@@ -7,7 +5,13 @@ const DEFAULT_GRACE_MS = 24 * 60 * 60 * 1000;
 function parseInspectedObjectKey(key) {
   if (typeof key !== "string") return null;
   const match = OBJECT_KEY.exec(key);
-  return match ? { gameId: match[1], versionId: match[2], prefix: "games/" + match[1] + "/versions/" + match[2] + "/" } : null;
+  if (!match) return null;
+  const prefix = "games/" + match[1] + "/versions/" + match[2] + "/";
+  const relative = key.slice(prefix.length);
+  if (relative.split("/").some((part) => !part || part === "." || part === "..") || relative.includes("\\\\")) {
+    return null;
+  }
+  return { gameId: match[1], versionId: match[2], prefix };
 }
 
 export async function reconcileInspectedObjects({
@@ -46,7 +50,7 @@ export async function reconcileInspectedObjects({
       const version = versionCache.get(parsed.versionId);
       // Missing rows and every state except terminal scanner quarantine are retained.
       if (!version || version.id !== parsed.versionId || version.game_id !== parsed.gameId ||
-          version.status !== "quarantined") continue;
+          version.status !== "quarantined" || version.inspected_object_key != null) continue;
       candidates.push({ key: object.key, versionId: parsed.versionId, lastModified: new Date(modifiedAt).toISOString() });
     }
     if (page.isTruncated && !page.nextToken) throw new Error("r2_list_continuation_token_missing");
