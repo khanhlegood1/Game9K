@@ -1,0 +1,16 @@
+{
+  "name": "game9k-api",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@vercel/node": "^5.5.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -3,6 +3,7 @@ name: GAME9K Docker CI
 on:
   pull_request:
     paths:
+      - "apps/web/**"
       - "web/**"
       - "worker/**"
       - "docker-compose.yml"
@@ -11,6 +12,7 @@ on:
   push:
     branches: ["main"]
     paths:
+      - "apps/web/**"
       - "web/**"
       - "worker/**"
       - "docker-compose.yml"
@@ -50,8 +52,8 @@ jobs:
       - name: Build Next.js web image
         uses: docker/build-push-action@v6
         with:
-          context: ./web
-          file: ./web/Dockerfile
+          context: ./apps/web
+          file: ./apps/web/Dockerfile
           push: false
           tags: game9k-web:ci
           build-args: |

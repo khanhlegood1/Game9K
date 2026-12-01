@@ -25,11 +25,13 @@ GAME9K is a curated educational HTML5 game ecosystem: players discover and play 
 - Cloudflare R2 for private quarantine and inspected game builds
 - Cloudflare Worker on a dedicated preview origin, with sandboxed iframes
 - Node.js ZIP-inspection worker
-- Docker / Docker Compose deployment for web and ZIP worker; Coolify target
+- Docker / Docker Compose deployment for `apps/web` and ZIP worker; Coolify target
 - GitHub Actions for web, worker, Docker, preview-runtime and database validation
 
 ## Repository layout
-- `web/` — Next.js application, Dockerfile, server actions and API routes.
+- `apps/web/` — Vercel Web project (Next.js application, Dockerfile, server actions and current API routes).
+- `apps/api/` — Vercel API project (Node.js Functions; API extraction is staged separately).
+- `web/` — legacy source retained temporarily for compatibility; `apps/web/` is the new deployment source of truth.
 - `worker/` — Node.js archive inspection worker and Dockerfile.
 - `runtime/preview-worker/` — isolated Cloudflare game-preview runtime.
 - `docker-compose.yml` — Coolify/Docker Compose web + ZIP worker services.
@@ -45,6 +47,6 @@ GAME9K is a curated educational HTML5 game ecosystem: players discover and play 
 5. Launchpad currently records programs, milestones and evidence only. It does not implement payments, custody, investment, tokens, escrow, refunds or profit sharing.
 
 ## Current deployment status
-The repository contains application code and Docker deployment definitions. External Supabase and Cloudflare resources still require provisioning and configuration. A green GitHub Pages deployment publishes only the root static prototype; it does **not** deploy the Next.js app, database migrations, Node worker or Cloudflare preview Worker.
+The repository contains application code and Docker deployment definitions. Vercel project roots are `apps/web` and `apps/api`; the API Functions project is scaffolded on the Node.js runtime while existing Next.js API routes remain in the Web app until their staged extraction. External Supabase and Cloudflare resources still require provisioning and configuration. A green GitHub Pages deployment publishes only the root static prototype; it does **not** deploy the Next.js app, database migrations, Node worker or Cloudflare preview Worker.
 
 See [Implementation Status](docs/IMPLEMENTATION-STATUS.md), [Deployment Readiness](docs/DEPLOYMENT-READINESS.md), [Architecture](docs/ARCHITECTURE.md), and [Acceptance Checklist](docs/ACCEPTANCE-CHECKLIST.md).

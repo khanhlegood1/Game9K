@@ -3,12 +3,14 @@ name: GAME9K Web CI
 on:
   pull_request:
     paths:
-      - "web/**"
+      - "apps/web/**"
+      - "apps/api/**"
       - ".github/workflows/web-ci.yml"
   push:
     branches: ["main"]
     paths:
-      - "web/**"
+      - "apps/web/**"
+      - "apps/api/**"
       - ".github/workflows/web-ci.yml"
 
 permissions:
@@ -19,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: web
+        working-directory: apps/web
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,7 +30,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package.json
+          cache-dependency-path: apps/web/package.json
       - name: Install dependencies
         run: npm install
       - name: Type check
@@ -37,3 +39,22 @@ jobs:
         run: npm run lint
       - name: Production build
         run: npm run build
+
+  api-typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: Type check
+        run: npm run typecheck
