@@ -44,7 +44,8 @@ async function lookupVersion(env, versionId, gameId, tokenScope) {
     if (!gameResponse.ok) throw new Error("published_game_lookup_failed");
     const games = await gameResponse.json();
     if (!Array.isArray(games) || games.length !== 1) return null;
-  }\n  if (tokenScope === "arena") {
+  }
+  if (tokenScope === "arena") {
     const battleUrl = new URL("/rest/v1/playtest_battles", env.SUPABASE_URL);
     battleUrl.searchParams.set("select", "id");
     battleUrl.searchParams.set("status", "eq.open");
