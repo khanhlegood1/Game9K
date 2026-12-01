@@ -13,9 +13,11 @@ async function runScopedRequest(t, {
   scope,
   versionStatus,
   battleOpen = false,
-  battleLookupFails = false
+  battleLookupFails = false,
+  gameLookupFails = false,
+  gamePublished = true
 }) {
-  const expiresAt = Math.floor(Date.now() / 1000) + (scope === "arena" ? 600 : 300);
+  const expiresAt = Math.floor(Date.now() / 1000) + (scope === "arena" ? 600 : scope === "player" ? 1800 : 300);
   const url = new URL(await createPreviewHost({
     gameId, versionId, expiresAt, baseDomain, secret, scope
   }));
@@ -29,6 +31,12 @@ async function runScopedRequest(t, {
         status: versionStatus,
         inspected_object_key: prefix
       }]);
+    }
+    if (target.pathname === "/rest/v1/games") {
+      assert.equal(target.searchParams.get("status"), "eq.published");
+      assert.equal(target.searchParams.get("published_version_id"), "eq." + versionId);
+      if (gameLookupFails) throw new Error("simulated Supabase outage");
+      return Response.json(gamePublished ? [{ id: gameId }] : []);
     }
     if (target.pathname === "/rest/v1/playtest_battles") {
       assert.equal(target.searchParams.get("status"), "eq.open");
@@ -108,6 +116,35 @@ test("arena capability fails closed when the battle authorization lookup is unav
     scope: "arena",
     versionStatus: "approved",
     battleLookupFails: true
+  });
+  assert.equal(response.status, 503);
+  assert.equal(await response.text(), "Preview authorization is temporarily unavailable");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("player capability serves only the exact currently published version", async (t) => {
+  const response = await runScopedRequest(t, {
+    scope: "player",
+    versionStatus: "published",
+    gamePublished: true
+  });
+  assert.equal(response.status, 200);
+});
+
+test("player capability is revoked when the game no longer points to the version", async (t) => {
+  const response = await runScopedRequest(t, {
+    scope: "player",
+    versionStatus: "published",
+    gamePublished: false
+  });
+  assert.equal(response.status, 404);
+});
+
+test("player capability fails closed when the published-game lookup is unavailable", async (t) => {
+  const response = await runScopedRequest(t, {
+    scope: "player",
+    versionStatus: "published",
+    gameLookupFails: true
   });
   assert.equal(response.status, 503);
   assert.equal(await response.text(), "Preview authorization is temporarily unavailable");
