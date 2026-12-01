@@ -17,7 +17,7 @@ This Cloudflare Worker serves inspected HTML5 files from a private R2 bucket on 
 - The Worker reads only the configured private inspected R2 bucket. No public bucket URL is exposed.
 - Only GET and HEAD are accepted. Paths are decoded once and traversal, backslashes, control characters and malformed encodings are rejected.
 - Responses use a restrictive CSP, no-store caching, no-referrer and disabled sensitive browser permissions.
-- The Studio iframe is sandboxed on a different origin. The current example `preview.game9k.com` is nevertheless same-site with `game9k.com`; cookies scoped to the parent domain can cross this subdomain boundary.
+- The Studio iframe is sandboxed on a different origin. The Worker requires `APP_BASE_DOMAIN` and rejects preview domains equal to, or nested under/above, that configured application domain.
 
 **Production requirement:** configure the preview host on a separate registrable domain from the application before serving untrusted public uploads. A sibling subdomain is cross-origin but not cross-site. For development on the current sibling subdomain, verify that auth/session cookies are host-only and that no sensitive cookie uses `Domain=game9k.com` or `.game9k.com`. Check actual cookie attributes in browser developer tools. The preview must not receive or be able to set application-domain session cookies.
 
