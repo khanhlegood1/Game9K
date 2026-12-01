@@ -1,0 +1,148 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { Readable } from "node:stream";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  downloadQuarantineObject,
+  uploadInspectedFiles
+} from "../src/archive-inspector.mjs";
+
+async function temporaryDirectory(t) {
+  const directory = await mkdtemp(path.join(tmpdir(), "game9k-r2-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+function fakeGetObject(body, contentLength) {
+  const calls = [];
+  return {
+    calls,
+    async send(command) {
+      calls.push(command);
+      assert.equal(command.constructor.name, "GetObjectCommand");
+      return { Body: body, ContentLength: contentLength };
+    }
+  };
+}
+
+test("downloads a quarantine object and returns its SHA-256", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const destination = path.join(directory, "build.zip");
+  const payload = Buffer.from("zip-payload");
+  const client = fakeGetObject(Readable.from([payload]), payload.length);
+  const result = await downloadQuarantineObject(client, "quarantine", "uploads/a.zip", payload.length, destination, 1024);
+  assert.equal(result.bytes, payload.length);
+  assert.equal(result.sha256, createHash("sha256").update(payload).digest("hex"));
+  assert.deepEqual(await readFile(destination), payload);
+  assert.equal(client.calls.length, 1);
+  assert.equal(client.calls[0].input.Bucket, "quarantine");
+  assert.equal(client.calls[0].input.Key, "uploads/a.zip");
+});
+
+test("rejects a missing quarantine object body", async () => {
+  const client = fakeGetObject(undefined, 4);
+  await assert.rejects(
+    downloadQuarantineObject(client, "q", "missing.zip", 4, "/tmp/game9k-missing-body.zip", 100),
+    /quarantine_object_body_missing/
+  );
+});
+
+test("rejects Content-Length mismatch before writing", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const destination = path.join(directory, "mismatch.zip");
+  const client = fakeGetObject(Readable.from([Buffer.from("abc")]), 3);
+  await assert.rejects(
+    downloadQuarantineObject(client, "q", "mismatch.zip", 4, destination, 100),
+    /quarantine_object_size_mismatch/
+  );
+  await assert.rejects(readFile(destination), { code: "ENOENT" });
+});
+
+test("removes a partial archive when the streamed download exceeds limits", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const destination = path.join(directory, "oversized.zip");
+  const client = fakeGetObject(Readable.from([Buffer.from("1234"), Buffer.from("5678")]), 8);
+  await assert.rejects(
+    downloadQuarantineObject(client, "q", "oversized.zip", 8, destination, 5),
+    /archive_download_size_limit_exceeded/
+  );
+  await assert.rejects(readFile(destination), { code: "ENOENT" });
+});
+
+test("removes a partial archive when the stream ends before the declared size", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const destination = path.join(directory, "truncated.zip");
+  const client = fakeGetObject(Readable.from([Buffer.from("short")]), 5);
+  await assert.rejects(
+    downloadQuarantineObject(client, "q", "truncated.zip", 8, destination, 100),
+    /archive_download_size_mismatch/
+  );
+  await assert.rejects(readFile(destination), { code: "ENOENT" });
+});
+
+test("uploads each inspected file with immutable key, content type and SHA-256 metadata", async (t) => {
+  const directory = await temporaryDirectory(t);
+  await writeFile(path.join(directory, "index.html"), "<html>ok</html>");
+  await writeFile(path.join(directory, "assets.js"), "console.log('ok')");
+  const manifest = [
+    { path: "index.html", size: 15, sha256: "a".repeat(64), content_type: "text/html; charset=utf-8" },
+    { path: "assets.js", size: 16, sha256: "b".repeat(64), content_type: "text/javascript; charset=utf-8" }
+  ];
+  const calls = [];
+  const client = {
+    async send(command) {
+      assert.equal(command.constructor.name, "PutObjectCommand");
+      const body = [];
+      for await (const chunk of command.input.Body) body.push(chunk);
+      calls.push({ input: command.input, body: Buffer.concat(body).toString("utf8") });
+      return {};
+    }
+  };
+  await uploadInspectedFiles(client, "inspected", "games/g1/versions/v1/", directory, manifest);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].input.Key, "games/g1/versions/v1/index.html");
+  assert.equal(calls[0].input.ContentType, "text/html; charset=utf-8");
+  assert.equal(calls[0].input.Metadata.sha256, "a".repeat(64));
+  assert.equal(calls[0].input.ContentLength, 15);
+  assert.equal(calls[0].body, "<html>ok</html>");
+  assert.equal(calls[1].input.Key, "games/g1/versions/v1/assets.js");
+  assert.equal(calls[1].body, "console.log('ok')");
+});
+
+test("stops uploading after the first object-store failure", async (t) => {
+  const directory = await temporaryDirectory(t);
+  await writeFile(path.join(directory, "one.js"), "one");
+  await writeFile(path.join(directory, "two.js"), "two");
+  const calls = [];
+  const client = {
+    async send(command) {
+      calls.push(command.input.Key);
+      throw new Error("r2_put_failed");
+    }
+  };
+  await assert.rejects(
+    uploadInspectedFiles(client, "inspected", "versions/v1/", directory, [
+      { path: "one.js", size: 3, sha256: "a".repeat(64), content_type: "text/javascript; charset=utf-8" },
+      { path: "two.js", size: 3, sha256: "b".repeat(64), content_type: "text/javascript; charset=utf-8" }
+    ]),
+    /r2_put_failed/
+  );
+  assert.deepEqual(calls, ["versions/v1/one.js"]);
+});
+
+test("refuses to upload a file that changed after manifest creation", async (t) => {
+  const directory = await temporaryDirectory(t);
+  await writeFile(path.join(directory, "game.js"), "changed");
+  let sendCalls = 0;
+  const client = { async send() { sendCalls += 1; } };
+  await assert.rejects(
+    uploadInspectedFiles(client, "inspected", "versions/v1/", directory, [
+      { path: "game.js", size: 4, sha256: "c".repeat(64), content_type: "text/javascript; charset=utf-8" }
+    ]),
+    /extracted_file_changed/
+  );
+  assert.equal(sendCalls, 0);
+});
