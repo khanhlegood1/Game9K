@@ -3,9 +3,10 @@ import Link from "next/link";
 const pillars = [
   { code: "01", name: "PLAY", title: "A curated universe of games", detail: "Discover reviewed educational games through editorial collections, not an unfiltered upload feed." },
   { code: "02", name: "LEARN", title: "Progress with purpose", detail: "Follow learning paths, practice skills and see the outcomes behind every game." },
-  { code: "03", name: "LOYALTY", title: "Earn progress, not empty points", detail: "XP, quests, streaks and badges are earned through validated learning activity." },
-  { code: "04", name: "LAUNCHPAD", title: "Back the next version", detail: "Every project round is tied to a specific game version, scope and delivery milestones." },
-  { code: "05", name: "STUDIO", title: "Build in public, release with trust", detail: "Creators submit immutable builds, pass review and publish without overwriting the live version." }
+  { code: "03", name: "KINSHIP", title: "Grow through community", detail: "Join learning circles and contribute to team challenges through verified curriculum progress." },
+  { code: "04", name: "LOYALTY", title: "Earn progress, not empty points", detail: "XP, quests, streaks and badges are earned through validated learning activity." },
+  { code: "05", name: "LAUNCHPAD", title: "Back the next version", detail: "Every project round is tied to a specific game version, scope and delivery milestones." },
+  { code: "06", name: "STUDIO", title: "Build in public, release with trust", detail: "Creators submit immutable builds, pass review and publish without overwriting the live version." }
 ];
 
 export default function HomePage() {
@@ -14,7 +15,7 @@ export default function HomePage() {
       <header className="topbar">
         <Link className="brand" href="/" aria-label="GAME9K home"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
         <nav aria-label="Main navigation">
-          <Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/loyalty">LOYALTY</Link><a href="#launchpad">LAUNCHPAD</a><a href="#studio">STUDIO</a><Link href="/arena">ARENA</Link>
+          <Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/kinship">KINSHIP</Link><Link href="/loyalty">LOYALTY</Link><a href="#launchpad">LAUNCHPAD</a><a href="#studio">STUDIO</a><Link href="/arena">ARENA</Link>
         </nav>
         <a className="sign-in" href="#join">Join GAME9K <span aria-hidden="true">↗</span></a>
       </header>
