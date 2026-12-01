@@ -30,7 +30,7 @@ The Studio embeds the preview in an iframe with:
 - `referrerpolicy="no-referrer"`
 - fullscreen permission only
 
-The preview is a **different origin** from the Studio application, but the current example `preview.game9k.com` and application origin `game9k.com` are still the **same site** (same registrable domain). Cross-origin separation prevents the preview from reading the parent DOM, but it does not prevent cookies scoped to `.game9k.com` from being sent to, or set by, the preview subdomain. Host-only cookies for `game9k.com` are not sent to `preview.game9k.com`.
+The preview must be a **different site** from the Studio application, using a separate registrable domain (for example, `game9k.com` for the app and an independently owned domain such as `game9k-preview.net` for preview). A sibling such as `preview.game9k.com` is only cross-origin, not cross-site. Cross-origin separation prevents the preview from reading the parent DOM, but it does not prevent cookies scoped to `.game9k.com` from being sent to, or set by, the preview subdomain. Host-only cookies for `game9k.com` are not sent to `preview.game9k.com`.
 
 **Production security requirement:** use a preview hostname on a separate registrable domain from the application (for example, a separately owned domain dedicated to untrusted game content). Do not treat a sibling subdomain as equivalent isolation. If the current sibling-subdomain configuration is used for development, verify that authentication/session cookies are host-only and that no sensitive cookie uses `Domain=game9k.com` or `.game9k.com`. Do not put secrets, privileged APIs or sensitive user data on the preview site. Confirm the actual cookie attributes in browser developer tools before enabling untrusted public uploads.
 
