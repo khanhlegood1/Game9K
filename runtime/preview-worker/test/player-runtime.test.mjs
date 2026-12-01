@@ -21,7 +21,6 @@ function makeEnv(publishedPointer) {
         return {
           body: new Blob(["<!doctype html><title>Published game</title>"]).stream(),
           size: 46,
-          size: 46,
           httpEtag: '"test-etag"',
           writeHttpMetadata(headers) { headers.set("Content-Type", "text/html"); }
         };
@@ -29,6 +28,7 @@ function makeEnv(publishedPointer) {
       async head(key) {
         assert.equal(key, "games/" + gameId + "/versions/" + versionId + "/index.html");
         return {
+          size: 46,
           httpEtag: '"test-etag"',
           writeHttpMetadata(headers) { headers.set("Content-Type", "text/html"); }
         };
