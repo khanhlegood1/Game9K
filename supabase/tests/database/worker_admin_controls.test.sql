@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(18);
+select plan(17);
 
 insert into auth.users(id,raw_user_meta_data) values
  ('11000000-0000-0000-0000-000000000101','{"display_name":"Worker controls admin"}'),
