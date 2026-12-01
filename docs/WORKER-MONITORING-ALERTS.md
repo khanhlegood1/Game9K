@@ -13,7 +13,7 @@ Set a unique `WORKER_INSTANCE_ID` for each worker replica. The Compose default i
 
 ## Admin dashboard thresholds
 
-The admin-only `/admin/worker-ops` page calls the service-role-only `get_zip_worker_ops_metrics` RPC after verifying the signed-in administrator role.
+The admin-only `/admin/worker-ops` page calls the service-role-only `get_zip_worker_ops_metrics` RPC after verifying the signed-in administrator role and refreshes its server data every 30 seconds.
 
 - **Online worker:** remote heartbeat no older than 90 seconds.
 - **Stale worker:** no heartbeat within 90 seconds; shown as a critical dashboard alert.
