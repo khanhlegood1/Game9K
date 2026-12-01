@@ -91,7 +91,8 @@ Required Worker secrets:
 - `SUPABASE_SERVICE_ROLE_KEY`
 
 Required Worker variables:
-- `PREVIEW_BASE_DOMAIN` — e.g. `preview.game9k.com`.
+- `APP_BASE_DOMAIN` — the application's registrable domain, e.g. `game9k.com`.
+- `PREVIEW_BASE_DOMAIN` — a host under a separately owned registrable domain, e.g. `preview.game9k-preview.net`.
 - `PREVIEW_PARENT_ORIGINS` — comma-separated exact HTTPS origins allowed to frame preview content. Replace sample origins with actual production/staging origins.
 
 Cloudflare resources:
