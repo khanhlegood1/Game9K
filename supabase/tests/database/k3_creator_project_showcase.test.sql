@@ -1,9 +1,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(15);
+select plan(16);
 select ok((select relrowsecurity from pg_class where oid='public.creator_projects'::regclass),'projects have RLS');
 select ok((select relrowsecurity from pg_class where oid='public.creator_project_feedback'::regclass),'feedback has RLS');
+select ok((select qual ilike '%feedback_enabled%' from pg_policies where schemaname='public' and tablename='creator_project_feedback' and policyname='Feedback on published projects is public'),'feedback visibility respects the project feedback_enabled setting');
 select is((select count(*)::integer from pg_policies where schemaname='public' and tablename in ('creator_projects','creator_project_feedback') and cmd in ('INSERT','UPDATE','DELETE')),0,'no direct client write policies');
 select ok((select prosecdef from pg_proc where oid='public.k3_save_creator_project(uuid,uuid,text,text,text,text,text,uuid,uuid,boolean)'::regprocedure),'save RPC is SECURITY DEFINER');
 select ok((select prosecdef from pg_proc where oid='public.k3_publish_creator_project(uuid,uuid)'::regprocedure),'publish RPC is SECURITY DEFINER');
