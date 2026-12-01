@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { S3Client } from "@aws-sdk/client-s3";
 import { createClient } from "@supabase/supabase-js";
+import { startWorkerHeartbeat } from "./heartbeat.mjs";
 import {
   DEFAULT_LIMITS
 } from "./archive-policy.mjs";
@@ -11,6 +12,8 @@ import {
   inspectArchive,
   uploadInspectedFiles
 } from "./archive-inspector.mjs";
+
+const stopHeartbeat = startWorkerHeartbeat(path.join(tmpdir(), "game9k-worker-health"));
 
 function requiredEnv(name) {
   const value = process.env[name];
@@ -149,5 +152,6 @@ async function main() {
 
 main().catch((error) => {
   process.stderr.write("GAME9K inspection worker failed: " + (error instanceof Error ? error.message : "unknown") + "\n");
+  stopHeartbeat();
   process.exitCode = 1;
 });
