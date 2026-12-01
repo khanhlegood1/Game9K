@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { rename, writeFile } from "node:fs/promises";
 
 /**
  * Periodically updates a file that the container health check can inspect.
@@ -8,7 +8,11 @@ export function startWorkerHeartbeat(filePath, intervalMs = 15_000) {
   let pendingWrite = Promise.resolve();
   const beat = () => {
     pendingWrite = pendingWrite
-      .then(() => writeFile(filePath, String(Date.now()) + "\n"))
+      .then(async () => {
+        const temporaryPath = filePath + ".tmp";
+        await writeFile(temporaryPath, String(Date.now()) + "\n", { mode: 0o600 });
+        await rename(temporaryPath, filePath);
+      })
       .catch(() => {
         // A failed heartbeat intentionally becomes a failed container health check.
       });

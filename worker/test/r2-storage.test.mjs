@@ -101,9 +101,14 @@ test("uploads each inspected file with immutable key, content type and SHA-256 m
   const client = {
     async send(command) {
       assert.equal(command.constructor.name, "PutObjectCommand");
-      const body = [];
-      for await (const chunk of command.input.Body) body.push(chunk);
-      calls.push({ input: command.input, body: Buffer.concat(body).toString("utf8") });
+      const body = Buffer.isBuffer(command.input.Body)
+        ? command.input.Body.toString("utf8")
+        : await (async () => {
+            const chunks = [];
+            for await (const chunk of command.input.Body) chunks.push(chunk);
+            return Buffer.concat(chunks).toString("utf8");
+          })();
+      calls.push({ input: command.input, body });
       return {};
     }
   };
