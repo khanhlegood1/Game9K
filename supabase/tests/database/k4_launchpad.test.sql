@@ -1,11 +1,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(13);
+select plan(14);
 select ok((select relrowsecurity from pg_class where oid='public.launchpad_programs'::regclass),'programs have RLS');
 select ok((select relrowsecurity from pg_class where oid='public.launchpad_milestones'::regclass),'milestones have RLS');
 select ok((select relrowsecurity from pg_class where oid='public.launchpad_contributions'::regclass),'contributions have RLS');
 select is((select count(*)::integer from pg_policies where schemaname='public' and tablename in ('launchpad_programs','launchpad_milestones','launchpad_contributions') and cmd in ('INSERT','UPDATE','DELETE')),0,'no direct client write policies');
+select ok(not exists(select 1 from pg_policies where schemaname='public' and tablename='launchpad_contributions' and 'anon'=any(roles)),'contribution evidence is not publicly readable');
 select ok((select prosecdef from pg_proc where oid='public.admin_save_launchpad_program(uuid,uuid,text,text,text,timestamptz,timestamptz)'::regprocedure),'program save RPC is SECURITY DEFINER');
 select ok((select prosecdef from pg_proc where oid='public.admin_save_launchpad_milestone(uuid,uuid,uuid,text,text,text,text,uuid,timestamptz,timestamptz)'::regprocedure),'milestone save RPC is SECURITY DEFINER');
 select ok((select prosecdef from pg_proc where oid='public.admin_publish_launchpad_program(uuid,uuid)'::regprocedure),'program publish RPC is SECURITY DEFINER');
