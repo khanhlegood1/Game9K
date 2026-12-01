@@ -6,6 +6,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node src/worker.mjs",
+    "reconcile:r2": "node src/r2-reconcile.mjs",
     "test": "node --test"
   },
   "dependencies": {
