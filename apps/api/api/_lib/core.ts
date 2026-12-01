@@ -70,3 +70,22 @@ export function admin() {
     auth: { autoRefreshToken: false, persistSession: false }
   });
 }
+
+/**
+ * Creates a Supabase client scoped to the caller's JWT so auth.uid() remains
+ * the end-user identity inside guarded SECURITY DEFINER RPCs.
+ */
+export function authenticatedDb(req: VercelRequest) {
+  const url = env("NEXT_PUBLIC_SUPABASE_URL");
+  const anonKey = env("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  const authorization = req.headers.authorization;
+  if (typeof authorization === "string" && authorization.startsWith("Bearer ")) {
+    return createClient(url, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: authorization } }
+    });
+  }
+  return createServerClient(url, anonKey, {
+    cookies: { getAll: () => cookies(req), setAll: () => undefined }
+  });
+}
