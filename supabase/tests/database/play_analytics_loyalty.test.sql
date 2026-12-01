@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(36);
+select plan(40);
 
 select ok((select relrowsecurity from pg_class where oid='public.play_sessions'::regclass),'play sessions have RLS');
 select ok((select relrowsecurity from pg_class where oid='public.play_activity_events'::regclass),'play events have RLS');
@@ -40,6 +40,11 @@ select ok(not has_function_privilege('authenticated','public.expire_stale_game_p
 select ok(pg_get_functiondef('public.expire_stale_game_play_sessions(integer)'::regprocedure) like '%2 minutes%' and pg_get_functiondef('public.expire_stale_game_play_sessions(integer)'::regprocedure) like '%for update skip locked%','reconciliation only claims sessions stale for two minutes and skips locked rows');
 select ok(pg_get_functiondef('public.expire_stale_game_play_sessions(integer)'::regprocedure) like '%end_game_play_session(v_session.player_id,v_session.id)%','reconciliation uses the normal session settlement and learning-progress trigger');
 select ok(pg_get_functiondef('public.expire_stale_game_play_sessions(integer)'::regprocedure) like '%greatest(1,least(coalesce(p_batch_size,100),500))%','reconciliation batch size is bounded to 500');
+
+select ok(to_regprocedure('public.get_player_loyalty_xp(uuid)') is not null,'lifetime XP aggregate RPC exists');
+select ok((select prosecdef from pg_proc where oid='public.get_player_loyalty_xp(uuid)'::regprocedure),'lifetime XP aggregate is SECURITY DEFINER');
+select ok(has_function_privilege('service_role','public.get_player_loyalty_xp(uuid)','EXECUTE'),'service role can read lifetime XP aggregate');
+select ok(not has_function_privilege('authenticated','public.get_player_loyalty_xp(uuid)','EXECUTE'),'authenticated clients cannot call lifetime XP aggregate');
 
 select is((select count(*)::integer from public.quest_definitions where id in ('daily-play','daily-focus')),2,'two daily quests are seeded');
 select is((select count(*)::integer from public.badge_definitions where id in ('first-session','five-hours')),2,'starter badges are seeded');
