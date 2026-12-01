@@ -5,9 +5,9 @@ select plan(16);
 insert into auth.users(id,raw_user_meta_data) values
  ('11000000-0000-0000-0000-000000000091','{"display_name":"Worker audit admin"}'),
  ('11000000-0000-0000-0000-000000000092','{"display_name":"Worker audit player"}');
+-- Auth bootstrap already grants the default player role to each new user.
 insert into public.user_roles(user_id,role) values
- ('11000000-0000-0000-0000-000000000091','admin'),
- ('11000000-0000-0000-0000-000000000092','player');
+ ('11000000-0000-0000-0000-000000000091','admin');
 insert into public.games(id,owner_id,slug,title,status) values
  ('21000000-0000-0000-0000-000000000091','11000000-0000-0000-0000-000000000092','worker-audit-test','Worker Audit Test','draft');
 insert into public.game_versions(id,game_id,version_number,status,original_object_key) values
