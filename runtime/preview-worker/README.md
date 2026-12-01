@@ -1,6 +1,6 @@
 # GAME9K isolated preview runtime
 
-This Cloudflare Worker serves inspected HTML5 files from a private R2 bucket on a dedicated wildcard origin. It is not the main GAME9K origin and does not receive GAME9K authentication cookies.
+This Cloudflare Worker serves inspected HTML5 files from a private R2 bucket on a dedicated wildcard origin. It is not the main GAME9K origin and does not receive host-only GAME9K authentication cookies.
 
 ## Security model
 
@@ -17,9 +17,11 @@ This Cloudflare Worker serves inspected HTML5 files from a private R2 bucket on 
 - The Worker reads only the configured private inspected R2 bucket. No public bucket URL is exposed.
 - Only GET and HEAD are accepted. Paths are decoded once and traversal, backslashes, control characters and malformed encodings are rejected.
 - Responses use a restrictive CSP, no-store caching, no-referrer and disabled sensitive browser permissions.
-- The Studio iframe is sandboxed on a different registrable origin. It allows scripts and same-origin behavior only within the isolated preview origin; it does not allow top navigation, popups or access to the GAME9K origin.
+- The Studio iframe is sandboxed on a different origin. The current example `preview.game9k.com` is nevertheless same-site with `game9k.com`; cookies scoped to the parent domain can cross this subdomain boundary.
 
-This is a browser isolation boundary, not a full hostile-code execution sandbox. Do not put secrets, user data or privileged APIs on the preview origin.
+**Production requirement:** configure the preview host on a separate registrable domain from the application before serving untrusted public uploads. A sibling subdomain is cross-origin but not cross-site. For development on the current sibling subdomain, verify that auth/session cookies are host-only and that no sensitive cookie uses `Domain=game9k.com` or `.game9k.com`. Check actual cookie attributes in browser developer tools. The preview must not receive or be able to set application-domain session cookies.
+
+This is browser-origin isolation, not a full hostile-code execution sandbox. Do not put secrets, user data or privileged APIs on the preview site.
 
 ## Capability lifetimes
 
@@ -28,8 +30,8 @@ The API currently issues five-minute URLs for developer and reviewer previews. T
 ## Cloudflare setup
 
 1. Create a **private** R2 bucket named `game9k-inspected` (or change the binding's `bucket_name`).
-2. Create a wildcard DNS record for `*.preview.game9k.com` proxied through Cloudflare.
-3. Add a Worker route `*.preview.game9k.com/*` pointing to this Worker. Configure a wildcard certificate for the preview subdomain.
+2. Select a preview domain on a separate registrable domain from the GAME9K application domain. Configure its wildcard DNS record through Cloudflare.
+3. Add a Worker route matching the selected wildcard preview domain. Configure a wildcard certificate for it.
 4. Set secrets:
    - `PREVIEW_SIGNING_SECRET`: random secret of at least 32 bytes.
    - `SUPABASE_URL`
