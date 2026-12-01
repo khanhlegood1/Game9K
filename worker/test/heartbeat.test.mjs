@@ -14,7 +14,7 @@ test("writes and refreshes the worker heartbeat", async () => {
     let value = "";
     for (let attempt = 0; attempt < 100; attempt += 1) {
       try { value = (await readFile(heartbeatPath, "utf8")).trim(); } catch {}
-      if (/^\\d+$/.test(value)) break;
+      if (/^\d+$/.test(value)) break;
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     assert.match(value, /^\d+$/);
