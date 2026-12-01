@@ -19,7 +19,9 @@ export default async function CreatePage({searchParams}:{searchParams:Promise<Re
   admin.from("creator_projects").select("id,slug,title,summary,status,project_url").eq("owner_id",user.id).neq("status","archived").order("updated_at",{ascending:false}).limit(50)
  ]);
  const objectiveRows=(objectives||[]) as Objective[];const projectRows=(projects||[]) as Project[];
- const circles=(memberships||[]).map((m)=>m.learning_circles).filter((c)=>c&&c.status==="active") as {id:string;title:string;status:string}[];
+ type CircleOption={id:string;title:string;status:string};
+ const membershipRows=(memberships||[]) as unknown as {learning_circles:CircleOption|CircleOption[]|null}[];
+ const circles=membershipRows.flatMap((m)=>Array.isArray(m.learning_circles)?m.learning_circles:(m.learning_circles?[m.learning_circles]:[])).filter((circle)=>circle.status==="active");
  return <main className="site-shell create-shell">
  <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><nav><Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/kinship">KINSHIP</Link><Link href="/showcase">SHOWCASE</Link></nav><Link className="sign-in" href="/studio">STUDIO</Link></header>
  <section className="studio-heading create-heading"><p className="eyebrow">K3 KREATE · BUILD A PORTFOLIO</p><h1>Make learning <span className="mint">visible.</span></h1><p className="muted-copy">Turn a learning objective into a project others can explore, understand and review.</p><Link className="button secondary" href="/showcase">Explore Showcase →</Link></section>
