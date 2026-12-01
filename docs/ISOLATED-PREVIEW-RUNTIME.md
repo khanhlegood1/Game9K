@@ -44,7 +44,8 @@ This is browser-origin isolation, not a full hostile-code execution sandbox.
 
 Add to the web runtime (not `NEXT_PUBLIC_*`):
 
-- `PREVIEW_BASE_DOMAIN`: the dedicated preview registrable domain selected for the deployment.
+- `APP_BASE_DOMAIN`: the application's registrable domain (not `www` or another subdomain).
+- `PREVIEW_BASE_DOMAIN`: the preview host/base domain on a separate registrable domain from `APP_BASE_DOMAIN`.
 - `PREVIEW_SIGNING_SECRET`: at least 32 random bytes, identical to the Worker secret.
 
 ### Cloudflare Worker
