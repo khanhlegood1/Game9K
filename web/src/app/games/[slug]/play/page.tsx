@@ -17,10 +17,17 @@ export default async function GamePlayPage({ params }: { params: Promise<{ slug:
   const { data: version } = await admin.from("game_versions").select("id,status,version_number")
     .eq("id", game.published_version_id).eq("game_id", game.id).maybeSingle();
   if (!version || version.status !== "published") notFound();
-  if (!process.env.PREVIEW_SIGNING_SECRET || !process.env.PREVIEW_BASE_DOMAIN) {
+  if (!process.env.PREVIEW_SIGNING_SECRET || !process.env.APP_BASE_DOMAIN || !process.env.PREVIEW_BASE_DOMAIN) {
     return <main className="site-shell"><p className="notice error">Game runtime is not configured.</p></main>;
   }
-  const playUrl = createPlayerPreviewUrl(game.id, version.id);
+  let playUrl: string;
+  try {
+    playUrl = createPlayerPreviewUrl(game.id, version.id);
+  } catch {
+    // Invalid or incomplete preview-domain configuration must fail closed
+    // without turning the public game page into an unhandled server error.
+    return <main className="site-shell"><p className="notice error">Game runtime is not configured.</p></main>;
+  }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   let sessionId: string | null = null;
