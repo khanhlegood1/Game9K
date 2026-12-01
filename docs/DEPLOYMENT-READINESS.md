@@ -29,6 +29,14 @@ Important build-time behavior: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE
 
 The Compose file expects `SUPABASE_URL` separately for the worker (same project URL as `NEXT_PUBLIC_SUPABASE_URL`). Keep production secrets in Coolify's environment manager, not in the repository.
 
+### Container hardening
+
+The Compose definition applies `init: true`, drops all Linux capabilities and enables `no-new-privileges` for both services. The ZIP worker additionally uses a read-only root filesystem; its only writable path is a 512 MiB `/tmp` tmpfs used for archive download and extraction. The tmpfs is mounted `noexec`, `nosuid` and `nodev`.
+
+The 512 MiB temporary-space ceiling is sized above the configured 100 MiB archive and 250 MiB extracted-content limits, but still needs validation under representative staging workloads. Do not increase archive/extraction limits without revisiting this disk budget. If a Coolify host/runtime rejects these Compose security options, treat that as a deployment blocker rather than silently removing the restrictions.
+
+The web container is not mounted read-only because Next.js runtime behavior and caching must be validated on the target host first. Neither container is privileged, and neither service needs additional Linux capabilities.
+
 ## 3. Web application environment
 
 | Variable | Required | Purpose |
