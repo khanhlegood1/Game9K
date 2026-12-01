@@ -12,6 +12,12 @@ Vercel Project: **Game9K API** · Root Directory: `apps/api` · Runtime: **Node.
 | `/api/play/sessions/:sessionId/heartbeat` | POST | Record play heartbeat |
 | `/api/play/sessions/:sessionId/end` | POST | End session and return XP/rewards |
 | `/api/learning-paths/:pathId/enroll` | POST | Enroll player in learning path |
+| `/api/arena/battles` | GET, POST | Discover open battles and create eligible battles |
+| `/api/arena/battles/:battleId/sessions` | POST | Start a randomized A/B playtest and issue preview URLs |
+| `/api/arena/battles/:battleId/close` | POST | Close a battle (owner/admin enforced by database RPC) |
+| `/api/arena/games/:gameId/leaderboard` | GET | Bradley–Terry version rankings and uncertainty |
+| `/api/arena/sessions/:sessionId/phase` | POST | Record left/right play phases |
+| `/api/arena/sessions/:sessionId/vote` | POST | Submit one final A/B/tie/neither vote |
 
 ## Required Vercel Environment Variables
 
@@ -19,9 +25,12 @@ Vercel Project: **Game9K API** · Root Directory: `apps/api` · Runtime: **Node.
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` (server-only; never expose to browser)
 - `GAME9K_WEB_ORIGIN` (exact Web origin, e.g. `https://game9k.example.com`, no trailing slash)
+- `PREVIEW_SIGNING_SECRET` (at least 32 bytes; server-only)
+- `APP_BASE_DOMAIN` (application registrable domain)
+- `PREVIEW_BASE_DOMAIN` (separate registrable domain for untrusted game builds)
 
-The Functions accept a Supabase access token in `Authorization: Bearer <access_token>` (recommended for separate Web/API domains) or the existing Supabase SSR session cookies as a compatibility fallback. The Web client must explicitly send the current access token when calling the API cross-origin; browser cookies are not assumed to be shared between Vercel hostnames. The Functions do not persist refreshed cookies; the Web app remains responsible for session refresh. CORS and mutating requests require an exact `Origin` match. Configure Preview and Production values separately.
+The Functions accept a Supabase access token in `Authorization: Bearer <access_token>` (recommended for separate Web/API domains) or the existing Supabase SSR session cookies as a compatibility fallback. The Web client must explicitly send the current access token when calling the API cross-origin; browser cookies are not assumed to be shared between Vercel hostnames. The Functions do not persist refreshed cookies; the Web app remains responsible for session refresh. CORS and all Arena requests require an exact `Origin` match. Configure Preview and Production values separately.
 
 ## Migration status
 
-The corresponding Next.js Route Handlers remain in `apps/web/src/app/api` as compatibility fallbacks. Do not remove them until the Web app uses the API origin and end-to-end tests pass. Arena, Studio, Review and upload endpoints remain to be migrated.
+The corresponding Next.js Route Handlers remain in `apps/web/src/app/api` as compatibility fallbacks. Do not remove them until the Web app uses the API origin and end-to-end tests pass. Studio, Review and upload endpoints remain to be migrated. The Arena Functions rely on the `playtest_arena` database migration and its RPC functions; deploying these Functions alone does not install the database schema.
