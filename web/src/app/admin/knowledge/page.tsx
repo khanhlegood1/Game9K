@@ -21,15 +21,12 @@ export default async function AdminKnowledgePage({searchParams}:{searchParams:Se
   admin.from("learning_step_knowledge_mappings").select("step_id,node_id")
  ]);
  const all=nodes||[];
- const byId=new Map(all.map((n)=>[n.id,n]));
  const children=new Map<string,typeof all>();
  for(const n of all){if(n.parent_id)children.set(n.parent_id,[...(children.get(n.parent_id)||[]),n]);}
  const objectiveNodes=all.filter((n)=>n.node_type==="objective"&&n.status==="published");
  const publishedParents=all.filter((n)=>n.status==="published");
  const gameOptions=games||[];
  const stepOptions=steps||[];
- const typeParent=(type:string)=>type==="concept"?"domain":type==="skill"?"concept":type==="objective"?"skill":null;
- const count=(items:{game_id?:string;step_id?:string;node_id:string}[],field:"game_id"|"step_id")=>items.length;
  return <main className="site-shell admin-curriculum-shell admin-knowledge-shell">
   <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><nav><Link href="/studio">STUDIO</Link><Link href="/admin/curriculum">CURRICULUM</Link><Link href="/learn">LEARN</Link></nav><span className="admin-top-label">ADMIN · K1 KNOW</span></header>
   <section className="studio-heading"><p className="eyebrow">K1 KNOW · KNOWLEDGE OPERATIONS</p><h1>Knowledge <span className="mint">Studio.</span></h1><p className="muted-copy">Build a governed learning taxonomy from subject domains to measurable objectives, then connect objectives to published games and curriculum steps.</p><div className="studio-actions"><Link className="button secondary" href="/admin/curriculum">Curriculum Studio</Link><Link className="button secondary" href="/learn">Public LEARN</Link></div></section>
