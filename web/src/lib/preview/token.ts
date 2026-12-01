@@ -3,8 +3,8 @@ import { createHmac } from "node:crypto";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function normalizeDomain(value: string, name: string) {
-  const domain = value.trim().toLowerCase().replace(/\\.$/, "");
-  if (!domain || domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain)) {
+  const domain = value.trim().toLowerCase().replace(/\.$/, "");
+  if (!domain || domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) {
     throw new Error(name + " must be a valid fully-qualified DNS domain.");
   }
   return domain;
