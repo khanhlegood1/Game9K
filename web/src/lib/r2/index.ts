@@ -1,3 +1,5 @@
+import "server-only";
+
 const encoder = new TextEncoder();
 const algorithm = "AWS4-HMAC-SHA256";
 const service = "s3";

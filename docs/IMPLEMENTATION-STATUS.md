@@ -1,37 +1,55 @@
-# GAME9K MVP v1 — implementation status
+# GAME9K — implementation status
 
-## Included in this foundation
+This document describes code present in the repository. It does not certify that external Supabase, Cloudflare or production hosting resources are provisioned.
 
-- Next.js App Router + TypeScript application shell and responsive client UI for PLAY, LEARN, LOYALTY, LAUNCHPAD, and STUDIO.
-- Supabase SSR/browser/admin client helpers and email/password registration/login callback.
-- PostgreSQL migrations for roles, games, immutable game versions, reviews, learning paths, play sessions, XP ledger, quests, funding projects/rounds/milestones, non-binding supporter intents, moderation, audit logs, learning assessments, streaks, and badges.
-- RLS and column-level grants that keep publishing state, validated session state, XP, audit history, reviewer identity, and funding records out of direct client control.
-- Creator game-draft API, R2 presigned upload API, R2 completion verification API, and server-validated quest-claim API.
-- Dockerfile for Next.js standalone output, `.env.example`, architecture notes, product spec, and acceptance checklist.
+## Implemented in the repository
 
-## Intentionally not represented as complete
+### Web application and identity
 
-- Supabase and R2 are not connected to a live project; no credentials are included.
-- The visible UI still uses sample data. It does not load the catalog API or persist the demo UI interactions.
-- Uploaded ZIPs reach `uploaded` only. A worker must inspect archives, reject unsafe paths/symlinks/encryption/zip bombs, extract safely, scan contents, verify root `index.html`, calculate checksums, create manifests, and prepare isolated previews.
-- No reviewer dashboard or release service exists yet. Nothing in this code can publish a game version or change the live-version pointer.
-- XP claims are server-backed only after a trusted worker has inserted validated evidence. The evidence-generation pipeline and signed gameplay event verification are not included.
-- No Launchpad payments, money custody, investment, token, securities, escrow, refund, or profit-sharing features are included. The schema records version-linked rounds and non-binding interest only.
-- No deployment to GAME9K.com or production infrastructure has been performed.
+- Next.js 16 App Router, React 19 and TypeScript application.
+- Supabase browser/SSR clients, email/password signup and login, PKCE callback, and server-side admin client usage.
+- Role-gated developer Studio and admin surfaces; new signups receive the baseline player role.
 
-## Validation performed for this handoff
+### Game creation and release
 
-- JSON manifests parsed successfully.
-- TypeScript/TSX source transpile syntax check completed for all application `.ts` and `.tsx` files.
-- Inline JavaScript in the archived v0.1 HTML prototype passed `node --check`.
-- SQL migrations were reviewed statically, but they were not applied to a PostgreSQL/Supabase instance in this environment.
-- Full `npm run typecheck`, `npm run lint`, and `npm run build` have not been confirmed because dependency installation did not complete in this environment. Run these commands locally after `npm install` and before deployment.
+- Game draft and metadata flows.
+- Private R2 presigned ZIP upload and completion verification.
+- Node.js archive-inspection worker with archive structure/path/size/entry checks, extraction manifest and per-file integrity metadata.
+- Isolated Cloudflare preview Worker reading the private inspected-build bucket.
+- Version review, publish and pointer-based rollback routes and UI.
 
-## Next implementation sequence
+The archive worker explicitly reports malware scanning as `not_configured`; archive validation is not a malware verdict.
 
-1. Provision Supabase and R2 in a development environment; apply migrations in order and run RLS integration tests as anon, player, creator, reviewer, admin, and service role.
-2. Build the archive-inspection worker and isolated preview origin; add adversarial ZIP fixtures.
-3. Build reviewer queues and an audited release service with three required approvals and pointer-based rollback.
-4. Replace sample catalog, loyalty, and creator UI data with Supabase queries and server actions/route handlers.
-5. Add validated play-session and assessment event ingestion, XP aggregation, streak calculation, and privacy controls.
-6. Implement Launchpad due diligence, milestone acceptance, and only then a legally reviewed payment workflow.
+### PLAY, LEARN and community
+
+- Public game discovery/detail/play routes and server-validated play-session APIs.
+- Playtest Arena with A/B sessions, votes and leaderboard surfaces.
+- Learning paths, enrollment and validated step-completion foundations.
+- K1 KNOW knowledge framework and admin management.
+- K2 Kinship learning circles and team challenges.
+- K3 KREATE creator project showcase and structured feedback.
+- Loyalty dashboard and server-side XP/quest foundations.
+- K4 Launchpad programs, version-bound milestones, evidence submission and admin review. No financial transaction or payout flow is implemented.
+
+### Database and automated validation
+
+- Ordered Supabase SQL migrations through K4.
+- pgTAP database suites, including Launchpad authorization and end-to-end workflow coverage.
+- GitHub Actions workflows for web, ZIP worker, preview runtime, database migrations/tests and the root static Pages site.
+
+## Not yet verified or not implemented
+
+- No production Supabase project has been confirmed as migrated or connected to the deployed app.
+- No production R2 buckets, credentials, CORS policy, lifecycle policy or scoped access tokens have been verified.
+- The Node ZIP worker and Cloudflare preview Worker are code artifacts; production processes, bindings, secrets, DNS and routes still need deployment.
+- Malware scanning is not configured.
+- Production login/signup, role provisioning, uploads, previews, review/publish/rollback, game playback and K1–K4 journeys have not been end-to-end tested against live infrastructure.
+- The root GitHub Pages workflow deploys the static `index.html` prototype, not the Next.js application.
+- A Dockerfile/Compose file is not present. Next.js standalone output is enabled, but Coolify container deployment still needs a build strategy.
+- Launchpad payments, custody, investments, token rewards, escrow, refunds and profit-sharing are intentionally out of scope.
+
+## Validation evidence
+
+Use the GitHub Actions run history as the source of truth for each commit. Database CI applies migrations to a fresh PostgreSQL test database and runs pgTAP; this is not equivalent to applying migrations to the hosted Supabase project. A successful Pages workflow validates only the static prototype deployment.
+
+Before production release, run the checks and manual acceptance scenarios in [Deployment Readiness](DEPLOYMENT-READINESS.md) and [Acceptance Checklist](ACCEPTANCE-CHECKLIST.md).
