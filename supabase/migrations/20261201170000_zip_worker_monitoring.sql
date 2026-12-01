@@ -66,15 +66,23 @@ as $$
         else false
       end
     ),
-    'oldest_queued_at', min(coalesce(gv.upload_completed_at,gv.created_at)) filter (where gv.status = 'uploaded'),
+    'oldest_queued_at', min(coalesce(gv.upload_completed_at,gv.created_at)) filter (where gv.status = 'uploaded' and (gv.scan_next_attempt_at is null or gv.scan_next_attempt_at <= now())),
     'oldest_scanning_at', min(gv.scan_started_at) filter (where gv.status = 'scanning'),
     'workers', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'worker_id', heartbeat.worker_id,
-        'last_seen_at', heartbeat.last_seen_at,
-        'metadata', heartbeat.metadata
-      ) order by heartbeat.last_seen_at desc)
-      from public.zip_worker_heartbeats heartbeat
+      select jsonb_agg(heartbeat.worker_data order by heartbeat.last_seen_at desc)
+      from (
+        select
+          worker_id,
+          last_seen_at,
+          jsonb_build_object(
+            'worker_id', worker_id,
+            'last_seen_at', last_seen_at,
+            'metadata', metadata
+          ) as worker_data
+        from public.zip_worker_heartbeats
+        order by last_seen_at desc
+        limit 100
+      ) heartbeat
     ), '[]'::jsonb)
   )
   from public.game_versions gv
