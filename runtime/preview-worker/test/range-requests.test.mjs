@@ -85,8 +85,9 @@ test("GET returns 416 and the object size for an unsatisfiable byte range", asyn
   assert.equal(headCalls, 1);
 });
 
-test("GET ignores Range when If-Range is present and serves the full object", async (t) => {
+test("GET ignores Range when If-Range does not match the current ETag", async (t) => {
   let options;
+  let headCalls = 0;
   const response = await requestWithR2(t, {
     Range: "bytes=0-9",
     "If-Range": '"stale-etag"'
@@ -98,12 +99,43 @@ test("GET ignores Range when If-Range is present and serves the full object", as
         body: new Blob(["full object"]).stream()
       };
     },
-    async head() { throw new Error("HEAD should not be called"); }
+    async head() {
+      headCalls += 1;
+      return metadata();
+    }
   });
+  assert.equal(headCalls, 1);
   assert.equal(options, undefined);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("content-range"), null);
   assert.equal(await response.text(), "full object");
+});
+
+test("GET honors Range when If-Range exactly matches the current strong ETag", async (t) => {
+  let receivedRange;
+  let headCalls = 0;
+  const response = await requestWithR2(t, {
+    Range: "bytes=10-19",
+    "If-Range": '"range-etag"'
+  }, {
+    async head() {
+      headCalls += 1;
+      return metadata();
+    },
+    async get(_key, options) {
+      receivedRange = options.range.get("range");
+      return {
+        ...metadata({ range: { offset: 10, length: 10 } }),
+        body: new Blob(["0123456789"]).stream()
+      };
+    }
+  });
+  assert.equal(headCalls, 1);
+  assert.equal(receivedRange, "bytes=10-19");
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("content-range"), "bytes 10-19/100");
+  assert.equal(response.headers.get("content-length"), "10");
+  assert.equal(await response.text(), "0123456789");
 });
 
 
