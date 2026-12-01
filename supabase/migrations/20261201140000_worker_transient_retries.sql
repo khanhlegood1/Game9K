@@ -62,7 +62,7 @@ begin
   returning gv.id, gv.game_id, gv.original_object_key,
     gv.upload_expected_size_bytes, gv.scan_lease_token, gv.scan_attempts;
 end;
-$;
+$$;
 
 -- DROP/CREATE resets function ACLs, so restore service-role-only execution.
 revoke all on function public.claim_next_upload_for_inspection() from public, anon, authenticated;
