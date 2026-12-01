@@ -42,13 +42,13 @@ create table public.launchpad_contributions (
  player_id uuid not null references auth.users(id) on delete restrict,
  evidence_url text not null check(evidence_url ~ '^https://[^[:space:]]+$' and length(evidence_url)<=2048),
  note text not null check(length(trim(note)) between 10 and 1200),
- status text not null default 'submitted' check(status in ('submitted','accepted','rejected','withdrawn')),
+ status text not null default 'submitted' check(status in ('submitted','accepted','rejected')),
  submitted_at timestamptz not null default now(),
  reviewed_at timestamptz,
  reviewed_by uuid references auth.users(id) on delete set null,
  review_note text not null default '',
  unique(milestone_id,player_id),
- check((status='submitted' and reviewed_at is null) or status<>'submitted')
+ check((status='submitted' and reviewed_at is null and reviewed_by is null) or (status in ('accepted','rejected') and reviewed_at is not null and reviewed_by is not null))
 );
 create index launchpad_contributions_milestone_idx on public.launchpad_contributions(milestone_id,status,submitted_at);
 create index launchpad_contributions_player_idx on public.launchpad_contributions(player_id,submitted_at desc);
@@ -66,12 +66,7 @@ create policy "Visible milestones belong to published programs" on public.launch
  );
 create policy "Players read own Launchpad contributions" on public.launchpad_contributions
  for select to authenticated using(player_id=auth.uid());
-create policy "Accepted Launchpad contributions are public" on public.launchpad_contributions
- for select to anon,authenticated using(
-  status='accepted'
-  and exists(select 1 from public.launchpad_milestones m join public.launchpad_programs p on p.id=m.program_id
-   where m.id=milestone_id and p.status='published')
- );
+-- Accepted evidence remains private to its author and admins in this release.
 -- All writes are performed by authenticated server actions and role-checked SECURITY DEFINER RPCs.
 
 create or replace function public.admin_save_launchpad_program(
@@ -107,7 +102,7 @@ create or replace function public.admin_save_launchpad_milestone(
  p_deliverables text,p_game_version_id uuid,p_starts_at timestamptz,p_ends_at timestamptz
 ) returns uuid language plpgsql security definer set search_path=''
 as $$
-declare v_id uuid; v_program_status text;
+declare v_id uuid; v_program_status text; v_program_starts timestamptz; v_program_ends timestamptz;
 begin
  if p_admin_id is null or not exists(select 1 from public.user_roles where user_id=p_admin_id and role='admin') then
   raise exception 'admin_role_required' using errcode='42501';
@@ -120,9 +115,12 @@ begin
   or p_ends_at>p_starts_at+interval '90 days' then
   raise exception 'invalid_launchpad_milestone' using errcode='22023';
  end if;
- select status into v_program_status from public.launchpad_programs where id=p_program_id;
- if v_program_status is null or v_program_status not in ('draft','published','paused') then
+ select status,starts_at,ends_at into v_program_status,v_program_starts,v_program_ends from public.launchpad_programs where id=p_program_id;
+ if v_program_status is null or v_program_status not in ('draft','published') then
   raise exception 'launchpad_program_unavailable' using errcode='55000';
+ end if;
+ if p_starts_at<v_program_starts or p_ends_at>v_program_ends then
+  raise exception 'milestone_outside_program_window' using errcode='22023';
  end if;
  if not exists(
   select 1 from public.game_versions v join public.games g on g.id=v.game_id
