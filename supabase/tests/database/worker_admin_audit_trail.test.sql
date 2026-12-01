@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(16);
+select plan(15);
 insert into auth.users(id,raw_user_meta_data) values
  ('11000000-0000-0000-0000-000000000091','{"display_name":"Worker audit admin"}'),
  ('11000000-0000-0000-0000-000000000092','{"display_name":"Worker audit player"}');
@@ -23,7 +23,7 @@ select ok(not has_function_privilege('anon','public.record_worker_admin_event(te
 
 select set_config('request.jwt.claim.sub','11000000-0000-0000-0000-000000000092',true);
 set local role authenticated;
-select throws_ok($select public.record_worker_admin_event('retry_requested','31000000-0000-0000-0000-000000000091','test','{}'::jsonb)$,'42501','worker_admin_role_required','non-admin cannot record privileged worker activity');
+select throws_ok($$select public.record_worker_admin_event('retry_requested','31000000-0000-0000-0000-000000000091','test','{}'::jsonb)$$,'42501','worker_admin_role_required','non-admin cannot record privileged worker activity');
 reset role;
 select set_config('request.jwt.claim.sub','11000000-0000-0000-0000-000000000091',true);
 set local role authenticated;
