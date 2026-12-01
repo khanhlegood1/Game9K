@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(34);
+select plan(32);
 
 -- RLS and data visibility baseline.
 select ok((select relrowsecurity from pg_class where oid='public.launchpad_programs'::regclass),'programs have RLS');
