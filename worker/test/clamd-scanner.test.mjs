@@ -125,7 +125,7 @@ test("opens a separate bounded INSTREAM scan for every manifest file", async (t)
         const size = buffer.readUInt32BE(0);
         if (buffer.length < size + 4) return;
         buffer = buffer.subarray(size + 4);
-        if (size === 0) socket.end(Buffer.from("stream: OK\\0", "utf8"));
+        if (size === 0) socket.end(Buffer.from("stream: OK\0", "utf8"));
       }
     });
   });
