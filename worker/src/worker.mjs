@@ -64,7 +64,15 @@ async function main() {
         event: "inspection_rejected",
         versionId: result.versionId,
         reason: result.reason,
-        ...(result.cleanupErrors.length ? { cleanupErrors: result.cleanupErrors } : {})
+        ...(result.cleanupErrors?.length ? { cleanupErrors: result.cleanupErrors } : {})
+      }) + "\n");
+    } else if (result.status === "retry_scheduled") {
+      process.stdout.write(JSON.stringify({
+        event: "inspection_retry_scheduled",
+        versionId: result.versionId,
+        reason: result.reason,
+        retryAt: result.retryAt,
+        retryDelaySeconds: result.retryDelaySeconds
       }) + "\n");
     } else if (!once) {
       await new Promise((resolve) => setTimeout(resolve, pollInterval));
