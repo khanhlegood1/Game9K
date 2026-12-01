@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(26);
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'profiles'), 'RLS enabled on profiles');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'user_roles'), 'RLS enabled on user_roles');
 select ok((select c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relname = 'games'), 'RLS enabled on games');
@@ -19,6 +19,8 @@ select ok(exists (select 1 from pg_policies where schemaname = 'public' and tabl
 select ok(exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'game_versions' and policyname = 'game_versions_public_or_owner_read'), 'public can read only the live version');
 select ok(not exists (select 1 from pg_policies where schemaname = 'public' and tablename in ('user_roles', 'game_versions', 'review_decisions') and cmd in ('INSERT', 'UPDATE', 'DELETE') and roles && array['anon', 'authenticated']::name[]), 'clients cannot mutate roles, versions or review decisions');
 select ok(pg_get_functiondef('public.has_current_user_role(public.app_role)'::regprocedure) like '%auth.uid%', 'role helper is bound to the current session');
+select ok(not (select p.prosecdef from pg_proc p where p.oid = 'public.has_current_user_role(public.app_role)'::regprocedure), 'role helper runs as invoker and respects user_roles RLS');
+select ok(has_function_privilege('authenticated', 'public.has_current_user_role(public.app_role)', 'EXECUTE'), 'authenticated callers can use the RLS role helper');
 select ok((select exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid where t.typname = 'version_status' and e.enumlabel = 'upload_pending')), 'upload_pending version state exists');
 select ok(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'game_versions' and column_name = 'upload_intent_id'), 'upload intent identifier exists');
 
