@@ -21,7 +21,7 @@ The hostname signature binds the game ID, version ID, expiry and scope. The scop
 
 The Worker rejects developer, reviewer and arena expiries more than ten minutes in the future, and player expiries more than 30 minutes in the future. Expired tokens are rejected. Version status changes, publication pointer changes and battle closure revoke the corresponding capability on subsequent requests.
 
-## Browser isolation
+## Browser isolation and site boundary
 
 The Studio embeds the preview in an iframe with:
 
@@ -30,11 +30,13 @@ The Studio embeds the preview in an iframe with:
 - `referrerpolicy="no-referrer"`
 - fullscreen permission only
 
-The preview origin is a separate origin from the GAME9K application. `allow-same-origin` is used so HTML5 games can load same-origin assets and use normal browser storage within their own isolated origin. It does not grant access to the parent application DOM or its host-only cookies.
+The preview is a **different origin** from the Studio application, but the current example `preview.game9k.com` and application origin `game9k.com` are still the **same site** (same registrable domain). Cross-origin separation prevents the preview from reading the parent DOM, but it does not prevent cookies scoped to `.game9k.com` from being sent to, or set by, the preview subdomain. Host-only cookies for `game9k.com` are not sent to `preview.game9k.com`.
 
-The preview Worker applies a restrictive Content Security Policy, including a document-level `sandbox` directive that prevents top-level navigation, popups, downloads and form submission even if a preview URL is opened outside the intended player iframe. The policy retains only the `allow-scripts`, `allow-same-origin` and `allow-pointer-lock` capabilities required by the isolated HTML5 runtime. It also disables camera/microphone/geolocation/payment/USB permissions, rejects non-GET/HEAD requests, disables caching and validates every requested asset path. GET requests support a single HTTP byte range through the R2 Workers API, including `206 Partial Content` and `416 Range Not Satisfiable`; `HEAD` remains metadata-only and does not open an asset body stream. The CSP intentionally blocks remote scripts and network APIs by default. Games that depend on external services will need an explicit reviewed allowlist in a future policy.
+**Production security requirement:** use a preview hostname on a separate registrable domain from the application (for example, a separately owned domain dedicated to untrusted game content). Do not treat a sibling subdomain as equivalent isolation. If the current sibling-subdomain configuration is used for development, verify that authentication/session cookies are host-only and that no sensitive cookie uses `Domain=game9k.com` or `.game9k.com`. Do not put secrets, privileged APIs or sensitive user data on the preview site. Confirm the actual cookie attributes in browser developer tools before enabling untrusted public uploads.
 
-This is browser-origin isolation, not a full hostile-code execution sandbox. Do not place secrets, privileged APIs or sensitive user data on the preview origin.
+The Worker applies a restrictive Content Security Policy, including a document-level `sandbox` directive that prevents top-level navigation, popups, downloads and form submission even if a preview URL is opened outside the intended player iframe. The policy retains only the `allow-scripts`, `allow-same-origin` and `allow-pointer-lock` capabilities required by the isolated HTML5 runtime. It also disables camera/microphone/geolocation/payment/USB permissions, rejects non-GET/HEAD requests, disables caching and validates every requested asset path. GET requests support a single HTTP byte range through the R2 Workers API, including `206 Partial Content` and `416 Range Not Satisfiable`; `HEAD` remains metadata-only and does not open an asset body stream. The CSP intentionally blocks remote scripts and network APIs by default. Games that depend on external services will need an explicit reviewed allowlist in a future policy.
+
+This is browser-origin isolation, not a full hostile-code execution sandbox.
 
 ## Required configuration
 
@@ -42,7 +44,7 @@ This is browser-origin isolation, not a full hostile-code execution sandbox. Do 
 
 Add to the web runtime (not `NEXT_PUBLIC_*`):
 
-- `PREVIEW_BASE_DOMAIN=preview.game9k.com`
+- `PREVIEW_BASE_DOMAIN`: the dedicated preview registrable domain selected for the deployment.
 - `PREVIEW_SIGNING_SECRET`: at least 32 random bytes, identical to the Worker secret.
 
 ### Cloudflare Worker
@@ -57,19 +59,21 @@ The Worker also needs a private R2 binding to the inspected bucket. Its R2 token
 
 ### DNS and route
 
-- Configure a proxied wildcard DNS record for `*.preview.game9k.com`.
-- Configure the Worker route `*.preview.game9k.com/*`.
+- Configure a proxied wildcard DNS record for the selected dedicated preview domain.
+- Configure the matching wildcard Worker route.
 - Ensure the wildcard certificate covers the generated preview hostnames.
 - Set `PREVIEW_PARENT_ORIGINS` to the exact HTTPS Studio origins, comma-separated. No wildcard origins are accepted.
 
 ## Deployment
 
 1. Apply the existing GAME9K database migrations, including the ZIP inspection migration.
-2. Configure the private inspected R2 bucket binding in Wrangler.
-3. Set Worker secrets and exact parent origins.
-4. Deploy the Worker from `runtime/preview-worker`.
-5. Configure the web secrets and deploy the Next.js application.
-6. Test with a disposable HTML5 ZIP containing root `index.html`, one JS file and one image.
-7. Confirm that the preview loads, that the preview origin differs from the Studio origin, and that direct requests after expiry or relevant version/publication/battle state changes are rejected.
+2. Select and verify a preview registrable domain separate from the application's registrable domain.
+3. Configure the private inspected R2 bucket binding in Wrangler.
+4. Set Worker secrets and exact parent origins.
+5. Deploy the Worker from `runtime/preview-worker`.
+6. Configure the web secrets and deploy the Next.js application.
+7. Verify in browser developer tools that no application session cookie is sent to the preview host and that preview content cannot set or overwrite application-domain cookies.
+8. Test with a disposable HTML5 ZIP containing root `index.html`, one JS file and one image.
+9. Confirm that the preview loads, that the preview site is cross-site from the Studio, and that direct requests after expiry or relevant version/publication/battle state changes are rejected.
 
 The repository changes do not deploy Cloudflare DNS, Worker secrets, R2 bindings or the production web application automatically.
