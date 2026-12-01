@@ -1,45 +1,33 @@
 # GAME9K Web App
 
-The Next.js App Router application for PLAY, LEARN, KINSHIP, KREATE, LOYALTY, LAUNCHPAD and STUDIO. The root `index.html` remains a separate static prototype and is still deployed by the GitHub Pages workflow.
+The Next.js App Router application for PLAY, LEARN, KINSHIP, KREATE, LOYALTY, LAUNCHPAD and STUDIO. The root `index.html` remains a separate static prototype deployed by GitHub Pages.
 
 ## Requirements
-
-- Node.js 22 (the repository CI uses Node.js 22)
-- npm
+- Node.js 22 and npm
 
 ## Local setup
 
 ```bash
-cd web
 cp .env.example .env.local
-# Fill in the Supabase project URL and anon key.
-# Set NEXT_PUBLIC_SITE_URL=http://localhost:3000 for local signup callbacks.
+# Configure Supabase values and NEXT_PUBLIC_SITE_URL=http://localhost:3000
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Run validation with `npm run typecheck`, `npm run lint` and `npm run build`.
 
-## Validation
-
-```bash
-npm run typecheck
-npm run lint
-npm run build
-npm run start
-```
-
-## Implemented application areas
-
+## Implemented areas
 - Supabase SSR/browser clients and email/password authentication.
-- Creator Studio game records, private R2 upload-intent and upload-completion APIs.
-- Version submission, isolated preview, review decisions, publication and rollback flows.
-- Player game catalog/runtime, play sessions, Playtest Arena and leaderboard surfaces.
-- Learning paths, K1 KNOW, K2 Kinship circles, K3 creator showcase and K4 Launchpad milestones/evidence.
-- Loyalty dashboard backed by server-side data access.
+- Creator Studio, private R2 upload-intent/completion APIs and immutable game versions.
+- Isolated preview, review, publication and rollback flows.
+- Player catalog/runtime, play sessions and Playtest Arena.
+- Learning paths, K1 KNOW, K2 Kinship, K3 creator showcase and K4 Launchpad.
+- Server-validated loyalty dashboard.
 
-The existence of routes and code does not mean external infrastructure is configured or production-tested. The web app requires Supabase and, for upload/preview workflows, R2 and preview Worker configuration. Review [Deployment Readiness](../docs/DEPLOYMENT-READINESS.md) before deploying.
+The existence of routes and code does not mean external infrastructure is configured or production-tested. See [Deployment Readiness](../docs/DEPLOYMENT-READINESS.md).
 
-## Deployment note
+## Docker / Coolify
 
-`next.config.ts` enables Next.js standalone output. A Dockerfile or Docker Compose deployment definition is not currently included in this repository. Coolify can deploy the app using a supported Node/Nixpacks build flow, or a Dockerfile can be added as a separate deployment task.
+The web image is built from this directory using `Dockerfile`. It uses Next.js standalone output and serves on port 3000. The health endpoint is `GET /api/health`.
+
+Build arguments `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SITE_URL` are embedded into the browser bundle. Rebuild the image when these public values change. Keep all service-role and R2 credentials as runtime-only environment variables.
