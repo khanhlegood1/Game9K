@@ -97,6 +97,8 @@ async function extractEntry(zipfile, entry, destination, expectedSize) {
 
 export async function inspectArchive(archivePath, options = {}) {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
+  const archiveStat = await stat(archivePath);
+  if (archiveStat.size > limits.maxArchiveBytes) throw new Error("archive_size_limit_exceeded");
   const tempRoot = await mkdtemp(path.join(tmpdir(), "game9k-inspect-"));
   const registry = createPathRegistry();
   const manifest = [];
