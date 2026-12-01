@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(8);
+select plan(12);
 
 insert into auth.users(id,raw_user_meta_data) values
  ('11000000-0000-0000-0000-000000000001','{"display_name":"Worker lease test"}');
@@ -57,8 +57,23 @@ select ok((select scan_lease_token from second_claim) <>
  'reclaim rotates the lease token and fences the previous worker');
 
 select is((select status::text from public.game_versions
- where id='31000000-0000-0000-0000-000000000002'),
- 'quarantined','expired job at the retry limit is terminally quarantined');
+ where id=(select version_id from second_claim)),
+ 'scanning','reclaimed job remains owned by the current lease');
+
+create temporary table retry_result as
+select * from public.schedule_upload_inspection_retry(
+ (select version_id from second_claim),
+ (select scan_lease_token from second_claim),
+ 'temporary_r2_unavailable'
+);
+select is((select retry_scheduled from retry_result),true,
+ 'transient failure schedules a retry');
+select is((select status::text from public.game_versions
+ where id=(select version_id from second_claim)),
+ 'uploaded','retry returns the job to the upload queue');
+select ok((select scan_next_attempt_at > now() from public.game_versions
+ where id=(select version_id from second_claim)),
+ 'retry is delayed using a future database timestamp');
 
 select * from finish();
 rollback;
