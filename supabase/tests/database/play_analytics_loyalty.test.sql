@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(39);
+select plan(40);
 
 select ok((select relrowsecurity from pg_class where oid='public.play_sessions'::regclass),'play sessions have RLS');
 select ok((select relrowsecurity from pg_class where oid='public.play_activity_events'::regclass),'play events have RLS');
