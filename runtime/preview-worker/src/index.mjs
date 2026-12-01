@@ -103,9 +103,16 @@ export default {
         // R2 head() returns metadata without opening an asset body stream.
         object = await env.INSPECTED_BUILDS.head(key);
       } else {
-        // R2 parses a single byte range from the incoming headers. If-Range
-        // means the client wants a full response when its validator is stale.
-        const options = request.headers.has("If-Range") ? undefined : { range: request.headers };
+        // If-Range is evaluated against the immutable object's current strong
+        // ETag. A mismatch (including a weak ETag or date validator) safely
+        // falls back to a full response; an exact match may use the byte range.
+        let honorRange = request.headers.has("Range");
+        if (honorRange && request.headers.has("If-Range")) {
+          const validator = await env.INSPECTED_BUILDS.head(key);
+          if (!validator) return response(404, "Preview asset not found");
+          honorRange = request.headers.get("If-Range")?.trim() === validator.httpEtag;
+        }
+        const options = honorRange ? { range: request.headers } : undefined;
         object = await env.INSPECTED_BUILDS.get(key, options);
       }
     } catch (error) {
