@@ -50,7 +50,8 @@ The web container is not mounted read-only because Next.js runtime behavior and 
 | `R2_SECRET_ACCESS_KEY` | For uploads | R2 API token secret |
 | `R2_BUCKET_QUARANTINE` | For uploads | Private bucket receiving raw ZIP files |
 | `R2_ENDPOINT` | Optional | Defaults to account R2 S3 endpoint |
-| `PREVIEW_BASE_DOMAIN` | For preview | Dedicated preview domain, e.g. `preview.game9k.com` |
+| `APP_BASE_DOMAIN` | For preview | Application registrable domain, e.g. `game9k.com` (not `www.game9k.com`) |
+| `PREVIEW_BASE_DOMAIN` | For preview | Host under a separately owned registrable domain; sibling subdomains are rejected |
 | `PREVIEW_SIGNING_SECRET` | For preview | At least 32 random bytes; must match preview Worker secret |
 
 Only the Supabase URL, anon key and canonical site URL are public configuration. Every R2 credential, service-role key and preview signing secret must remain server-only. Do not add a `NEXT_PUBLIC_` prefix to secrets.
