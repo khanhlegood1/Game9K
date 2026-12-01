@@ -14,6 +14,8 @@ export default async function LaunchpadPage({searchParams}:{searchParams:Promise
  const params=await searchParams;
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
+ const {data:roles}=user?await supabase.from("user_roles").select("role").eq("user_id",user.id):{data:[]};
+ const canSubmit=Boolean(roles?.some((role)=>role.role==="player"));
  const admin=createAdminClient();
  const {data:programData}=await admin.from("launchpad_programs")
   .select("id,slug,title,summary,starts_at,ends_at").eq("status","published")
@@ -58,7 +60,7 @@ export default async function LaunchpadPage({searchParams}:{searchParams:Promise
      <div className="launchpad-card-meta"><span className={"status-pill status-"+(active?"published":m.status==="completed"?"published":"in-review")}>{active?"Open":m.status}</span><span>{game?.title||"Game"} · v{version?.version_number??"—"}</span></div>
      <h3>{m.title}</h3><p>{m.description}</p><div className="launchpad-deliverables"><b>DELIVERABLES</b><p>{m.deliverables}</p></div>
      <div className="launchpad-card-footer"><span>{new Date(m.starts_at).toLocaleDateString()} – {new Date(m.ends_at).toLocaleDateString()}</span><Link href={game?"/games/"+game.slug:"/games"}>View game →</Link></div>
-     {prior?<p className="launchpad-submitted-state">Your submission: <strong>{prior}</strong></p>:active&&user?<form action={submitLaunchpadContribution} className="launchpad-submit-form"><input type="hidden" name="milestone_id" value={m.id}/><label>Evidence URL<input type="url" name="evidence_url" required pattern="https://.*" maxLength={2048} placeholder="https://..." /></label><label>What did you deliver?<textarea name="note" required minLength={10} maxLength={1200} rows={3} placeholder="Describe your contribution and how it meets the milestone."/></label><button className="button primary" type="submit">Submit evidence</button></form>:active?<p className="launchpad-login-prompt"><Link href="/login">Sign in</Link> to submit evidence.</p>:null}
+     {prior?<p className="launchpad-submitted-state">Your submission: <strong>{prior}</strong></p>:active&&canSubmit?<form action={submitLaunchpadContribution} className="launchpad-submit-form"><input type="hidden" name="milestone_id" value={m.id}/><label>Evidence URL<input type="url" name="evidence_url" required pattern="https://.*" maxLength={2048} placeholder="https://..." /></label><label>What did you deliver?<textarea name="note" required minLength={10} maxLength={1200} rows={3} placeholder="Describe your contribution and how it meets the milestone."/></label><button className="button primary" type="submit">Submit evidence</button></form>:active&&!user?<p className="launchpad-login-prompt"><Link href="/login">Sign in</Link> to submit evidence.</p>:active?<p className="launchpad-login-prompt">A player account is required to submit evidence.</p>:null}
     </article>;
    })}</div>
   </section>):<section className="launchpad-empty"><span className="arena-mark">K4</span><h2>No published programs yet.</h2><p>Launchpad programs and milestones will appear here when the GAME9K team publishes them.</p></section>}
