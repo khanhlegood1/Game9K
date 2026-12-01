@@ -1,0 +1,9 @@
+.git
+.github
+**/node_modules
+**/.next
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+.DS_Store

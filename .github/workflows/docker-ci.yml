@@ -1,0 +1,67 @@
+name: GAME9K Docker CI
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - "worker/**"
+      - "docker-compose.yml"
+      - ".dockerignore"
+      - ".github/workflows/docker-ci.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "web/**"
+      - "worker/**"
+      - "docker-compose.yml"
+      - ".dockerignore"
+      - ".github/workflows/docker-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      NEXT_PUBLIC_SITE_URL: https://game9k.example
+      SUPABASE_URL: https://example.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
+      R2_ACCOUNT_ID: ci-account
+      R2_ACCESS_KEY_ID: ci-access-key
+      R2_SECRET_ACCESS_KEY: ci-secret-key
+      R2_BUCKET_QUARANTINE: game9k-quarantine-ci
+      R2_BUCKET_INSPECTED: game9k-inspected-ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+  build-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build Next.js web image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./web
+          file: ./web/Dockerfile
+          push: false
+          tags: game9k-web:ci
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=ci-placeholder-anon-key
+            NEXT_PUBLIC_SITE_URL=https://game9k.example
+      - name: Build ZIP inspection worker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./worker
+          file: ./worker/Dockerfile
+          push: false
+          tags: game9k-zip-worker:ci
