@@ -92,7 +92,7 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
       extraction = await inspectArchive(archivePath, { limits });
       assertLease();
       const prefix = "games/" + version.game_id + "/versions/" + version.version_id + "/";
-      await uploadInspectedFiles(s3, inspectedBucket, prefix, extraction.tempRoot, extraction.manifest);
+      await uploadInspectedFiles(s3, inspectedBucket, prefix, extraction.tempRoot, extraction.manifest, assertLease);
       assertLease();
 
       await setVersionResult(version, {
