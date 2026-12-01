@@ -9,6 +9,29 @@ import {
 
 const LEASE_RENEW_INTERVAL_MS = 60_000;
 const LEASE_SECONDS = 300;
+const RETRY_BASE_SECONDS = 30;
+const RETRY_MAX_SECONDS = 900;
+
+function isTransientInspectionError(error) {
+  const pending = [error];
+  const seen = new Set();
+  while (pending.length) {
+    const current = pending.shift();
+    if (!current || typeof current !== "object" || seen.has(current)) continue;
+    seen.add(current);
+    if (current.$retryable) return true;
+    const status = Number(current.$metadata?.httpStatusCode ?? current.status ?? current.statusCode);
+    if (status === 408 || status === 425 || status === 429 || status >= 500) return true;
+    const code = String(current.code ?? current.name ?? "").toUpperCase();
+    if (/^(ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|EPIPE|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT|UND_ERR_SOCKET|TIMEOUTERROR)$/.test(code)) return true;
+    if (current.cause) pending.push(current.cause);
+  }
+  return false;
+}
+
+function retryDelaySeconds(attempts) {
+  return Math.min(RETRY_MAX_SECONDS, RETRY_BASE_SECONDS * (2 ** Math.max(0, attempts - 1)));
+}
 
 export function createInspectionWorker({ supabase, s3, quarantineBucket, inspectedBucket, limits }) {
   if (!supabase || !s3 || !quarantineBucket || !inspectedBucket || !limits) {
