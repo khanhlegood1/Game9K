@@ -19,6 +19,7 @@ type WorkerVersion = {
   scan_report: Record<string, unknown> | null;
 };
 type Game = { id: string; title: string; slug: string };
+type WorkerAuditEvent = { id: string; actor_user_id: string; action: string; game_version_id: string | null; reason: string; created_at: string };
 
 function dateLabel(value: string | null) {
   if (!value) return "—";
@@ -49,6 +50,12 @@ export default async function AdminWorkerOperationsPage() {
     .order("created_at", { ascending: false })
     .limit(150);
 
+  const { data: auditData, error: auditError } = await admin
+    .from("worker_admin_audit_events")
+    .select("id,actor_user_id,action,game_version_id,reason,created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  const auditEvents = (auditData || []) as WorkerAuditEvent[];
   const versions = (data || []) as WorkerVersion[];
   const gameIds = [...new Set(versions.map((version) => version.game_id))];
   const { data: gameData } = gameIds.length
@@ -109,6 +116,22 @@ export default async function AdminWorkerOperationsPage() {
             </tr>;
           })}</tbody>
         </table></div> : <div className="worker-ops-empty">No matching inspection records in the latest 150 versions.</div>}
+      </section>
+
+
+      <section className="worker-ops-panel worker-ops-audit-panel">
+        <div className="worker-ops-panel-head"><div><p className="eyebrow">SECURITY · APPEND-ONLY</p><h2>Admin audit history</h2></div><span>Latest 100 events</span></div>
+        {auditError ? <div className="worker-ops-error">Could not load audit history. Verify the audit migration and server-side database permissions.</div> : auditEvents.length ? <div className="worker-ops-table-wrap"><table className="worker-ops-table worker-ops-audit-table">
+          <thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Game version</th><th>Reason</th></tr></thead>
+          <tbody>{auditEvents.map((event) => <tr key={event.id}>
+            <td>{dateLabel(event.created_at)}</td>
+            <td><code>{event.actor_user_id.slice(0, 8)}…</code></td>
+            <td><span className="status-pill status-scanning">{event.action}</span></td>
+            <td>{event.game_version_id ? <code>{event.game_version_id}</code> : <span className="worker-ops-muted">—</span>}</td>
+            <td>{event.reason || <span className="worker-ops-muted">No reason supplied</span>}</td>
+          </tr>)}</tbody>
+        </table></div> : <div className="worker-ops-empty">No privileged administrator events have been recorded.</div>}
+        <p className="worker-ops-audit-footnote">Audit records are append-only. This view intentionally omits internal metadata and storage object keys.</p>
       </section>
 
       <section className="worker-ops-notes">
