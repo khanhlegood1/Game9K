@@ -16,6 +16,10 @@ async function temporaryDirectory(t) {
   return directory;
 }
 
+function sha256(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
 function fakeGetObject(body, contentLength) {
   const calls = [];
   return {
@@ -90,8 +94,8 @@ test("uploads each inspected file with immutable key, content type and SHA-256 m
   await writeFile(path.join(directory, "index.html"), "<html>ok</html>");
   await writeFile(path.join(directory, "assets.js"), "console.log('ok')");
   const manifest = [
-    { path: "index.html", size: 15, sha256: "a".repeat(64), content_type: "text/html; charset=utf-8" },
-    { path: "assets.js", size: 17, sha256: "b".repeat(64), content_type: "text/javascript; charset=utf-8" }
+    { path: "index.html", size: 15, sha256: sha256("<html>ok</html>"), content_type: "text/html; charset=utf-8" },
+    { path: "assets.js", size: 17, sha256: sha256("console.log('ok')"), content_type: "text/javascript; charset=utf-8" }
   ];
   const calls = [];
   const client = {
@@ -107,7 +111,7 @@ test("uploads each inspected file with immutable key, content type and SHA-256 m
   assert.equal(calls.length, 2);
   assert.equal(calls[0].input.Key, "games/g1/versions/v1/index.html");
   assert.equal(calls[0].input.ContentType, "text/html; charset=utf-8");
-  assert.equal(calls[0].input.Metadata.sha256, "a".repeat(64));
+  assert.equal(calls[0].input.Metadata.sha256, sha256("<html>ok</html>"));
   assert.equal(calls[0].input.ContentLength, 15);
   assert.equal(calls[0].body, "<html>ok</html>");
   assert.equal(calls[1].input.Key, "games/g1/versions/v1/assets.js");
@@ -127,15 +131,15 @@ test("stops uploading after the first object-store failure", async (t) => {
   };
   await assert.rejects(
     uploadInspectedFiles(client, "inspected", "versions/v1/", directory, [
-      { path: "one.js", size: 3, sha256: "a".repeat(64), content_type: "text/javascript; charset=utf-8" },
-      { path: "two.js", size: 3, sha256: "b".repeat(64), content_type: "text/javascript; charset=utf-8" }
+      { path: "one.js", size: 3, sha256: sha256("one"), content_type: "text/javascript; charset=utf-8" },
+      { path: "two.js", size: 3, sha256: sha256("two"), content_type: "text/javascript; charset=utf-8" }
     ]),
     /r2_put_failed/
   );
   assert.deepEqual(calls, ["versions/v1/one.js"]);
 });
 
-test("refuses to upload a file that changed after manifest creation", async (t) => {
+test("refuses to upload a file that changed size after manifest creation", async (t) => {
   const directory = await temporaryDirectory(t);
   await writeFile(path.join(directory, "game.js"), "changed");
   let sendCalls = 0;
@@ -145,6 +149,20 @@ test("refuses to upload a file that changed after manifest creation", async (t) 
       { path: "game.js", size: 4, sha256: "c".repeat(64), content_type: "text/javascript; charset=utf-8" }
     ]),
     /extracted_file_changed/
+  );
+  assert.equal(sendCalls, 0);
+});
+
+test("rejects same-size content tampering before sending bytes to R2", async (t) => {
+  const directory = await temporaryDirectory(t);
+  await writeFile(path.join(directory, "game.js"), "evil!!");
+  let sendCalls = 0;
+  const client = { async send() { sendCalls += 1; } };
+  await assert.rejects(
+    uploadInspectedFiles(client, "inspected", "versions/v1/", directory, [
+      { path: "game.js", size: 6, sha256: sha256("valid!"), content_type: "text/javascript; charset=utf-8" }
+    ]),
+    /extracted_file_integrity_mismatch/
   );
   assert.equal(sendCalls, 0);
 });
