@@ -1,0 +1,68 @@
+name: GAME9K Database CI
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database-ci.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  migrations-and-pgtap:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-bookworm
+        env:
+          POSTGRES_DB: game9k_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d game9k_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PG_CONTAINER: ${{ job.services.postgres.id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install pgTAP in the isolated PostgreSQL service
+        run: |
+          docker exec "$PG_CONTAINER" sh -lc "apt-get update && apt-get install -y postgresql-15-pgtap"
+      - name: Bootstrap minimal Supabase Auth roles and schema
+        run: |
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d game9k_test < supabase/tests/bootstrap.sql
+      - name: Apply every migration in timestamp order
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/*.sql; do
+            echo "::group::Apply $migration"
+            docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d game9k_test < "$migration"
+            echo "::endgroup::"
+          done
+      - name: Run every pgTAP database test
+        run: |
+          set -euo pipefail
+          for test_file in supabase/tests/database/*.test.sql; do
+            echo "::group::Test $test_file"
+            output="$(docker exec -i "$PG_CONTAINER" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d game9k_test < "$test_file" 2>&1)" || {
+              printf '%s\n' "$output"
+              exit 1
+            }
+            printf '%s\n' "$output"
+            if printf '%s\n' "$output" | grep -Eq '^not ok [0-9]+'; then
+              echo "pgTAP assertions failed in $test_file"
+              exit 1
+            fi
+            echo "::endgroup::"
+          done
