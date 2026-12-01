@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createLaunchpadProgram,createLaunchpadMilestone,publishLaunchpadProgram,reviewLaunchpadContribution } from "./actions";
-import "../curriculum/curriculum.css";
-import "../launchpad/launchpad.css";
+import "../curriculum/admin-curriculum.css";
+import "../../kinship/kinship.css";
+import "./launchpad-admin.css";
 
 export const dynamic="force-dynamic";
 type Program={id:string;slug:string;title:string;summary:string;status:string;starts_at:string;ends_at:string};
