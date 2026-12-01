@@ -4,7 +4,6 @@
 - `/games`: published catalogue with text search and category filter.
 - `/games/[slug]`: published game detail, learning objectives, age rating and current release.
 - `/games/[slug]/play`: isolated iframe player for the exact live version.
-- `/api/games/[slug]/play`: capability and optional play-session endpoint for future client-side launch flows.
 
 ## Publication boundary
 The server resolves the game's current `published_version_id` and confirms the referenced version belongs to the game and has status `published`. The player capability is signed for that exact game/version. The Worker checks the signature and re-reads publication state on every asset request; only the currently published pointer is playable. A later release or rollback invalidates old player capabilities.
