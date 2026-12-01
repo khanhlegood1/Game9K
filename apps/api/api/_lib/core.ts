@@ -2,6 +2,23 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
+export function prepareCors(req: VercelRequest, res: VercelResponse) {
+  const expected = process.env.GAME9K_WEB_ORIGIN || (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : "");
+  const origin = req.headers.origin;
+  if (typeof origin === "string" && expected && origin === expected) {
+    res.setHeader("Access-Control-Allow-Origin", expected);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    res.setHeader("Vary", "Origin");
+  }
+  if (req.method === "OPTIONS") {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(204).end();
+    return true;
+  }
+  return false;
+}
 export function reply(res: VercelResponse, status: number, body: unknown) {
   res.setHeader("Cache-Control", "no-store");
   return res.status(status).json(body);
@@ -35,7 +52,14 @@ function env(name: string) {
   return value;
 }
 export async function currentUser(req: VercelRequest) {
-  const client = createServerClient(env("NEXT_PUBLIC_SUPABASE_URL"), env("NEXT_PUBLIC_SUPABASE_ANON_KEY"), {
+  const url = env("NEXT_PUBLIC_SUPABASE_URL"), anonKey = env("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+  const authorization = req.headers.authorization;
+  if (typeof authorization === "string" && authorization.startsWith("Bearer ")) {
+    const client = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data, error } = await client.auth.getUser(authorization.slice(7));
+    return error ? null : data.user;
+  }
+  const client = createServerClient(url, anonKey, {
     cookies: { getAll: () => cookies(req), setAll: () => undefined }
   });
   const { data, error } = await client.auth.getUser();

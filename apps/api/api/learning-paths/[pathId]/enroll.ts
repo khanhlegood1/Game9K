@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { admin, currentUser, param, reply, uuid, validWebOrigin } from "../../_lib/core";
+import { admin, currentUser, param, prepareCors, reply, uuid, validWebOrigin } from "../../_lib/core";
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (prepareCors(req, res)) return;
   if (req.method !== "POST") return reply(res, 405, { error: "Method not allowed." });
   if (!validWebOrigin(req)) return reply(res, 403, { error: "Invalid request origin." });
   const id = param(req, "pathId");

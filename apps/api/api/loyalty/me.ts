@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { admin, currentUser, reply } from "../../_lib/core";
+import { admin, currentUser, prepareCors, reply } from "../../_lib/core";
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (prepareCors(req, res)) return;
   if (req.method !== "GET") return reply(res, 405, { error: "Method not allowed." });
   const user = await currentUser(req);
   if (!user) return reply(res, 401, { error: "Authentication required." });
