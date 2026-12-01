@@ -14,7 +14,7 @@ export default function HomePage() {
       <header className="topbar">
         <Link className="brand" href="/" aria-label="GAME9K home"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
         <nav aria-label="Main navigation">
-          <Link href="/games">PLAY</Link><a href="#learn">LEARN</a><a href="#loyalty">LOYALTY</a><a href="#launchpad">LAUNCHPAD</a><a href="#studio">STUDIO</a><Link href="/arena">ARENA</Link><Link href="/loyalty">LOYALTY</Link>
+          <Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/loyalty">LOYALTY</Link><a href="#launchpad">LAUNCHPAD</a><a href="#studio">STUDIO</a><Link href="/arena">ARENA</Link>
         </nav>
         <a className="sign-in" href="#join">Join GAME9K <span aria-hidden="true">↗</span></a>
       </header>
