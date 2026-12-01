@@ -28,12 +28,15 @@ test("reviewer and developer preview capabilities have distinct signed scopes", 
   assert.equal((await verifyPreviewHost(developer.hostname, { baseDomain, secret })).scope, "developer");
   assert.equal((await verifyPreviewHost(reviewer.hostname, { baseDomain, secret })).scope, "reviewer");
   const arena = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "arena" }));
+  const player = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "player" }));
   assert.equal((await verifyPreviewHost(arena.hostname, { baseDomain, secret })).scope, "arena");
+  assert.equal((await verifyPreviewHost(player.hostname, { baseDomain, secret })).scope, "player");
   assert.notEqual(developer.hostname, reviewer.hostname);
   assert.notEqual(reviewer.hostname, arena.hostname);
+  assert.notEqual(arena.hostname, player.hostname);
 });
 
-test("rejects tampered, expired and wrong-domain preview hosts", async () => {
+test("allows published-player capabilities up to 30 minutes but keeps other scopes at 10 minutes", async () => {\n  const expiresAt = Math.floor(Date.now() / 1000) + 20 * 60;\n  const player = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "player" }));\n  assert.equal((await verifyPreviewHost(player.hostname, { baseDomain, secret })).scope, "player");\n  const developer = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));\n  await assert.rejects(() => verifyPreviewHost(developer.hostname, { baseDomain, secret }));\n});\n\ntest("rejects tampered, expired and wrong-domain preview hosts", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 300;
   const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));
   const labels = url.hostname.split(".");
