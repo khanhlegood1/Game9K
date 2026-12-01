@@ -52,12 +52,13 @@ create table public.learning_step_completions (
  step_id uuid not null,
  player_id uuid not null references auth.users(id) on delete restrict,
  game_id uuid not null references public.games(id) on delete restrict,
- play_session_id uuid not null unique references public.play_sessions(id) on delete restrict,
+ play_session_id uuid not null references public.play_sessions(id) on delete restrict,
  active_seconds integer not null check (active_seconds between 60 and 1800),
  completed_at timestamptz not null default now(),
  foreign key(enrollment_id,path_id) references public.learning_path_enrollments(id,path_id) on delete restrict,
  foreign key(step_id,path_id) references public.learning_path_steps(id,path_id) on delete restrict,
- unique(enrollment_id,step_id)
+ unique(enrollment_id,step_id),
+ unique(play_session_id,path_id)
 );
 create index learning_step_completions_player_idx on public.learning_step_completions(player_id,completed_at desc);
 create index learning_step_completions_enrollment_idx on public.learning_step_completions(enrollment_id);
