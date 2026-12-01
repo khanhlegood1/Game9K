@@ -37,11 +37,11 @@ async function scanOneFile({ host, port, timeoutMs, filePath }) {
     socket.on("data", (chunk) => {
       response += chunk.toString("utf8");
       if (response.length > 4096) return finish(new Error("clamd_response_too_large"));
-      if (response.includes("\\0")) finish(null, response.replace(/\\0/g, "").trim());
+      if (response.includes("\0")) finish(null, response.replace(/\0/g, "").trim());
     });
     socket.once("connect", async () => {
       try {
-        await writeChunk(socket, Buffer.from("zINSTREAM\\0", "ascii"));
+        await writeChunk(socket, Buffer.from("zINSTREAM\0", "ascii"));
         for await (const chunk of createReadStream(filePath, { highWaterMark: 64 * 1024 })) {
           await writeChunk(socket, frame(chunk));
         }
