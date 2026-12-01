@@ -6,13 +6,14 @@ import { createPreviewHost } from "../src/security.mjs";
 const gameId = "123e4567-e89b-42d3-a456-426614174000";
 const versionId = "123e4567-e89b-42d3-a456-426614174001";
 const secret = "0123456789abcdef0123456789abcdef";
-const baseDomain = "preview.game9k.com";
+const baseDomain = "preview.game9k.net";
+const appBaseDomain = "game9k.com";
 const objectKey = "games/" + gameId + "/versions/" + versionId + "/assets/video.mp4";
 
 async function requestWithR2(t, requestHeaders, r2) {
   const expiresAt = Math.floor(Date.now() / 1000) + 600;
   const url = new URL(await createPreviewHost({
-    gameId, versionId, expiresAt, baseDomain, secret, scope: "player"
+    gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope: "player"
   }));
   url.pathname = "/assets/video.mp4";
   const originalFetch = globalThis.fetch;
@@ -31,6 +32,7 @@ async function requestWithR2(t, requestHeaders, r2) {
   const request = new Request(url, { headers: requestHeaders });
   return worker.fetch(request, {
     PREVIEW_BASE_DOMAIN: baseDomain,
+    APP_BASE_DOMAIN: appBaseDomain,
     PREVIEW_SIGNING_SECRET: secret,
     PREVIEW_PARENT_ORIGINS: "https://game9k.com",
     SUPABASE_URL: "https://project.supabase.co",
