@@ -1,11 +1,13 @@
 import { rename, writeFile } from "node:fs/promises";
 
 /**
- * Periodically updates a file that the container health check can inspect.
- * A stale file indicates that the worker event loop stopped making progress.
+ * Refreshes the local container liveness file and optionally reports a
+ * service heartbeat. Remote reporting is best-effort; local liveness remains
+ * independent so a temporary Supabase outage does not stop ZIP processing.
  */
-export function startWorkerHeartbeat(filePath, intervalMs = 15_000) {
+export function startWorkerHeartbeat(filePath, intervalMs = 15_000, onBeat) {
   let pendingWrite = Promise.resolve();
+  let callbackInFlight = false;
   const beat = () => {
     pendingWrite = pendingWrite
       .then(async () => {
@@ -14,8 +16,18 @@ export function startWorkerHeartbeat(filePath, intervalMs = 15_000) {
         await rename(temporaryPath, filePath);
       })
       .catch(() => {
-        // A failed heartbeat intentionally becomes a failed container health check.
+        // A failed local heartbeat intentionally becomes a failed container health check.
       });
+
+    if (typeof onBeat === "function" && !callbackInFlight) {
+      callbackInFlight = true;
+      Promise.resolve()
+        .then(() => onBeat())
+        .catch(() => {
+          // Remote telemetry is best-effort and must not crash the worker.
+        })
+        .finally(() => { callbackInFlight = false; });
+    }
   };
 
   beat();
