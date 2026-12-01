@@ -58,30 +58,41 @@ function makeZip(entries) {
 }
 
 function createFakeSupabase(version) {
-  const state = { rpcCalls: 0, updates: [] };
+  const state = { rpcCalls: 0, renewCalls: 0, updates: [] };
   return {
     state,
     async rpc(name) {
       assert.equal(name, "claim_next_upload_for_inspection");
       state.rpcCalls += 1;
-      return { data: [version], error: null };
+      return { data: [{ ...version, scan_lease_token: "lease-token-001", scan_attempts: 1 }], error: null };
+    },
+    async rpc(name, args) {
+      if (name === "renew_upload_inspection_lease") {
+        state.renewCalls += 1;
+        assert.equal(args.p_version_id, version.version_id);
+        assert.equal(args.p_lease_token, "lease-token-001");
+        return { data: true, error: null };
+      }
+      throw new Error("unexpected_rpc:" + name);
     },
     from(table) {
       assert.equal(table, "game_versions");
       let values;
       let id;
       let status;
+      let leaseToken;
       const query = {
         update(input) { values = input; return query; },
         eq(column, value) {
           if (column === "id") id = value;
           if (column === "status") status = value;
+          if (column === "scan_lease_token") leaseToken = value;
           return query;
         },
         select() { return query; },
         async maybeSingle() {
           state.updates.push({ id, status, values });
-          return { data: id === version.version_id && status === "scanning" ? { id } : null, error: null };
+          return { data: id === version.version_id && status === "scanning" && leaseToken === "lease-token-001" ? { id } : null, error: null };
         }
       };
       return query;
@@ -121,7 +132,9 @@ function makeVersion(archive) {
     version_id: "version-001",
     game_id: "game-001",
     original_object_key: "quarantine/game-001/version-001.zip",
-    upload_expected_size_bytes: archive.length
+    upload_expected_size_bytes: archive.length,
+    scan_lease_token: "lease-token-001",
+    scan_attempts: 1
   };
 }
 
@@ -147,6 +160,7 @@ test("runs a claimed upload through quarantine download, inspection, R2 promotio
 
   assert.deepEqual(result, { status: "preview_ready", versionId: version.version_id });
   assert.equal(supabase.state.rpcCalls, 1);
+  assert.equal(supabase.state.renewCalls, 1);
   assert.equal(s3.state.gets, 1);
   assert.equal(s3.state.puts.length, 2);
   assert.ok(s3.state.puts.every((put) => put.bucket === "inspected-bucket"));
