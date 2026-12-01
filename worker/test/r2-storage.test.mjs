@@ -171,3 +171,57 @@ test("rejects same-size content tampering before sending bytes to R2", async (t)
   );
   assert.equal(sendCalls, 0);
 });
+
+test("deletes successfully uploaded objects when a later R2 put fails", async (t) => {
+  const directory = await temporaryDirectory(t);
+  await writeFile(path.join(directory, "one.js"), "one");
+  await writeFile(path.join(directory, "two.js"), "two");
+  const calls = [];
+  const client = {
+    async send(command) {
+      const name = command.constructor.name;
+      calls.push({ name, input: command.input });
+      if (name === "PutObjectCommand" && command.input.Key.endsWith("two.js")) {
+        throw new Error("r2_put_failed");
+      }
+      if (name === "DeleteObjectsCommand") return { Deleted: command.input.Delete.Objects };
+      return {};
+    }
+  };
+  await assert.rejects(
+    uploadInspectedFiles(client, "inspected", "versions/v1/", directory, [
+      { path: "one.js", size: 3, sha256: sha256("one"), content_type: "text/javascript; charset=utf-8" },
+      { path: "two.js", size: 3, sha256: sha256("two"), content_type: "text/javascript; charset=utf-8" }
+    ]),
+    /r2_put_failed/
+  );
+  assert.deepEqual(calls.map((call) => call.name), [
+    "PutObjectCommand", "PutObjectCommand", "DeleteObjectsCommand"
+  ]);
+  assert.deepEqual(calls[2].input.Delete.Objects, [{ Key: "versions/v1/one.js" }]);
+});
+
+test("preserves the upload error when R2 cleanup also fails", async (t) => {
+  const directory = await temporaryDirectory(t);
+  await writeFile(path.join(directory, "one.js"), "one");
+  await writeFile(path.join(directory, "two.js"), "two");
+  const client = {
+    async send(command) {
+      if (command.constructor.name === "PutObjectCommand" && command.input.Key.endsWith("two.js")) {
+        throw new Error("primary_upload_failure");
+      }
+      if (command.constructor.name === "DeleteObjectsCommand") throw new Error("cleanup_failed");
+      return {};
+    }
+  };
+  let caught;
+  try {
+    await uploadInspectedFiles(client, "inspected", "versions/v1/", directory, [
+      { path: "one.js", size: 3, sha256: sha256("one"), content_type: "text/javascript; charset=utf-8" },
+      { path: "two.js", size: 3, sha256: sha256("two"), content_type: "text/javascript; charset=utf-8" }
+    ]);
+  } catch (error) { caught = error; }
+  assert.match(caught.message, /primary_upload_failure/);
+  assert.equal(caught.cleanupErrors.length, 1);
+  assert.match(caught.cleanupErrors[0].message, /cleanup_failed/);
+});
