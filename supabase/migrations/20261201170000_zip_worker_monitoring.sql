@@ -60,8 +60,11 @@ as $$
     ),
     'quarantined', count(*) filter (where gv.status = 'quarantined'),
     'cleanup_issues', count(*) filter (
-      where jsonb_typeof(gv.scan_report->'cleanup_errors') = 'array'
-        and jsonb_array_length(gv.scan_report->'cleanup_errors') > 0
+      where case
+        when jsonb_typeof(gv.scan_report->'cleanup_errors') = 'array'
+          then jsonb_array_length(gv.scan_report->'cleanup_errors') > 0
+        else false
+      end
     ),
     'oldest_queued_at', min(coalesce(gv.upload_completed_at,gv.created_at)) filter (where gv.status = 'uploaded'),
     'oldest_scanning_at', min(gv.scan_started_at) filter (where gv.status = 'scanning'),
