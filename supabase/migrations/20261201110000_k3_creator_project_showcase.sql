@@ -78,8 +78,9 @@ end; $$;
 
 create or replace function public.k3_archive_creator_project(p_player_id uuid,p_project_id uuid)
 returns void language plpgsql security definer set search_path=''
-as $$
+as $
 begin
+ if p_player_id is null or not exists(select 1 from public.user_roles where user_id=p_player_id and role='player') then raise exception 'player_role_required' using errcode='42501'; end if;
  update public.creator_projects set status='archived',updated_at=now()
  where id=p_project_id and owner_id=p_player_id and status in ('draft','published');
  if not found then raise exception 'owned_project_not_found' using errcode='55000'; end if;
