@@ -38,7 +38,7 @@ alter table public.game_versions
 
 create index if not exists game_versions_upload_pending_idx
   on public.game_versions(status, upload_expires_at)
-  where status::text = 'upload_pending';
+  where status = 'upload_pending'::public.version_status;
 
 drop policy if exists "games_owner_insert_draft" on public.games;
 create policy "games_owner_insert_draft" on public.games
