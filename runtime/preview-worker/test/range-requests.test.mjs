@@ -156,16 +156,32 @@ test("GET preserves 206 when an explicit range covers the entire object", async 
   assert.equal((await response.text()).length, 100);
 });
 
-test("GET rejects malformed R2 range metadata instead of emitting an invalid 206", async (t) => {
+test("GET fails closed when R2 returns malformed range metadata", async (t) => {
   const response = await requestWithR2(t, { Range: "bytes=0-9" }, {
     async get() {
       return {
         ...metadata({ range: { offset: -1, length: 10 } }),
-        body: new Blob(["invalid"]).stream()
+        body: new Blob(["partial body must not be served as a full file"]).stream()
       };
     },
     async head() { throw new Error("HEAD should not be called"); }
   });
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 502);
   assert.equal(response.headers.get("content-range"), null);
+  assert.equal(await response.text(), "Preview storage returned invalid range metadata");
+});
+
+test("GET fails closed when R2 range metadata exceeds the object size", async (t) => {
+  const response = await requestWithR2(t, { Range: "bytes=90-110" }, {
+    async get() {
+      return {
+        ...metadata({ range: { offset: 90, length: 21 } }),
+        body: new Blob(["partial"]).stream()
+      };
+    },
+    async head() { throw new Error("HEAD should not be called"); }
+  });
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get("content-range"), null);
+  assert.equal(await response.text(), "Preview storage returned invalid range metadata");
 });
