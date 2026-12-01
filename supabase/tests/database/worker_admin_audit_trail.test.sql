@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(16);
+select plan(15);
 insert into auth.users(id,raw_user_meta_data) values
  ('11000000-0000-0000-0000-000000000091','{"display_name":"Worker audit admin"}'),
  ('11000000-0000-0000-0000-000000000092','{"display_name":"Worker audit player"}');
