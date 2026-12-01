@@ -11,6 +11,7 @@ const baseDomain = "preview.game9k.com";
 function makeEnv() {
   const calls = { get: 0, head: 0 };
   const metadata = {
+    size: 128,
     httpEtag: '"head-etag"',
     writeHttpMetadata(headers) {
       headers.set("Content-Type", "text/html");
@@ -67,6 +68,7 @@ test("HEAD requests use R2 head without opening an asset body stream", async (t)
     assert.equal(await response.text(), "");
     assert.deepEqual(calls, { get: 0, head: 1 });
     assert.equal(response.headers.get("etag"), '"head-etag"');
+    assert.equal(response.headers.get("content-length"), "128");
     assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
     assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
     assert.match(response.headers.get("content-security-policy") || "", /sandbox allow-scripts/);
