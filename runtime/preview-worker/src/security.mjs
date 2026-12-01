@@ -2,6 +2,25 @@ const UUID_HEX = /^[0-9a-f]{32}$/;
 const SIGNATURE = /^[0-9a-f]{32}$/;
 const EXPIRY = /^[0-9]{10}$/;
 
+export function assertIsolatedPreviewDomain(appBaseDomain, previewBaseDomain) {
+  const normalize = (value, name) => {
+    if (typeof value !== "string") throw new Error(name + "_required");
+    const domain = value.trim().toLowerCase().replace(/\.$/, "");
+    if (domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) {
+      throw new Error("invalid_" + name.toLowerCase());
+    }
+    return domain;
+  };
+  // APP_BASE_DOMAIN is deliberately an operator-supplied registrable domain.
+  // Do not infer public-suffix boundaries (for example, co.uk) in this Worker.
+  const app = normalize(appBaseDomain, "APP_BASE_DOMAIN");
+  const preview = normalize(previewBaseDomain, "PREVIEW_BASE_DOMAIN");
+  if (app === preview || app.endsWith("." + preview) || preview.endsWith("." + app)) {
+    throw new Error("preview_domain_must_be_cross_site");
+  }
+  return { appBaseDomain: app, previewBaseDomain: preview };
+}
+
 export function uuidToHex(value) {
   if (typeof value !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
     throw new Error("invalid_uuid");
@@ -25,8 +44,9 @@ async function hmac(secret, message) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
 }
 
-export async function createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope = "developer" }) {
+export async function createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope = "developer" }) {
   if (!secret || new TextEncoder().encode(secret).length < 32) throw new Error("preview_secret_too_short");
+  const { previewBaseDomain } = assertIsolatedPreviewDomain(appBaseDomain, baseDomain);
   const gameHex = uuidToHex(gameId);
   const versionHex = uuidToHex(versionId);
   const expiry = String(expiresAt);
@@ -34,11 +54,12 @@ export async function createPreviewHost({ gameId, versionId, expiresAt, baseDoma
   if (scope !== "developer" && scope !== "reviewer" && scope !== "arena" && scope !== "player") throw new Error("invalid_preview_scope");
   const scopeLabel = scope === "reviewer" ? "r" : scope === "arena" ? "a" : scope === "player" ? "l" : "p";
   const signature = Array.from((await hmac(secret, gameId + "." + versionId + "." + expiry + "." + scopeLabel)).slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return "https://g" + gameHex + ".v" + versionHex + ".e" + expiry + "." + scopeLabel + ".s" + signature + "." + baseDomain + "/index.html";
+  return "https://g" + gameHex + ".v" + versionHex + ".e" + expiry + "." + scopeLabel + ".s" + signature + "." + previewBaseDomain + "/index.html";
 }
 
-export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Math.floor(Date.now() / 1000) }) {
-  const suffix = "." + baseDomain.toLowerCase();
+export async function verifyPreviewHost(hostname, { baseDomain, appBaseDomain, secret, now = Math.floor(Date.now() / 1000) }) {
+  const { previewBaseDomain } = assertIsolatedPreviewDomain(appBaseDomain, baseDomain);
+  const suffix = "." + previewBaseDomain;
   const host = hostname.toLowerCase();
   if (!host.endsWith(suffix)) throw new Error("invalid_preview_domain");
   const labels = host.slice(0, -suffix.length).split(".");
@@ -65,11 +86,7 @@ export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Ma
 
 export function safeObjectPath(pathname) {
   let decoded;
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    throw new Error("invalid_asset_path");
-  }
+  try { decoded = decodeURIComponent(pathname); } catch { throw new Error("invalid_asset_path"); }
   if (decoded.includes("\\") || /[\u0000-\u001f\u007f]/.test(decoded)) throw new Error("invalid_asset_path");
   const trimmed = decoded.replace(/^\/+/, "");
   const value = trimmed || "index.html";
