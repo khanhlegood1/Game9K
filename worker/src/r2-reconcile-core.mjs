@@ -8,7 +8,7 @@ function parseInspectedObjectKey(key) {
   if (!match) return null;
   const prefix = "games/" + match[1] + "/versions/" + match[2] + "/";
   const relative = key.slice(prefix.length);
-  if (relative.split("/").some((part) => !part || part === "." || part === "..") || relative.includes("\\\\")) {
+  if (relative.split("/").some((part) => !part || part === "." || part === "..") || relative.includes(String.fromCharCode(92))) {
     return null;
   }
   return { gameId: match[1], versionId: match[2], prefix };
