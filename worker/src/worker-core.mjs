@@ -148,7 +148,7 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
         manifest: { schema_version: 1, files: extraction.manifest },
         scan_report: {
           status: "passed",
-          checks: ["archive_size", "zip_structure", "path_safety", "entry_limits", "symlink_rejection", "encryption_rejection", "root_index_html", "per_file_sha256", "per_file_crc32"],
+          checks: ["archive_size", "zip_structure", "path_safety", "entry_limits", "symlink_rejection", "encryption_rejection", "root_index_html", "per_file_sha256", "per_file_crc32", ...(malwareScanStatus === "clean" ? ["clamav_malware_scan"] : [])],
           archive_bytes: downloaded.bytes,
           extracted_bytes: extraction.totalBytes,
           entry_count: extraction.entryCount,
@@ -196,7 +196,7 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
             reason: message.slice(0, 240),
             scan_attempts: version.scan_attempts,
             ...(cleanupErrors.length ? { cleanup_errors: cleanupErrors } : {}),
-            malware_scan: "not_configured"
+            malware_scan: malwareScanStatus
           }
         });
       } catch (persistError) {
