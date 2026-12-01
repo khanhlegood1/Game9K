@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { retryQuarantinedInspection, requeueExpiredInspection } from "./actions";
 import "./worker-ops.css";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,8 @@ function cleanupErrorCount(report: Record<string, unknown> | null) {
   return Array.isArray(report?.cleanup_errors) ? report.cleanup_errors.length : 0;
 }
 
-export default async function AdminWorkerOperationsPage() {
+export default async function AdminWorkerOperationsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -87,6 +89,8 @@ export default async function AdminWorkerOperationsPage() {
         <div className="worker-ops-meta"><span>Latest 150 active / quarantined versions</span><span>Database time {databaseNow ? dateLabel(databaseNow) : "Unavailable"}</span></div>
       </section>
 
+      {params.worker_action ? <section className="worker-ops-notice worker-ops-notice-success">Worker operation accepted and recorded in the administrator audit trail.</section> : null}
+      {params.worker_error ? <section className="worker-ops-error">Worker operation was not completed. Check the version state, reason and administrator permissions.</section> : null}
       {error ? <section className="worker-ops-error">Could not load worker records. Check the server-side Supabase configuration and schema migration state.</section> : null}
 
       <section className="worker-ops-stats">
@@ -99,7 +103,7 @@ export default async function AdminWorkerOperationsPage() {
       <section className="worker-ops-panel">
         <div className="worker-ops-panel-head"><div><p className="eyebrow">QUEUE VISIBILITY</p><h2>Inspection jobs</h2></div><span>{versions.length} records</span></div>
         {versions.length ? <div className="worker-ops-table-wrap"><table className="worker-ops-table">
-          <thead><tr><th>Game / version</th><th>Status</th><th>Attempts</th><th>Lease expires</th><th>Next retry</th><th>Last scan reason</th><th>R2 cleanup</th></tr></thead>
+          <thead><tr><th>Game / version</th><th>Status</th><th>Attempts</th><th>Lease expires</th><th>Next retry</th><th>Last scan reason</th><th>R2 cleanup</th><th>Admin recovery</th></tr></thead>
           <tbody>{versions.map((version) => {
             const game = games.get(version.game_id);
             const leaseExpired = version.status === "scanning" && version.scan_lease_expires_at && new Date(version.scan_lease_expires_at).getTime() <= now;
@@ -113,6 +117,17 @@ export default async function AdminWorkerOperationsPage() {
               <td>{dateLabel(version.scan_next_attempt_at)}</td>
               <td>{reportReason(version.scan_report)}</td>
               <td>{cleanupErrors ? <span className="worker-ops-warning">{cleanupErrors} error(s)</span> : <span className="worker-ops-muted">None recorded</span>}</td>
+              <td>
+                {version.status === "quarantined" ? <form action={retryQuarantinedInspection} className="worker-ops-action-form">
+                  <input type="hidden" name="version_id" value={version.id}/>
+                  <label>Reason<input name="reason" required minLength={8} maxLength={500} placeholder="Why retry this build?"/></label>
+                  <button className="worker-ops-action-button" type="submit">Retry scan</button>
+                </form> : leaseExpired ? <form action={requeueExpiredInspection} className="worker-ops-action-form">
+                  <input type="hidden" name="version_id" value={version.id}/>
+                  <label>Reason<input name="reason" required minLength={8} maxLength={500} placeholder="Why requeue this lease?"/></label>
+                  <button className="worker-ops-action-button" type="submit">Requeue job</button>
+                </form> : <span className="worker-ops-muted">No action</span>}
+              </td>
             </tr>;
           })}</tbody>
         </table></div> : <div className="worker-ops-empty">No matching inspection records in the latest 150 versions.</div>}
