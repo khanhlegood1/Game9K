@@ -13,5 +13,6 @@ bucket_name = "game9k-inspected"
 # npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 # npx wrangler secret put SUPABASE_URL
 [vars]
-PREVIEW_BASE_DOMAIN = "preview.game9k.com"
+APP_BASE_DOMAIN = "game9k.com"
+PREVIEW_BASE_DOMAIN = "preview.game9k-preview.net"
 PREVIEW_PARENT_ORIGINS = "https://game9k.com,https://www.game9k.com"
