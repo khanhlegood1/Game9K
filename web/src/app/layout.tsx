@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./learn/learning.css";
 
 export const metadata: Metadata = {
   title: "GAME9K — Learn through Play",
