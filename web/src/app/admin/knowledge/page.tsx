@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { saveKnowledgeNode,publishKnowledgeNode,mapGameKnowledge,mapStepKnowledge } from "./actions";
 export const dynamic="force-dynamic";
 type SearchParams=Promise<Record<string,string|undefined>>;
+type LearningStepOption={id:string;title:string;learning_paths:{title:string;status:string}|null};
 const labels:Record<string,string>={domain:"DOMAIN",concept:"CONCEPT",skill:"SKILL",objective:"OBJECTIVE"};
 export default async function AdminKnowledgePage({searchParams}:{searchParams:SearchParams}) {
  const params=await searchParams;
@@ -26,7 +27,7 @@ export default async function AdminKnowledgePage({searchParams}:{searchParams:Se
  const objectiveNodes=all.filter((n)=>n.node_type==="objective"&&n.status==="published");
  const publishedParents=all.filter((n)=>n.status==="published");
  const gameOptions=games||[];
- const stepOptions=steps||[];
+ const stepOptions=(steps||[]) as unknown as LearningStepOption[];
  return <main className="site-shell admin-curriculum-shell admin-knowledge-shell">
   <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><nav><Link href="/studio">STUDIO</Link><Link href="/admin/curriculum">CURRICULUM</Link><Link href="/learn">LEARN</Link></nav><span className="admin-top-label">ADMIN · K1 KNOW</span></header>
   <section className="studio-heading"><p className="eyebrow">K1 KNOW · KNOWLEDGE OPERATIONS</p><h1>Knowledge <span className="mint">Studio.</span></h1><p className="muted-copy">Build a governed learning taxonomy from subject domains to measurable objectives, then connect objectives to published games and curriculum steps.</p><div className="studio-actions"><Link className="button secondary" href="/admin/curriculum">Curriculum Studio</Link><Link className="button secondary" href="/learn">Public LEARN</Link></div></section>
@@ -62,7 +63,7 @@ export default async function AdminKnowledgePage({searchParams}:{searchParams:Se
     {objectiveNodes.length&&gameOptions.length?<form action={mapGameKnowledge} className="knowledge-form"><label>Published game<select name="game_id" required>{gameOptions.map((g)=><option key={g.id} value={g.id}>{g.title||g.slug}</option>)}</select></label><label>Published objective<select name="node_id" required>{objectiveNodes.map((n)=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label><div className="knowledge-form-grid"><label>Mapping strength (1–5)<select name="mapping_strength" defaultValue="3">{[1,2,3,4,5].map((n)=><option key={n} value={n}>{n}</option>)}</select></label><label>Evidence note<input name="evidence_note" required minLength={5} maxLength={500} placeholder="Which game mechanic supports this objective?"/></label></div><button className="button primary" type="submit">Save game mapping</button></form>:<p className="knowledge-help">Publish at least one game and one Objective to create mappings.</p>}
    </div>
    <div className="knowledge-panel"><div className="knowledge-panel-head"><div><p className="eyebrow">CURRICULUM STEP → OBJECTIVE</p><h2>Map draft step</h2></div></div>
-    {objectiveNodes.length&&stepOptions.length?<form action={mapStepKnowledge} className="knowledge-form"><label>Draft learning step<select name="step_id" required>{stepOptions.map((s:any)=><option key={s.id} value={s.id}>{s.learning_paths?.title||"Draft path"} · {s.title}</option>)}</select></label><label>Published objective<select name="node_id" required>{objectiveNodes.map((n)=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label><label>Relation<select name="relation" defaultValue="primary"><option value="primary">Primary objective</option><option value="supporting">Supporting objective</option></select></label><button className="button primary" type="submit">Save step mapping</button></form>:<p className="knowledge-help">Create a draft learning path and publish at least one Objective before mapping.</p>}
+    {objectiveNodes.length&&stepOptions.length?<form action={mapStepKnowledge} className="knowledge-form"><label>Draft learning step<select name="step_id" required>{stepOptions.map((s)=><option key={s.id} value={s.id}>{s.learning_paths?.title||"Draft path"} · {s.title}</option>)}</select></label><label>Published objective<select name="node_id" required>{objectiveNodes.map((n)=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label><label>Relation<select name="relation" defaultValue="primary"><option value="primary">Primary objective</option><option value="supporting">Supporting objective</option></select></label><button className="button primary" type="submit">Save step mapping</button></form>:<p className="knowledge-help">Create a draft learning path and publish at least one Objective before mapping.</p>}
    </div>
   </section>
   <p className="knowledge-help knowledge-footnote">Publishing a taxonomy node requires its parent to be published first. Published nodes are immutable; create a new slug for revisions. Mapping strength is editorial metadata, not proof of learning effectiveness.</p>
