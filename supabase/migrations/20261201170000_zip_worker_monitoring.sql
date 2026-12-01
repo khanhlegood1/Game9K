@@ -63,7 +63,7 @@ as $$
       where jsonb_typeof(gv.scan_report->'cleanup_errors') = 'array'
         and jsonb_array_length(gv.scan_report->'cleanup_errors') > 0
     ),
-    'oldest_queued_at', min(gv.created_at) filter (where gv.status = 'uploaded'),
+    'oldest_queued_at', min(coalesce(gv.upload_completed_at,gv.created_at)) filter (where gv.status = 'uploaded'),
     'oldest_scanning_at', min(gv.scan_started_at) filter (where gv.status = 'scanning'),
     'workers', coalesce((
       select jsonb_agg(jsonb_build_object(
