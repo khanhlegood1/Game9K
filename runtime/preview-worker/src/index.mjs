@@ -65,7 +65,7 @@ async function lookupVersion(env, versionId, gameId, tokenScope) {
 export default {
   async fetch(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") return response(405, "Method not allowed");
-    if (!env.INSPECTED_BUILDS || !env.PREVIEW_SIGNING_SECRET || !env.PREVIEW_BASE_DOMAIN || !env.PREVIEW_PARENT_ORIGINS || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (!env.INSPECTED_BUILDS || !env.PREVIEW_SIGNING_SECRET || !env.PREVIEW_BASE_DOMAIN || !env.APP_BASE_DOMAIN || !env.PREVIEW_PARENT_ORIGINS || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
       return response(503, "Preview runtime is not configured");
     }
 
@@ -75,6 +75,7 @@ export default {
     try {
       token = await verifyPreviewHost(new URL(request.url).hostname, {
         baseDomain: env.PREVIEW_BASE_DOMAIN,
+        appBaseDomain: env.APP_BASE_DOMAIN,
         secret: env.PREVIEW_SIGNING_SECRET
       });
       assetPath = safeObjectPath(new URL(request.url).pathname);
