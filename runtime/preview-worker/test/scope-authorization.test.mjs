@@ -9,7 +9,12 @@ const secret = "0123456789abcdef0123456789abcdef";
 const baseDomain = "preview.game9k.com";
 const prefix = "games/" + gameId + "/versions/" + versionId + "/";
 
-async function runScopedRequest(t, { scope, versionStatus, battleOpen = false }) {
+async function runScopedRequest(t, {
+  scope,
+  versionStatus,
+  battleOpen = false,
+  battleLookupFails = false
+}) {
   const expiresAt = Math.floor(Date.now() / 1000) + (scope === "arena" ? 600 : 300);
   const url = new URL(await createPreviewHost({
     gameId, versionId, expiresAt, baseDomain, secret, scope
@@ -29,6 +34,7 @@ async function runScopedRequest(t, { scope, versionStatus, battleOpen = false })
       assert.equal(target.searchParams.get("status"), "eq.open");
       assert.equal(target.searchParams.get("game_id"), "eq." + gameId);
       assert.match(target.searchParams.get("or") || "", new RegExp(versionId));
+      if (battleLookupFails) throw new Error("simulated Supabase outage");
       return Response.json(battleOpen ? [{ id: "battle-1" }] : []);
     }
     throw new Error("unexpected database request " + target.pathname);
@@ -95,4 +101,15 @@ test("arena capability is revoked when no open battle contains the version", asy
     battleOpen: false
   });
   assert.equal(response.status, 404);
+});
+
+test("arena capability fails closed when the battle authorization lookup is unavailable", async (t) => {
+  const response = await runScopedRequest(t, {
+    scope: "arena",
+    versionStatus: "approved",
+    battleLookupFails: true
+  });
+  assert.equal(response.status, 503);
+  assert.equal(await response.text(), "Preview authorization is temporarily unavailable");
+  assert.equal(response.headers.get("cache-control"), "no-store");
 });
