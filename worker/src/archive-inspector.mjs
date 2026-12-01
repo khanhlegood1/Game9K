@@ -191,9 +191,14 @@ export async function downloadQuarantineObject(s3, bucket, key, expectedBytes, d
       callback(null, chunk);
     }
   });
-  await pipeline(response.Body, meter, createWriteStream(destination, { flags: "wx", mode: 0o600 }));
-  if (bytes !== expectedBytes) throw new Error("archive_download_size_mismatch");
-  return { bytes, sha256: hash.digest("hex") };
+  try {
+    await pipeline(response.Body, meter, createWriteStream(destination, { flags: "wx", mode: 0o600 }));
+    if (bytes !== expectedBytes) throw new Error("archive_download_size_mismatch");
+    return { bytes, sha256: hash.digest("hex") };
+  } catch (error) {
+    await rm(destination, { force: true }).catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function uploadInspectedFiles(s3, bucket, prefix, tempRoot, manifest) {
