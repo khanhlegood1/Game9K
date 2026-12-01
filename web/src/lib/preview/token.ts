@@ -20,3 +20,8 @@ export function createPreviewUrl(gameId: string, versionId: string, expiresAt: n
   const hostname = "g" + gameHex + ".v" + versionHex + ".e" + expiresAt + "." + scopeLabel + ".s" + signature + "." + baseDomain.toLowerCase();
   return "https://" + hostname + "/index.html";
 }
+
+export function createPlayerPreviewUrl(gameId: string, versionId: string) {
+  const expiresAt = Math.floor(Date.now() / 1000) + 1800;
+  return createPreviewUrl(gameId, versionId, expiresAt, "player");
+}
