@@ -57,7 +57,7 @@ function makeZip(entries) {
   return Buffer.concat([localData, centralDirectory, end]);
 }
 
-function createFakeSupabase(version) {
+function createFakeSupabase(version, options = {}) {
   const state = { rpcCalls: 0, renewCalls: 0, updates: [] };
   return {
     state,
@@ -70,7 +70,7 @@ function createFakeSupabase(version) {
         state.renewCalls += 1;
         assert.equal(args.p_version_id, version.version_id);
         assert.equal(args.p_lease_token, "lease-token-001");
-        return { data: true, error: null };
+        return { data: options.renewLeaseResult ?? true, error: null };
       }
       throw new Error("unexpected_rpc:" + name);
     },
