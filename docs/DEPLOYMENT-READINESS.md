@@ -7,15 +7,15 @@ This is an operational checklist for deploying the current repository. It separa
 | Component | Runtime | Responsibility | Deployment state |
 |---|---|---|---|
 | Static prototype | GitHub Pages | Root `index.html` only | Workflow exists; not the Next.js app |
-| Web application | Node.js 22 / Next.js standalone | Player, creator and admin web/API routes | Dockerfile and Compose service included; host still needs configuration |
-| Database and Auth | Supabase | PostgreSQL, migrations, RLS, email/password Auth | Migrations/tests exist; hosted project not verified |
+| Web application | Node.js 22 / Next.js standalone | Player, creator and admin web/API routes | `apps/web/Dockerfile` and Compose service included; Vercel/Coolify deployment not verified |
+| Database and Auth | Supabase | PostgreSQL, migrations, RLS, email/password Auth | Hosted `Game9K` project is active; 29 migrations applied; Auth configuration and app connectivity not yet E2E-verified |
 | Upload storage | Cloudflare R2 private bucket | Raw ZIP quarantine | Integration exists; bucket/credentials not verified |
 | ZIP inspection | Long-running Node.js 22 container | Claim uploads, inspect/extract ZIPs, write inspected objects | Dockerfile and Compose service included; external credentials required |
 | Game preview | Cloudflare Worker + R2 binding | Serve inspected builds on isolated wildcard origin | Worker exists; DNS/route/secrets/binding not deployed |
 
 ## 2. Coolify / Docker Compose deployment
 
-The repository root contains `docker-compose.yml`; `web/Dockerfile` builds the Next.js standalone server and `worker/Dockerfile` builds the persistent ZIP inspection process.
+The repository root contains `docker-compose.yml`; `apps/web/Dockerfile` builds the Next.js standalone server and `worker/Dockerfile` builds the persistent ZIP inspection process. The default Compose stack includes the `clamav` service alongside `web` and `zip-worker`.
 
 In Coolify:
 1. Create a Docker Compose resource connected to this repository and branch.
@@ -56,7 +56,7 @@ The web container is not mounted read-only because Next.js runtime behavior and 
 
 Only the Supabase URL, anon key and canonical site URL are public configuration. Every R2 credential, service-role key and preview signing secret must remain server-only. Do not add a `NEXT_PUBLIC_` prefix to secrets.
 
-For local development, copy `web/.env.example` to `web/.env.local`. Compose deployment uses the Coolify environment, not a committed env file.
+For local development, copy `apps/web/.env.example` to `apps/web/.env.local`. Compose deployment uses the Coolify environment, not a committed env file.
 
 ## 4. ZIP inspection worker environment
 
@@ -79,7 +79,7 @@ The `zip-worker` Compose service requires:
 | `WORKER_MAX_FILE_BYTES` | Optional | Defaults to 50 MiB |
 | `WORKER_MAX_COMPRESSION_RATIO` | Optional | Defaults to 100 |
 
-The worker is a persistent process, not a serverless request handler. It uses temporary disk space while inspecting archives. Configure automatic restart and monitor logs. Malware scanning is opt-in. With the default `MALWARE_SCAN_MODE=disabled`, the worker records `malware_scan: "not_configured"`; archive validation is not a malware verdict. To enable ClamAV, deploy the optional `malware-scanning` Compose profile, set `MALWARE_SCAN_MODE=clamd`, and complete the staging verification in [ClamAV operations](CLAMAV-OPERATIONS.md). Do not treat `not_configured` as clean.
+The worker is a persistent process, not a serverless request handler. It uses temporary disk space while inspecting archives. Configure automatic restart and monitor logs. Production requires `MALWARE_SCAN_MODE=clamd`; the worker defaults to ClamAV in production and refuses to start if production explicitly disables scanning. Development/test may use `disabled`, which records `malware_scan: "not_configured"` and cannot pass the database release gate. The default Compose stack starts ClamAV; there is no optional malware-scanning profile. Complete every check in [ClamAV operations](CLAMAV-OPERATIONS.md) before treating scanning as operational.
 
 ## 5. Cloudflare preview Worker
 
@@ -105,11 +105,11 @@ Cloudflare resources:
 
 ## 6. Supabase setup and migration order
 
-1. Create a non-production Supabase project first.
-2. Configure Auth email/password and the exact Site URL / allowed redirect URL for `/auth/callback`.
-3. Apply every migration in `supabase/migrations/` in filename order using the Supabase CLI or reviewed SQL deployment process.
-4. Run the database/pgTAP suite against a fresh local PostgreSQL/Supabase test environment.
-5. Verify the hosted project separately. GitHub Database CI uses a disposable PostgreSQL database; it does not migrate the hosted Supabase project.
+1. The hosted Supabase project named `Game9K` is active and currently records 29 applied migrations, through `require_clean_malware_scan_for_release`.
+2. Treat that hosted project as the configured database target, not as proof of a separate staging environment. Provision a dedicated non-production Supabase project before running destructive or malware/EICAR acceptance tests.
+3. Configure Auth email/password and the exact Site URL / allowed redirect URL for `/auth/callback` in the intended environment.
+4. Run the database/pgTAP suite against a fresh local PostgreSQL/Supabase test environment. GitHub Database CI uses a disposable PostgreSQL database; it does not migrate a hosted project.
+5. Verify the intended hosted project separately, including RLS and role behavior. The 29 applied migrations do not verify Auth settings, frontend connectivity, or end-to-end user flows.
 6. Confirm signup creates only the player role. Provision developer/admin roles through a trusted operator process; never expose role escalation to clients.
 7. Keep service-role credentials out of browser code and rotate any credential that may have been exposed.
 
@@ -133,7 +133,8 @@ Do not run destructive reset commands against a hosted production project.
 - [ ] R2 CORS allows PUT only from exact web origins and required headers.
 - [ ] Quarantine lifecycle/retention policy is configured.
 - [ ] ZIP worker is running persistently and processes a disposable valid and invalid ZIP.
-- [ ] Malware-scanning gap is explicitly accepted or a scanner has been integrated.
+- [ ] ClamAV signatures are loaded; staging clean ZIP, EICAR detection and scanner-unavailable retry tests pass; port 3310 remains private.
+- [ ] Database release gate rejects unscanned versions and permits only an explicit clean verdict.
 - [ ] `APP_BASE_DOMAIN` is the application registrable domain and `PREVIEW_BASE_DOMAIN` belongs to a separate registrable domain.
 - [ ] Preview Worker rejects same-site domain configuration; secrets, R2 binding, wildcard DNS, route and parent origins are correct.
 - [ ] A preview loads only from the isolated origin; expired/revoked capabilities stop serving assets.
