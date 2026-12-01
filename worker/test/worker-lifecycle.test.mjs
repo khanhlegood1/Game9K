@@ -61,12 +61,11 @@ function createFakeSupabase(version) {
   const state = { rpcCalls: 0, renewCalls: 0, updates: [] };
   return {
     state,
-    async rpc(name) {
-      assert.equal(name, "claim_next_upload_for_inspection");
-      state.rpcCalls += 1;
-      return { data: [{ ...version, scan_lease_token: "lease-token-001", scan_attempts: 1 }], error: null };
-    },
     async rpc(name, args) {
+      if (name === "claim_next_upload_for_inspection") {
+        state.rpcCalls += 1;
+        return { data: [{ ...version, scan_lease_token: "lease-token-001", scan_attempts: 1 }], error: null };
+      }
       if (name === "renew_upload_inspection_lease") {
         state.renewCalls += 1;
         assert.equal(args.p_version_id, version.version_id);
