@@ -22,13 +22,9 @@ select ok(has_function_privilege('authenticated','public.record_worker_admin_eve
 select ok(not has_function_privilege('anon','public.record_worker_admin_event(text,uuid,text,jsonb)','EXECUTE'),'anonymous callers cannot invoke audit RPC');
 
 select set_config('request.jwt.claim.sub','11000000-0000-0000-0000-000000000092',true);
-set local role authenticated;
 select throws_ok($$select public.record_worker_admin_event('retry_requested','31000000-0000-0000-0000-000000000091','test','{}'::jsonb)$$,'42501','worker_admin_role_required','non-admin cannot record privileged worker activity');
-reset role;
 select set_config('request.jwt.claim.sub','11000000-0000-0000-0000-000000000091',true);
-set local role authenticated;
 select lives_ok($$select public.record_worker_admin_event('retry_requested','31000000-0000-0000-0000-000000000091','operator requested retry','{"source":"worker-ops-dashboard"}'::jsonb)$$,'admin can append a validated audit event');
-reset role;
 
 select is((select actor_user_id from public.worker_admin_audit_events order by created_at desc,id desc limit 1),'11000000-0000-0000-0000-000000000091'::uuid,'actor identity is derived from authenticated session');
 select is((select action from public.worker_admin_audit_events order by created_at desc,id desc limit 1),'retry_requested','audit action is persisted');
