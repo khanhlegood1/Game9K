@@ -1,34 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function GamePlayer({ src, sessionId }: { src: string; sessionId: string | null }) {
   const [loaded, setLoaded] = useState(false);
   const [ended, setEnded] = useState(false);
-  const endedRef = useRef(false);
+
+  useEffect(() => {
+    if (!sessionId || !loaded) return;
+    const interval = setInterval(() => {
+      void fetch("/api/play/sessions/" + sessionId + "/heartbeat", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+      }).catch(() => undefined);
+    }, 32000);
+    return () => clearInterval(interval);
+  }, [sessionId, loaded]);
+
   useEffect(() => {
     if (!sessionId) return;
-    let interval: ReturnType<typeof setInterval> | undefined;
+    let didEnd = false;
     const endSession = () => {
-      if (endedRef.current) return;
-      endedRef.current = true;
+      if (didEnd) return;
+      didEnd = true;
       setEnded(true);
-      void fetch("/api/play/sessions/" + sessionId + "/end", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
+      void fetch("/api/play/sessions/" + sessionId + "/end", {
+        method: "POST", keepalive: true,
+        headers: { "Content-Type": "application/json" }, body: "{}"
+      }).catch(() => undefined);
     };
-    const startHeartbeat = () => {
-      if (interval) clearInterval(interval);
-      interval = setInterval(() => {
-        void fetch("/api/play/sessions/" + sessionId + "/heartbeat", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
-      }, 32000);
-    };
-    if (loaded) startHeartbeat();
     window.addEventListener("pagehide", endSession);
     return () => {
-      if (interval) clearInterval(interval);
       window.removeEventListener("pagehide", endSession);
       endSession();
     };
-  }, [sessionId, loaded]);
+  }, [sessionId]);
 
   return <section className="game-player-stage">
     <div className="game-player-toolbar"><span>{loaded ? "Game ready" : "Loading game…"}</span><span>{sessionId ? ended ? "Session ended" : "Progress tracking on" : "Guest play"}</span></div>
