@@ -215,3 +215,18 @@ test("preserves upload failure, cleans partial R2 objects and persists cleanup d
   assert.deepEqual(supabase.state.updates.at(-1).values.scan_report.cleanup_errors, ["cleanup_failed"]);
   assert.deepEqual(result.cleanupErrors, ["cleanup_failed"]);
 });
+
+
+test("does not download or overwrite a job after its lease has been lost", async () => {
+  const archive = makeZip([{ name: "index.html", data: "<html>ok</html>" }]);
+  const version = makeVersion(archive);
+  const supabase = createFakeSupabase(version, { renewLeaseResult: false });
+  const s3 = createFakeS3(archive);
+
+  await assert.rejects(
+    createWorker(supabase, s3).runOnce(),
+    /version_scan_lease_lost/
+  );
+  assert.equal(s3.state.gets, 0);
+  assert.equal(supabase.state.updates.length, 0);
+});
