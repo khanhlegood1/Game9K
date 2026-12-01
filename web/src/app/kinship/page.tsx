@@ -34,7 +34,6 @@ export default async function KinshipPage({searchParams}:{searchParams:SearchPar
  const progressRows=progress||[];
  const totalFor=(id:string)=>progressRows.filter((p)=>p.challenge_id===id).reduce((sum,p)=>sum+p.completed_steps,0);
  const mineFor=(id:string)=>progressRows.find((p)=>p.challenge_id===id&&p.player_id===user.id)?.completed_steps||0;
- const owned=joinedCircles.filter((c)=>membershipMap.get(c.id)==="owner");
  return <main className="site-shell kinship-shell">
   <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><nav><Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/kinship">KINSHIP</Link><Link href="/loyalty">LOYALTY</Link></nav><Link className="sign-in" href="/studio">STUDIO</Link></header>
   <section className="studio-heading kinship-heading"><p className="eyebrow">K2 KINSHIP · LEARN TOGETHER</p><h1>Better together<span className="mint">.</span></h1><p className="muted-copy">Join a learning circle, practice through curated paths, and contribute to shared challenges. Progress comes from verified curriculum completions—not self-reported scores.</p><div className="kinship-hero-stats"><span><strong>{circleRows.length}</strong> open circles</span><span><strong>{joinedCircles.length}</strong> your circles</span><span><strong>{visibleChallenges.length}</strong> team challenges</span></div></section>
