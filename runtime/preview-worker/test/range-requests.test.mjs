@@ -105,3 +105,35 @@ test("GET ignores Range when If-Range is present and serves the full object", as
   assert.equal(response.headers.get("content-range"), null);
   assert.equal(await response.text(), "full object");
 });
+
+
+test("GET preserves 206 when an explicit range covers the entire object", async (t) => {
+  const response = await requestWithR2(t, { Range: "bytes=0-99" }, {
+    async get(_key, options) {
+      assert.equal(options.range.get("range"), "bytes=0-99");
+      return {
+        ...metadata({ range: { offset: 0, length: 100 } }),
+        body: new Blob(["x".repeat(100)]).stream()
+      };
+    },
+    async head() { throw new Error("HEAD should not be called"); }
+  });
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("content-range"), "bytes 0-99/100");
+  assert.equal(response.headers.get("content-length"), "100");
+  assert.equal((await response.text()).length, 100);
+});
+
+test("GET rejects malformed R2 range metadata instead of emitting an invalid 206", async (t) => {
+  const response = await requestWithR2(t, { Range: "bytes=0-9" }, {
+    async get() {
+      return {
+        ...metadata({ range: { offset: -1, length: 10 } }),
+        body: new Blob(["invalid"]).stream()
+      };
+    },
+    async head() { throw new Error("HEAD should not be called"); }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-range"), null);
+});

@@ -144,7 +144,9 @@ export default {
     if (request.method === "GET" && range &&
         typeof range.offset === "number" &&
         typeof range.length === "number" &&
-        range.length > 0 && range.length < object.size) {
+        range.offset >= 0 &&
+        range.length > 0 &&
+        range.offset + range.length <= object.size) {
       const end = range.offset + range.length - 1;
       headers.set("Content-Range", "bytes " + range.offset + "-" + end + "/" + object.size);
       headers.set("Content-Length", String(range.length));

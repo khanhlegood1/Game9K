@@ -15,7 +15,7 @@ The Cloudflare Worker verifies the HMAC signature on every request, checks the c
 The Studio embeds the preview in an iframe with:
 
 - `sandbox="allow-scripts allow-same-origin allow-pointer-lock"`
-- no `allow-top-navigation`, `allow-popups), `allow-downloads` or form submission permission
+- no `allow-top-navigation`, `allow-popups`, `allow-downloads` or form submission permission
 - `referrerpolicy="no-referrer")
 - fullscreen permission only
 
