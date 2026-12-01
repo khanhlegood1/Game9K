@@ -1,0 +1,107 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.mjs";
+import { createPreviewHost } from "../src/security.mjs";
+
+const gameId = "123e4567-e89b-42d3-a456-426614174000";
+const versionId = "123e4567-e89b-42d3-a456-426614174001";
+const secret = "0123456789abcdef0123456789abcdef";
+const baseDomain = "preview.game9k.com";
+const objectKey = "games/" + gameId + "/versions/" + versionId + "/assets/video.mp4";
+
+async function requestWithR2(t, requestHeaders, r2) {
+  const expiresAt = Math.floor(Date.now() / 1000) + 600;
+  const url = new URL(await createPreviewHost({
+    gameId, versionId, expiresAt, baseDomain, secret, scope: "player"
+  }));
+  url.pathname = "/assets/video.mp4";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const target = new URL(String(input));
+    if (target.pathname === "/rest/v1/game_versions") {
+      return Response.json([{
+        status: "published",
+        inspected_object_key: "games/" + gameId + "/versions/" + versionId + "/"
+      }]);
+    }
+    if (target.pathname === "/rest/v1/games") return Response.json([{ id: gameId }]);
+    throw new Error("unexpected database request " + target.pathname);
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const request = new Request(url, { headers: requestHeaders });
+  return worker.fetch(request, {
+    PREVIEW_BASE_DOMAIN: baseDomain,
+    PREVIEW_SIGNING_SECRET: secret,
+    PREVIEW_PARENT_ORIGINS: "https://game9k.com",
+    SUPABASE_URL: "https://project.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "service-role-test-key",
+    INSPECTED_BUILDS: r2
+  });
+}
+
+function metadata(overrides = {}) {
+  return {
+    size: 100,
+    httpEtag: '"range-etag"',
+    writeHttpMetadata(headers) { headers.set("Content-Type", "video/mp4"); },
+    ...overrides
+  };
+}
+
+test("GET serves a single R2 byte range as 206 with Content-Range", async (t) => {
+  let receivedRange;
+  const response = await requestWithR2(t, { Range: "bytes=10-19" }, {
+    async get(key, options) {
+      assert.equal(key, objectKey);
+      receivedRange = options.range.get("range");
+      return {
+        ...metadata({ range: { offset: 10, length: 10 } }),
+        body: new Blob(["0123456789"]).stream()
+      };
+    },
+    async head() { throw new Error("HEAD should not be called"); }
+  });
+  assert.equal(receivedRange, "bytes=10-19");
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("accept-ranges"), "bytes");
+  assert.equal(response.headers.get("content-range"), "bytes 10-19/100");
+  assert.equal(response.headers.get("content-length"), "10");
+  assert.equal(await response.text(), "0123456789");
+});
+
+test("GET returns 416 and the object size for an unsatisfiable byte range", async (t) => {
+  let headCalls = 0;
+  const response = await requestWithR2(t, { Range: "bytes=1000-1100" }, {
+    async get() { throw new Error("Invalid range (10039)"); },
+    async head(key) {
+      headCalls += 1;
+      assert.equal(key, objectKey);
+      return metadata();
+    }
+  });
+  assert.equal(response.status, 416);
+  assert.equal(response.headers.get("accept-ranges"), "bytes");
+  assert.equal(response.headers.get("content-range"), "bytes */100");
+  assert.equal(headCalls, 1);
+});
+
+test("GET ignores Range when If-Range is present and serves the full object", async (t) => {
+  let options;
+  const response = await requestWithR2(t, {
+    Range: "bytes=0-9",
+    "If-Range": '"stale-etag"'
+  }, {
+    async get(_key, receivedOptions) {
+      options = receivedOptions;
+      return {
+        ...metadata(),
+        body: new Blob(["full object"]).stream()
+      };
+    },
+    async head() { throw new Error("HEAD should not be called"); }
+  });
+  assert.equal(options, undefined);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-range"), null);
+  assert.equal(await response.text(), "full object");
+});
