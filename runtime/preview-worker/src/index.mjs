@@ -98,7 +98,10 @@ export default {
     const key = version.inspected_object_key + assetPath;
     let object;
     try {
-      object = await env.INSPECTED_BUILDS.get(key);
+      // R2 head() returns object metadata without opening an asset body stream.
+      object = request.method === "HEAD"
+        ? await env.INSPECTED_BUILDS.head(key)
+        : await env.INSPECTED_BUILDS.get(key);
     } catch {
       return response(503, "Preview storage is temporarily unavailable");
     }
