@@ -19,6 +19,6 @@ select ok(not has_function_privilege('authenticated','public.create_learning_cir
 select ok(not has_function_privilege('authenticated','public.join_learning_circle(uuid,uuid)','EXECUTE'),'authenticated cannot call join RPC');
 select ok(not has_function_privilege('authenticated','public.create_learning_circle_challenge(uuid,uuid,text,text,integer,timestamptz,timestamptz)','EXECUTE'),'authenticated cannot create challenges directly');
 select ok(exists(select 1 from pg_trigger where tgname='learning_circle_challenge_progress_after_step' and not tgisinternal),'verified completion trigger is installed');
-select ok(pg_get_functiondef('public.record_learning_circle_challenge_progress()'::regprocedure) like '%learning_step_completions%','challenge progress derives from verified learning completions');
+select ok(exists(select 1 from pg_trigger t where t.tgname='learning_circle_challenge_progress_after_step' and t.tgrelid='public.learning_step_completions'::regclass and pg_get_triggerdef(t.oid) ilike '%after insert%'),'challenge progress is triggered by verified learning step completions');
 select * from finish();
 rollback;
