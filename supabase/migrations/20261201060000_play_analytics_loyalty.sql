@@ -99,6 +99,7 @@ as $$
 declare v_version uuid; v_session uuid:=gen_random_uuid();
 begin
  if p_player_id is null or p_game_id is null then raise exception 'invalid_session_request' using errcode='22023'; end if;
+ if not exists(select 1 from public.user_roles ur where ur.user_id=p_player_id and ur.role='player') then raise exception 'player_role_required' using errcode='42501'; end if;
  select g.published_version_id into v_version
  from public.games g join public.game_versions gv on gv.id=g.published_version_id and gv.game_id=g.id
  where g.id=p_game_id and g.status='published' and gv.status='published' for share of g,gv;
