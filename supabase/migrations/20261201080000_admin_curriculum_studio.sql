@@ -72,9 +72,6 @@ begin
   end;
   v_step_title := trim(coalesce(v_item->>'title',''));
   v_objective := trim(coalesce(v_item->>'objective',''));
-  if v_step_title not between '   ' and repeat('z',120) then
-   null;
-  end if;
   if length(v_step_title) not between 3 and 120 or length(v_objective) not between 5 and 500
      or v_seconds not between 60 and 1800 then
    raise exception 'invalid_step_fields' using errcode='22023';
