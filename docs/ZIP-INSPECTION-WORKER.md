@@ -16,7 +16,17 @@ A version becomes `preview_ready` only after all files have been extracted and c
 - Reject absolute paths, drive paths, backslashes, NUL/control characters, empty/dot/dot-dot path segments, duplicate paths after Unicode NFC + case-folding, encrypted entries, Unix symlinks, malformed sizes and missing root `index.html`.
 - Extracted content is never executed. JS, WASM and other game assets are allowed; extension alone is not treated as malware evidence.
 
-These are application limits, not a malware verdict. Malware scanning is explicitly not configured by this worker.
+These are application limits, not a malware verdict. Malware scanning is disabled by default. When `MALWARE_SCAN_MODE=clamd`, the worker streams every extracted file to a private ClamAV daemon before any file is promoted to the inspected R2 bucket. A detected signature quarantines the build; scanner connection/time-out errors use the existing bounded retry policy. A build cannot become `preview_ready` until the configured scan returns clean.
+
+## Optional ClamAV deployment
+
+1. Enable the Compose profile and configure the worker: `docker compose --profile malware-scanning up -d`.
+2. Set `MALWARE_SCAN_MODE=clamd`, `CLAMD_HOST=clamav`, `CLAMD_PORT=3310`, and a suitable `CLAMD_TIMEOUT_MS`.
+3. Wait for the ClamAV signature database to initialize and confirm the daemon is healthy before routing uploads to the worker.
+4. Keep port 3310 private on the Compose network. Do not publish it to the internet.
+5. Monitor signature database freshness, scanner memory, scan latency and retry/quarantine rates.
+
+The ClamAV service is opt-in because signature databases require significant memory and initial update time. With the default `MALWARE_SCAN_MODE=disabled`, the report continues to say `malware_scan: not_configured`; this must not be represented as a clean malware verdict. The EICAR test string is a harmless antivirus test fixture and should be used to validate the live scanner before enabling user uploads.
 
 ## Runtime setup
 
@@ -31,7 +41,7 @@ The worker is designed as a separate process/container. Do not add the service-r
 
 ## Operational notes
 
-- A worker crash after claiming leaves a version in `scanning`. For the initial MVP, inspect logs and explicitly reset that version to `uploaded` before retrying; do not blindly reset all scanning rows. A lease/attempt counter and automated stale-job recovery should be added before high-volume production.
-- If a file copy fails part-way, some private inspected objects may remain. They are not public or previewable; remove the version prefix during retry/cleanup.
+- Claimed jobs use expiring database leases, fenced state updates, bounded transient retries and a maximum attempt budget. Administrators can inspect stale leases and use the audited recovery controls in the Worker Operations dashboard.
+- Partial inspected-bucket uploads are cleaned up by exact object keys. Cleanup failures are recorded for operator review; the dry-run-first orphan reconciliation command is documented in [R2 Orphan Reconciliation](R2-ORPHAN-RECONCILIATION.md).
 - Apply an R2 lifecycle rule to quarantine objects and a separate retention policy to inspected objects.
 - The worker verifies archive structure, entry limits, extracted sizes and hashes. It does not execute files, scan for malware, validate game behavior or approve learning/safety quality.
