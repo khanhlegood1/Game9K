@@ -27,24 +27,6 @@ if (endpointUrl.protocol !== "https:" || endpointUrl.username || endpointUrl.pas
 const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"), {
   auth: { autoRefreshToken: false, persistSession: false }
 });
-const workerInstanceId = process.env.WORKER_INSTANCE_ID || hostname();
-const stopHeartbeat = startWorkerHeartbeat(
-  path.join(tmpdir(), "game9k-worker-health"),
-  15_000,
-  async () => {
-    const { error } = await supabase.rpc("record_zip_worker_heartbeat", {
-      p_worker_id: workerInstanceId,
-      p_metadata: { node: process.version, app: "game9k-zip-worker" }
-    });
-    if (error) {
-      process.stderr.write(JSON.stringify({
-        event: "worker_heartbeat_failed",
-        workerId: workerInstanceId,
-        code: error.code || "unknown"
-      }) + "\n");
-    }
-  }
-);
 const s3 = new S3Client({
   region: "auto",
   endpoint,
@@ -67,6 +49,25 @@ const limits = {
 const worker = createInspectionWorker({
   supabase, s3, quarantineBucket, inspectedBucket, limits
 });
+
+const workerInstanceId = process.env.WORKER_INSTANCE_ID || hostname();
+const stopHeartbeat = startWorkerHeartbeat(
+  path.join(tmpdir(), "game9k-worker-health"),
+  15_000,
+  async () => {
+    const { error } = await supabase.rpc("record_zip_worker_heartbeat", {
+      p_worker_id: workerInstanceId,
+      p_metadata: { node: process.version, app: "game9k-zip-worker" }
+    });
+    if (error) {
+      process.stderr.write(JSON.stringify({
+        event: "worker_heartbeat_failed",
+        workerId: workerInstanceId,
+        code: error.code || "unknown"
+      }) + "\n");
+    }
+  }
+);
 
 async function main() {
   const once = process.argv.includes("--once");
