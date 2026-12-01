@@ -5,7 +5,7 @@ This release measures platform-verified play-session activity, not arbitrary gam
 
 ## Session lifecycle
 1. An authenticated player starts a session for a currently published game. The database snapshots its published version ID.
-2. The browser sends a heartbeat no more frequently than every 25 seconds. The database rejects early heartbeats, ended sessions and sessions beyond 30 minutes.
+2. The browser sends a heartbeat no more frequently than every 30 seconds. The database rejects early heartbeats, ended sessions and sessions beyond 30 minutes.
 3. The player ends the session. Active seconds are bounded by server elapsed time, heartbeat count and a 30-minute ceiling.
 4. Sessions shorter than 60 seconds or without at least one heartbeat earn no play XP. Eligible sessions earn 1 XP per validated active minute, capped at 30 XP per session and 100 XP per UTC day.
 5. Daily quests progress from server-calculated sessions/minutes. Badges are awarded from aggregate server activity.
