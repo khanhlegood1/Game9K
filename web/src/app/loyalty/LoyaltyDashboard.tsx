@@ -25,7 +25,7 @@ export default function LoyaltyDashboard() {
   const activeSeconds = data.activity.reduce((sum, item) => sum + item.active_seconds, 0);
   const streak = (() => {
     const dates = new Set(data.activity.filter((item) => item.sessions_completed > 0).map((item) => item.activity_date));
-    let cursor = new Date();
+    const cursor = new Date();
     if (!dates.has(cursor.toISOString().slice(0, 10))) cursor.setUTCDate(cursor.getUTCDate() - 1);
     let count = 0;
     while (dates.has(cursor.toISOString().slice(0, 10))) { count += 1; cursor.setUTCDate(cursor.getUTCDate() - 1); }
