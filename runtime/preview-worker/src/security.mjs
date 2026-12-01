@@ -31,8 +31,8 @@ export async function createPreviewHost({ gameId, versionId, expiresAt, baseDoma
   const versionHex = uuidToHex(versionId);
   const expiry = String(expiresAt);
   if (!EXPIRY.test(expiry)) throw new Error("invalid_expiry");
-  if (scope !== "developer" && scope !== "reviewer" && scope !== "arena") throw new Error("invalid_preview_scope");
-  const scopeLabel = scope === "reviewer" ? "r" : scope === "arena" ? "a" : "p";
+  if (scope !== "developer" && scope !== "reviewer" && scope !== "arena" && scope !== "player") throw new Error("invalid_preview_scope");
+  const scopeLabel = scope === "reviewer" ? "r" : scope === "arena" ? "a" : scope === "player" ? "l" : "p";
   const signature = Array.from((await hmac(secret, gameId + "." + versionId + "." + expiry + "." + scopeLabel)).slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return "https://g" + gameHex + ".v" + versionHex + ".e" + expiry + "." + scopeLabel + ".s" + signature + "." + baseDomain + "/index.html";
 }
@@ -43,7 +43,7 @@ export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Ma
   if (!host.endsWith(suffix)) throw new Error("invalid_preview_domain");
   const labels = host.slice(0, -suffix.length).split(".");
   if (labels.length !== 5 || !labels[0].startsWith("g") || !labels[1].startsWith("v") ||
-      !labels[2].startsWith("e") || !["p", "r", "a"].includes(labels[3]) || !labels[4].startsWith("s")) throw new Error("invalid_preview_host");
+      !labels[2].startsWith("e") || !["p", "r", "a", "l"].includes(labels[3]) || !labels[4].startsWith("s")) throw new Error("invalid_preview_host");
   const gameId = hexToUuid(labels[0].slice(1));
   const versionId = hexToUuid(labels[1].slice(1));
   const expiry = labels[2].slice(1);
@@ -51,7 +51,7 @@ export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Ma
   const signature = labels[4].slice(1);
   if (!EXPIRY.test(expiry) || !SIGNATURE.test(signature)) throw new Error("invalid_preview_token");
   const expiresAt = Number(expiry);
-  if (!Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + 10 * 60) {
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + (scopeLabel === "l" ? 30 : 10) * 60) {
     throw new Error("preview_token_expired");
   }
   const expected = (await hmac(secret, gameId + "." + versionId + "." + expiry + "." + scopeLabel)).slice(0, 16);
@@ -60,7 +60,7 @@ export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Ma
   let mismatch = 0;
   for (let index = 0; index < expected.length; index += 1) mismatch |= expected[index] ^ actual[index];
   if (mismatch !== 0) throw new Error("invalid_preview_signature");
-  return { gameId, versionId, expiresAt, scope: scopeLabel === "r" ? "reviewer" : scopeLabel === "a" ? "arena" : "developer" };
+  return { gameId, versionId, expiresAt, scope: scopeLabel === "r" ? "reviewer" : scopeLabel === "a" ? "arena" : scopeLabel === "l" ? "player" : "developer" };
 }
 
 export function safeObjectPath(pathname) {
