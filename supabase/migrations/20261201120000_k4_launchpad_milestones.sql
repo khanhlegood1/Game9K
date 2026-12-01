@@ -189,7 +189,7 @@ begin
  if p_admin_id is null or not exists(select 1 from public.user_roles where user_id=p_admin_id and role='admin') then
   raise exception 'admin_role_required' using errcode='42501';
  end if;
- if p_decision not in ('accepted','rejected') or coalesce(length(trim(p_review_note)),0)>500 then
+ if p_decision is null or p_decision not in ('accepted','rejected') or coalesce(length(trim(p_review_note)),0)>500 then
   raise exception 'invalid_launchpad_review' using errcode='22023';
  end if;
  update public.launchpad_contributions set status=p_decision,reviewed_at=now(),reviewed_by=p_admin_id,
