@@ -18,7 +18,7 @@ This document describes code present in the repository. It does not certify that
 - Isolated Cloudflare preview Worker reading the private inspected-build bucket.
 - Version review, publish and pointer-based rollback routes and UI.
 
-The archive worker explicitly reports malware scanning as `not_configured`; archive validation is not a malware verdict.
+Production worker configuration now requires ClamAV (`clamd`) and fails closed if production explicitly disables it. Development/test can run with scanning disabled, but those builds receive `malware_scan: "not_configured"` and cannot enter review, approval or publication.
 
 ### PLAY, LEARN and community
 - Public game discovery/detail/play routes and server-validated play-session APIs.
@@ -36,11 +36,11 @@ The archive worker explicitly reports malware scanning as `not_configured`; arch
 - GitHub Actions workflows for web, ZIP worker, preview runtime, database migrations/tests, Docker image builds and the root static Pages site.
 
 ## Not yet verified or not implemented
-- No production Supabase project has been confirmed as migrated or connected to the deployed app.
+- Hosted Supabase project `Game9K` is active and has 29 migrations applied through the clean-malware release gate. Auth configuration, frontend/worker credentials and live app connectivity are not yet verified.
 - No production R2 buckets, credentials, CORS policy, lifecycle policy or scoped access tokens have been verified.
 - The Cloudflare preview Worker still needs production bindings, secrets, DNS and routes.
-- Malware scanning is not configured.
-- Production login/signup, role provisioning, uploads, previews, review/publish/rollback, game playback and K1–K4 journeys have not been end-to-end tested against live infrastructure.
+- ClamAV is wired into the default Compose stack and is mandatory for production worker startup; daemon signature readiness and deployed staging EICAR/clean/unavailable-scanner acceptance tests have not yet been performed, so operational scanning is not certified.
+- Login/signup, role provisioning, uploads, ClamAV scanning, previews, review/publish/rollback, game playback and K1–K4 journeys have not been end-to-end tested against a dedicated staging environment.
 - The root GitHub Pages workflow deploys the static `index.html` prototype, not the Next.js application.
 - Coolify/Docker deployment definitions are present but have not been deployed or verified on a live host.
 - Launchpad payments, custody, investments, token rewards, escrow, refunds and profit-sharing are intentionally out of scope.
