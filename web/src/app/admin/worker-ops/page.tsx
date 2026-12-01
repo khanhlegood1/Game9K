@@ -38,6 +38,10 @@ function reportReason(report: Record<string, unknown> | null) {
   const reason = report?.reason;
   return typeof reason === "string" ? reason : "—";
 }
+function malwareVerdict(report: Record<string, unknown> | null) {
+  const value = report?.malware_scan;
+  return typeof value === "string" ? value : "unknown";
+}
 function cleanupErrorCount(report: Record<string, unknown> | null) {
   return Array.isArray(report?.cleanup_errors) ? report.cleanup_errors.length : 0;
 }
@@ -55,7 +59,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
   const { data, error } = await admin
     .from("game_versions")
     .select("id,game_id,version_number,status,scan_attempts,scan_lease_expires_at,scan_next_attempt_at,scan_started_at,created_at,scan_report")
-    .in("status", ["uploaded", "scanning", "quarantined"])
+    .in("status", ["uploaded", "scanning", "quarantined", "preview_ready"])
     .order("created_at", { ascending: false })
     .limit(150);
 
@@ -97,6 +101,15 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
   const expiredLeases = scanning.filter((version) => version.scan_lease_expires_at && new Date(version.scan_lease_expires_at).getTime() <= now);
   const retryDue = queued.filter((version) => version.scan_next_attempt_at && new Date(version.scan_next_attempt_at).getTime() <= now);
   const cleanupIssues = versions.filter((version) => cleanupErrorCount(version.scan_report) > 0);
+  const malwareCounts = versions.reduce((counts, version) => {
+    const verdict = malwareVerdict(version.scan_report);
+    if (verdict === "clean") counts.clean += 1;
+    else if (verdict === "infected") counts.infected += 1;
+    else if (verdict === "not_configured") counts.notConfigured += 1;
+    else if (verdict === "pending") counts.pending += 1;
+    else counts.unknown += 1;
+    return counts;
+  }, { clean: 0, infected: 0, notConfigured: 0, pending: 0, unknown: 0 });
 
   return (
     <main className="site-shell worker-ops-shell">
@@ -144,10 +157,22 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
         <p className="worker-ops-audit-footnote">Online threshold: heartbeat within 90 seconds. Queue backlog alert: oldest completed upload waiting over 5 minutes. These signals confirm heartbeat reporting, not successful end-to-end R2 processing.</p>
       </section>
 
+
+      <section className="worker-ops-panel worker-ops-malware-panel">
+        <div className="worker-ops-panel-head"><div><p className="eyebrow">BUILD SECURITY · CLAMAV</p><h2>Malware scan verdicts</h2></div><span>Latest {versions.length} relevant versions</span></div>
+        <div className="worker-ops-malware-counts">
+          <article><strong>{malwareCounts.clean}</strong><span>Clean</span></article>
+          <article><strong>{malwareCounts.infected}</strong><span>Infected</span></article>
+          <article><strong>{malwareCounts.notConfigured}</strong><span>Not configured</span></article>
+          <article><strong>{malwareCounts.pending}</strong><span>Pending</span></article>
+          <article><strong>{malwareCounts.unknown}</strong><span>Unknown / legacy</span></article>
+        </div>
+        <p className="worker-ops-audit-footnote">Counts reflect only the versions loaded below. “Not configured” means no malware scanner verdict was recorded; it must not be interpreted as clean.</p>
+      </section>
       <section className="worker-ops-panel">
         <div className="worker-ops-panel-head"><div><p className="eyebrow">QUEUE VISIBILITY</p><h2>Inspection jobs</h2></div><span>{versions.length} records</span></div>
         {versions.length ? <div className="worker-ops-table-wrap"><table className="worker-ops-table">
-          <thead><tr><th>Game / version</th><th>Status</th><th>Attempts</th><th>Lease expires</th><th>Next retry</th><th>Last scan reason</th><th>R2 cleanup</th><th>Admin recovery</th></tr></thead>
+          <thead><tr><th>Game / version</th><th>Status</th><th>Attempts</th><th>Lease expires</th><th>Next retry</th><th>Malware verdict</th><th>Last scan reason</th><th>R2 cleanup</th><th>Admin recovery</th></tr></thead>
           <tbody>{versions.map((version) => {
             const game = games.get(version.game_id);
             const leaseExpired = version.status === "scanning" && version.scan_lease_expires_at && new Date(version.scan_lease_expires_at).getTime() <= now;
@@ -159,6 +184,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
               <td>{version.scan_attempts ?? 0} / 5</td>
               <td>{dateLabel(version.scan_lease_expires_at)}</td>
               <td>{dateLabel(version.scan_next_attempt_at)}</td>
+              <td><span className={"worker-ops-malware-verdict verdict-" + malwareVerdict(version.scan_report)}>{malwareVerdict(version.scan_report)}</span></td>
               <td>{reportReason(version.scan_report)}</td>
               <td>{cleanupErrors ? <span className="worker-ops-warning">{cleanupErrors} error(s)</span> : <span className="worker-ops-muted">None recorded</span>}</td>
               <td>
