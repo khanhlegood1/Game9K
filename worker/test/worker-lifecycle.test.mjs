@@ -147,13 +147,14 @@ function makeVersion(archive) {
   };
 }
 
-function createWorker(supabase, s3) {
+function createWorker(supabase, s3, malwareScanner = null) {
   return createInspectionWorker({
     supabase,
     s3,
     quarantineBucket: "quarantine-bucket",
     inspectedBucket: "inspected-bucket",
-    limits: { ...DEFAULT_LIMITS, maxArchiveBytes: 1024 * 1024 }
+    limits: { ...DEFAULT_LIMITS, maxArchiveBytes: 1024 * 1024 },
+    malwareScanner
   });
 }
 
@@ -271,4 +272,56 @@ test("does not retry malformed archives or other permanent validation failures",
   assert.equal(result.status, "quarantined");
   assert.equal(supabase.state.retryCalls, 0);
   assert.equal(supabase.state.updates.at(-1).values.status, "quarantined");
+});
+
+test("does not promote a build when ClamAV detects malware", async () => {
+  const archive = makeZip([{ name: "index.html", data: "<html>test</html>" }]);
+  const version = makeVersion(archive);
+  const supabase = createFakeSupabase(version);
+  const s3 = createFakeS3(archive);
+  const scanner = async () => ({ status: "infected", signature: "Eicar-Test-Signature" });
+
+  const result = await createWorker(supabase, s3, scanner).runOnce();
+
+  assert.equal(result.status, "quarantined");
+  assert.match(result.reason, /malware_detected:Eicar-Test-Signature/);
+  assert.equal(s3.state.puts.length, 0);
+  assert.equal(supabase.state.updates.at(-1).values.scan_report.malware_scan, "infected");
+});
+
+test("records a clean malware verdict before promoting the inspected build", async () => {
+  const archive = makeZip([{ name: "index.html", data: "<html>safe</html>" }]);
+  const version = makeVersion(archive);
+  const supabase = createFakeSupabase(version);
+  const s3 = createFakeS3(archive);
+  let scannedFiles = 0;
+  const scanner = async ({ manifest }) => {
+    scannedFiles = manifest.length;
+    return { status: "clean", scannedFiles };
+  };
+
+  const result = await createWorker(supabase, s3, scanner).runOnce();
+
+  assert.equal(result.status, "preview_ready");
+  assert.equal(scannedFiles, 1);
+  assert.equal(supabase.state.updates.at(-1).values.scan_report.malware_scan, "clean");
+  assert.equal(s3.state.puts.length, 1);
+});
+
+test("retries transient ClamAV connection failures without promoting files", async () => {
+  const archive = makeZip([{ name: "index.html", data: "<html>safe</html>" }]);
+  const version = makeVersion(archive);
+  const supabase = createFakeSupabase(version, {
+    scheduleRetryResult: [{ retry_scheduled: true, retry_at: "2026-12-01T09:30:00Z" }]
+  });
+  const s3 = createFakeS3(archive);
+  const scanner = async () => {
+    throw Object.assign(new Error("clamd unavailable"), { code: "ECONNREFUSED" });
+  };
+
+  const result = await createWorker(supabase, s3, scanner).runOnce();
+
+  assert.equal(result.status, "retry_scheduled");
+  assert.equal(supabase.state.retryCalls, 1);
+  assert.equal(s3.state.puts.length, 0);
 });
