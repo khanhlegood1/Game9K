@@ -20,7 +20,7 @@ The trigger requires:
 - The learning path still published.
 - Server-derived \`active_seconds\` meeting the step's configured minimum (60–1,800 seconds).
 
-Completion is idempotent per enrollment and step. When every step has a completion record, the enrollment becomes completed. A player may complete different steps in separate sessions; a session is uniquely associated with at most one completion record.
+Completion is idempotent per enrollment and step. When every step has a completion record, the enrollment becomes completed. A player may complete different steps in separate sessions; a session can complete at most one step per learning path, and can advance multiple separate paths.
 
 **Interpretation:** this proves qualifying participation time, not that a learner understood or mastered the objective. There are no client-submitted quiz scores, self-attested completion flags, or client-side XP awards.
 
