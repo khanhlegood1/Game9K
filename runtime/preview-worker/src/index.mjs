@@ -151,16 +151,23 @@ export default {
 
     let status = 200;
     const range = object.range;
-    if (request.method === "GET" && range &&
-        typeof range.offset === "number" &&
-        typeof range.length === "number" &&
+    if (range) {
+      const validRange = Number.isSafeInteger(range.offset) &&
+        Number.isSafeInteger(range.length) &&
+        Number.isSafeInteger(object.size) &&
         range.offset >= 0 &&
         range.length > 0 &&
-        range.offset + range.length <= object.size) {
-      const end = range.offset + range.length - 1;
-      headers.set("Content-Range", "bytes " + range.offset + "-" + end + "/" + object.size);
-      headers.set("Content-Length", String(range.length));
-      status = 206;
+        range.offset + range.length <= object.size;
+      if (!validRange) {
+        // Never label a possibly partial R2 body as a complete 200 response.
+        return response(502, "Preview storage returned invalid range metadata");
+      }
+      if (request.method === "GET") {
+        const end = range.offset + range.length - 1;
+        headers.set("Content-Range", "bytes " + range.offset + "-" + end + "/" + object.size);
+        headers.set("Content-Length", String(range.length));
+        status = 206;
+      }
     }
     return new Response(request.method === "HEAD" ? null : object.body, {
       status,
