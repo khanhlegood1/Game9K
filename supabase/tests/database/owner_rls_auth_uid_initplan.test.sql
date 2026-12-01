@@ -7,7 +7,7 @@ select plan(6);
 select ok(
   (select pg_get_expr(polqual, polrelid) like '%( SELECT auth.uid()%' 
    from pg_policy where polrelid = 'public.creator_projects'::regclass
-     and polname = 'Owners read own creator projects'),
+     and polname = 'creator_projects_public_or_owner_read'),
   'creator project owner policy initializes auth.uid() once'
 );
 
