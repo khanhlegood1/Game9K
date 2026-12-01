@@ -55,7 +55,9 @@ export default async function AdminWorkerOperationsPage() {
     ? await admin.from("games").select("id,title,slug").in("id", gameIds)
     : { data: [] as Game[] };
   const games = new Map(((gameData || []) as Game[]).map((game) => [game.id, game]));
-  const now = Date.now();
+  // Use the database clock so lease/retry comparisons share the worker's time source.
+  const { data: databaseNow } = await admin.rpc("launchpad_server_time");
+  const now = databaseNow ? Date.parse(databaseNow) : Number.NaN;
   const scanning = versions.filter((version) => version.status === "scanning");
   const queued = versions.filter((version) => version.status === "uploaded");
   const quarantined = versions.filter((version) => version.status === "quarantined");
@@ -75,7 +77,7 @@ export default async function AdminWorkerOperationsPage() {
         <p className="eyebrow">PLATFORM OPERATIONS · ZIP INSPECTION</p>
         <h1>Worker <span className="mint">Operations.</span></h1>
         <p className="muted-copy">Read-only visibility into inspection queue state, lease expiry, retry scheduling and recorded R2 cleanup failures.</p>
-        <div className="worker-ops-meta"><span>Latest 150 active / quarantined versions</span><span>Refreshed {new Date().toLocaleString()}</span></div>
+        <div className="worker-ops-meta"><span>Latest 150 active / quarantined versions</span><span>Database time {databaseNow ? dateLabel(databaseNow) : "Unavailable"}</span></div>
       </section>
 
       {error ? <section className="worker-ops-error">Could not load worker records. Check the server-side Supabase configuration and schema migration state.</section> : null}
