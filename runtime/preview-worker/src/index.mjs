@@ -1,13 +1,14 @@
 import { buildPreviewCsp, safeObjectPath, verifyPreviewHost } from "./security.mjs";
 
-function response(status, message) {
+function response(status, message, extraHeaders = {}) {
   return new Response(message, {
     status,
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer"
+      "Referrer-Policy": "no-referrer",
+      ...extraHeaders
     }
   });
 }
@@ -98,11 +99,28 @@ export default {
     const key = version.inspected_object_key + assetPath;
     let object;
     try {
-      // R2 head() returns object metadata without opening an asset body stream.
-      object = request.method === "HEAD"
-        ? await env.INSPECTED_BUILDS.head(key)
-        : await env.INSPECTED_BUILDS.get(key);
-    } catch {
+      if (request.method === "HEAD") {
+        // R2 head() returns metadata without opening an asset body stream.
+        object = await env.INSPECTED_BUILDS.head(key);
+      } else {
+        // R2 parses a single byte range from the incoming headers. If-Range
+        // means the client wants a full response when its validator is stale.
+        const options = request.headers.has("If-Range") ? undefined : { range: request.headers };
+        object = await env.INSPECTED_BUILDS.get(key, options);
+      }
+    } catch (error) {
+      if (request.method === "GET" && error instanceof Error && error.message.endsWith("(10039)")) {
+        try {
+          const metadata = await env.INSPECTED_BUILDS.head(key);
+          if (!metadata) return response(404, "Preview asset not found");
+          return response(416, "Requested byte range is not satisfiable", {
+            "Accept-Ranges": "bytes",
+            "Content-Range": "bytes */" + metadata.size
+          });
+        } catch {
+          return response(503, "Preview storage is temporarily unavailable");
+        }
+      }
       return response(503, "Preview storage is temporarily unavailable");
     }
     if (!object) return response(404, "Preview asset not found");
@@ -116,11 +134,24 @@ export default {
     headers.set("Referrer-Policy", "no-referrer");
     headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
+    headers.set("Accept-Ranges", "bytes");
     if (assetPath.toLowerCase().endsWith(".html")) {
       headers.set("Content-Type", "text/html; charset=utf-8");
     }
+
+    let status = 200;
+    const range = object.range;
+    if (request.method === "GET" && range &&
+        typeof range.offset === "number" &&
+        typeof range.length === "number" &&
+        range.length > 0 && range.length < object.size) {
+      const end = range.offset + range.length - 1;
+      headers.set("Content-Range", "bytes " + range.offset + "-" + end + "/" + object.size);
+      headers.set("Content-Length", String(range.length));
+      status = 206;
+    }
     return new Response(request.method === "HEAD" ? null : object.body, {
-      status: 200,
+      status,
       headers
     });
   }
