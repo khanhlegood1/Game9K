@@ -24,9 +24,7 @@ export default async function KinshipPage({searchParams}:{searchParams:SearchPar
  const circleRows=(circles||[]) as Circle[];
  const challengeRows=(challenges||[]) as Challenge[];
  const membershipMap=new Map((memberships||[]).map((m)=>[m.circle_id,m.member_role]));
- const joinedIds=[...(membershipMap.keys())];
  const joinedCircles=circleRows.filter((c)=>membershipMap.has(c.id));
- const circleIds=joinedCircles.map((c)=>c.id);
  const {data:counts}=circleRows.length?await admin.from("learning_circle_members").select("circle_id").in("circle_id",circleRows.map((c)=>c.id)):{data:[] as {circle_id:string}[]};
  const memberCounts=new Map<string,number>();
  for(const m of counts||[])memberCounts.set(m.circle_id,(memberCounts.get(m.circle_id)||0)+1);
