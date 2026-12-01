@@ -21,7 +21,7 @@ The Studio embeds the preview in an iframe with:
 
 The preview origin is a separate origin from the GAME9K application. `allow-same-origin` is used so HTML5 games can load same-origin assets and use normal browser storage within their own isolated origin. It does not grant access to the parent application DOM or its host-only cookies.
 
-The preview Worker applies a restrictive Content Security Policy, disables camera/microphone/geolocation/payment/USB permissions, rejects non-GET/HEAD requests, disables caching and validates every requested asset path. The CSP intentionally blocks remote scripts and network APIs by default. Games that depend on external services will need an explicit reviewed allowlist in a future policy.
+The preview Worker applies a restrictive Content Security Policy, including a document-level `sandbox` directive that prevents top-level navigation, popups, downloads and form submission even if a preview URL is opened outside the intended player iframe. The policy retains only the `allow-scripts`, `allow-same-origin` and `allow-pointer-lock` capabilities required by the isolated HTML5 runtime. It also disables camera/microphone/geolocation/payment/USB permissions, rejects non-GET/HEAD requests, disables caching and validates every requested asset path. The CSP intentionally blocks remote scripts and network APIs by default. Games that depend on external services will need an explicit reviewed allowlist in a future policy.
 
 This is browser-origin isolation, not a full hostile-code execution sandbox. Do not place secrets, privileged APIs or sensitive user data on the preview origin.
 
