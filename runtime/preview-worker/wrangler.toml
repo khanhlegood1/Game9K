@@ -8,7 +8,7 @@ binding = "INSPECTED_BUILDS"
 bucket_name = "game9k-inspected"
 
 # Configure a wildcard DNS record and Worker route in Cloudflare:
-# *.preview.game9k.com/*
+# *.<separate-preview-registrable-domain>/*
 # Secrets are set with: npx wrangler secret put PREVIEW_SIGNING_SECRET
 # npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 # npx wrangler secret put SUPABASE_URL
