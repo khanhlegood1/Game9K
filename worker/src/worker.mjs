@@ -113,12 +113,16 @@ async function processVersion(version) {
     process.stdout.write(JSON.stringify({ event: "inspection_passed", versionId: version.version_id }) + "\n");
   } catch (error) {
     const message = error instanceof Error ? error.message : "inspection_failed";
+    const cleanupErrors = Array.isArray(error?.cleanupErrors)
+      ? error.cleanupErrors.map((item) => item instanceof Error ? item.message.slice(0, 240) : "cleanup_failed")
+      : [];
     try {
       await setVersionResult(version.version_id, {
         status: "quarantined",
         scan_report: {
           status: "rejected",
           reason: message.slice(0, 240),
+          ...(cleanupErrors.length ? { cleanup_errors: cleanupErrors } : {}),
           malware_scan: "not_configured"
         }
       });
@@ -130,7 +134,12 @@ async function processVersion(version) {
       }) + "\n");
       throw persistError;
     }
-    process.stdout.write(JSON.stringify({ event: "inspection_rejected", versionId: version.version_id, reason: message }) + "\n");
+    process.stdout.write(JSON.stringify({
+      event: "inspection_rejected",
+      versionId: version.version_id,
+      reason: message,
+      ...(cleanupErrors.length ? { cleanupErrors } : {})
+    }) + "\n");
   } finally {
     if (extraction?.tempRoot) await rm(extraction.tempRoot, { recursive: true, force: true });
     await rm(workDir, { recursive: true, force: true });
