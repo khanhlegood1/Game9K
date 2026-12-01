@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { GameBuildUploader } from "@/components/studio/GameBuildUploader";
 import { GamePreview } from "@/components/studio/GamePreview";
 import { VersionReleaseActions } from "@/components/studio/VersionReleaseActions";
+import { ArenaBattleCreator } from "@/components/arena/ArenaBattleCreator";
+import { ArenaBattleManager } from "@/components/arena/ArenaBattleManager";
 import { updateGame } from "../actions";
 
 type GameRecord = {
@@ -80,6 +82,14 @@ export default async function EditGamePage({ params, searchParams }: {
             ))}
           </div>
         )}
+      </section>
+      <section className="version-placeholder arena-studio-panel">
+        <p className="eyebrow">PLAYTEST ARENA</p>
+        <h2>Compare two builds</h2>
+        <p className="muted-copy">Invite players to test two inspected versions in randomized order and vote once.</p>
+        <ArenaBattleCreator gameId={game.id} versions={(versions || []).filter((version) => ["preview_ready", "approved", "published", "superseded"].includes(version.status)).map((version) => ({ id: version.id, version_number: version.version_number, status: version.status }))} />
+        <Link className="button secondary" href={"/arena/games/" + game.id}>View community rankings →</Link>
+        <ArenaBattleManager gameId={game.id} />
       </section>
       <GameBuildUploader gameId={game.id} disabled={game.status !== "draft" && game.status !== "rejected" && game.status !== "published"} />
     </main>

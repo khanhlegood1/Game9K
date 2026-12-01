@@ -31,8 +31,20 @@ async function lookupVersion(env, versionId, gameId, tokenScope) {
   const rows = await result.json();
   if (!Array.isArray(rows) || rows.length !== 1) return null;
   const row = rows[0];
-  const allowedStatus = tokenScope === "reviewer" ? "in_review" : "preview_ready";
-  if (row.status !== allowedStatus || typeof row.inspected_object_key !== "string") return null;
+  const allowedStatuses = tokenScope === "reviewer" ? ["in_review"] : tokenScope === "arena" ? ["preview_ready", "approved", "published", "superseded"] : ["preview_ready"];
+  if (!allowedStatuses.includes(row.status) || typeof row.inspected_object_key !== "string") return null;
+  if (tokenScope === "arena") {
+    const battleUrl = new URL("/rest/v1/playtest_battles", env.SUPABASE_URL);
+    battleUrl.searchParams.set("select", "id");
+    battleUrl.searchParams.set("status", "eq.open");
+    battleUrl.searchParams.set("game_id", "eq." + gameId);
+    battleUrl.searchParams.set("or", "(version_a_id.eq." + versionId + ",version_b_id.eq." + versionId + ")");
+    battleUrl.searchParams.set("limit", "1");
+    const battleResponse = await fetch(battleUrl, { headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY }, signal: AbortSignal.timeout(4000), cf: { cacheTtl: 0, cacheEverything: false } });
+    if (!battleResponse.ok) throw new Error("arena_battle_lookup_failed");
+    const battles = await battleResponse.json();
+    if (!Array.isArray(battles) || battles.length === 0) return null;
+  }
   if (!row.inspected_object_key.startsWith("games/" + gameId + "/versions/" + versionId + "/")) return null;
   return row;
 }

@@ -31,8 +31,8 @@ export async function createPreviewHost({ gameId, versionId, expiresAt, baseDoma
   const versionHex = uuidToHex(versionId);
   const expiry = String(expiresAt);
   if (!EXPIRY.test(expiry)) throw new Error("invalid_expiry");
-  if (scope !== "developer" && scope !== "reviewer") throw new Error("invalid_preview_scope");
-  const scopeLabel = scope === "reviewer" ? "r" : "p";
+  if (scope !== "developer" && scope !== "reviewer" && scope !== "arena") throw new Error("invalid_preview_scope");
+  const scopeLabel = scope === "reviewer" ? "r" : scope === "arena" ? "a" : "p";
   const signature = Array.from((await hmac(secret, gameId + "." + versionId + "." + expiry + "." + scopeLabel)).slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return "https://g" + gameHex + ".v" + versionHex + ".e" + expiry + "." + scopeLabel + ".s" + signature + "." + baseDomain + "/index.html";
 }
@@ -43,7 +43,7 @@ export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Ma
   if (!host.endsWith(suffix)) throw new Error("invalid_preview_domain");
   const labels = host.slice(0, -suffix.length).split(".");
   if (labels.length !== 5 || !labels[0].startsWith("g") || !labels[1].startsWith("v") ||
-      !labels[2].startsWith("e") || !["p", "r"].includes(labels[3]) || !labels[4].startsWith("s")) throw new Error("invalid_preview_host");
+      !labels[2].startsWith("e") || !["p", "r", "a"].includes(labels[3]) || !labels[4].startsWith("s")) throw new Error("invalid_preview_host");
   const gameId = hexToUuid(labels[0].slice(1));
   const versionId = hexToUuid(labels[1].slice(1));
   const expiry = labels[2].slice(1);
@@ -60,7 +60,7 @@ export async function verifyPreviewHost(hostname, { baseDomain, secret, now = Ma
   let mismatch = 0;
   for (let index = 0; index < expected.length; index += 1) mismatch |= expected[index] ^ actual[index];
   if (mismatch !== 0) throw new Error("invalid_preview_signature");
-  return { gameId, versionId, expiresAt, scope: scopeLabel === "r" ? "reviewer" : "developer" };
+  return { gameId, versionId, expiresAt, scope: scopeLabel === "r" ? "reviewer" : scopeLabel === "a" ? "arena" : "developer" };
 }
 
 export function safeObjectPath(pathname) {

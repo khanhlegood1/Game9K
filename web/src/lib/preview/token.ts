@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function createPreviewUrl(gameId: string, versionId: string, expiresAt: number, scope: "developer" | "reviewer" = "developer") {
+export function createPreviewUrl(gameId: string, versionId: string, expiresAt: number, scope: "developer" | "reviewer" | "arena" = "developer") {
   if (!UUID_PATTERN.test(gameId) || !UUID_PATTERN.test(versionId)) {
     throw new Error("Invalid preview identifiers.");
   }
@@ -12,7 +12,7 @@ export function createPreviewUrl(gameId: string, versionId: string, expiresAt: n
   if (!baseDomain || !/^[a-z0-9.-]+$/i.test(baseDomain) || baseDomain.startsWith(".") || baseDomain.endsWith(".")) {
     throw new Error("Preview base domain is not configured.");
   }
-  const scopeLabel = scope === "reviewer" ? "r" : "p";
+  const scopeLabel = scope === "reviewer" ? "r" : scope === "arena" ? "a" : "p";
   const message = gameId.toLowerCase() + "." + versionId.toLowerCase() + "." + String(expiresAt) + "." + scopeLabel;
   const signature = createHmac("sha256", secret).update(message).digest().subarray(0, 16).toString("hex");
   const gameHex = gameId.replace(/-/g, "").toLowerCase();
