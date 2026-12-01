@@ -6,7 +6,8 @@ const pillars = [
   { code: "03", name: "KINSHIP", title: "Grow through community", detail: "Join learning circles and contribute to team challenges through verified curriculum progress." },
   { code: "04", name: "LOYALTY", title: "Earn progress, not empty points", detail: "XP, quests, streaks and badges are earned through validated learning activity." },
   { code: "05", name: "LAUNCHPAD", title: "Back the next version", detail: "Every project round is tied to a specific game version, scope and delivery milestones." },
-  { code: "06", name: "STUDIO", title: "Build in public, release with trust", detail: "Creators submit immutable builds, pass review and publish without overwriting the live version." }
+  { code: "06", name: "KREATE", title: "Turn learning into a portfolio", detail: "Publish projects linked to measurable knowledge objectives and receive structured peer feedback." },
+  { code: "07", name: "STUDIO", title: "Build in public, release with trust", detail: "Creators submit immutable builds, pass review and publish without overwriting the live version." }
 ];
 
 export default function HomePage() {
@@ -15,7 +16,7 @@ export default function HomePage() {
       <header className="topbar">
         <Link className="brand" href="/" aria-label="GAME9K home"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
         <nav aria-label="Main navigation">
-          <Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/kinship">KINSHIP</Link><Link href="/loyalty">LOYALTY</Link><a href="#launchpad">LAUNCHPAD</a><a href="#studio">STUDIO</a><Link href="/arena">ARENA</Link>
+          <Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/kinship">KINSHIP</Link><Link href="/showcase">KREATE</Link><Link href="/loyalty">LOYALTY</Link><a href="#launchpad">LAUNCHPAD</a><a href="#studio">STUDIO</a><Link href="/arena">ARENA</Link>
         </nav>
         <a className="sign-in" href="#join">Join GAME9K <span aria-hidden="true">↗</span></a>
       </header>
@@ -32,7 +33,7 @@ export default function HomePage() {
       </section>
 
       <section className="pillars" id="play">
-        <div className="section-heading"><p className="eyebrow">ONE ECOSYSTEM · FIVE CONNECTED EXPERIENCES</p><h2>More than a game portal.</h2><p>Curated discovery, meaningful progression and creator growth — designed as one loop.</p></div>
+        <div className="section-heading"><p className="eyebrow">ONE ECOSYSTEM · SEVEN CONNECTED EXPERIENCES</p><h2>More than a game portal.</h2><p>Curated discovery, meaningful progression and creator growth — designed as one loop.</p></div>
         <div className="pillar-grid">
           {pillars.map((pillar) => <article className="pillar-card" id={pillar.name.toLowerCase()} key={pillar.code}><span className="pillar-code">{pillar.code}</span><h3>{pillar.name}</h3><h4>{pillar.title}</h4><p>{pillar.detail}</p></article>)}
         </div>
