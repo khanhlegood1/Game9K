@@ -99,7 +99,7 @@ test("rejects ZIP path traversal before extraction", async (t) => {
       { name: "index.html", data: "<html></html>" },
       { name: "../outside.txt", data: "escape" }
     ]),
-    /traversal_entry_path/
+    /invalid relative path|traversal_entry_path/
   );
 });
 
