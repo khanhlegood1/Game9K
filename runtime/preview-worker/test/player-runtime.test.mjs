@@ -65,3 +65,47 @@ test("player runtime rejects a version that is no longer the live published poin
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("preview runtime rejects non-read methods before touching storage", async () => {
+  const response = await worker.fetch(new Request("https://invalid.example/index.html", { method: "POST" }), {});
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("preview runtime fails closed when required bindings are missing", async () => {
+  const response = await worker.fetch(new Request("https://invalid.example/index.html"), {});
+  assert.equal(response.status, 503);
+});
+
+test("published player HEAD response keeps security headers and omits the body", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 600;
+  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "player" }));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const target = new URL(String(input));
+    if (target.pathname === "/rest/v1/game_versions") return Response.json([{ status: "published", inspected_object_key: "games/" + gameId + "/versions/" + versionId + "/" }]);
+    if (target.pathname === "/rest/v1/games") return Response.json([{ id: gameId }]);
+    throw new Error("unexpected database request " + target.pathname);
+  };
+  try {
+    const response = await worker.fetch(new Request(url, { method: "HEAD" }), makeEnv(versionId));
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "");
+    assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+    assert.match(response.headers.get("content-security-policy") || "", /sandbox allow-scripts allow-same-origin allow-pointer-lock/);
+    assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("preview runtime rejects a signed hostname for another preview domain", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 300;
+  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));
+  url.hostname = "g123e4567e89b42d3a456426614174000.v123e4567e89b42d3a456426614174001.e" + expiresAt + ".p.s00000000000000000000000000000000.evil.example";
+  const response = await worker.fetch(new Request(url), makeEnv(null));
+  assert.equal(response.status, 403);
+});
