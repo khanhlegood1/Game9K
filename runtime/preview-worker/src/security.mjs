@@ -88,7 +88,7 @@ export function safeObjectPath(pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { throw new Error("invalid_asset_path"); }
   if (decoded.includes("\\") || /[\u0000-\u001f\u007f]/.test(decoded)) throw new Error("invalid_asset_path");
-  const trimmed = decoded.replace(/^\/+//, "");
+  const trimmed = decoded.replace(/^\\/+/, "");
   const value = trimmed || "index.html";
   const segments = value.split("/");
   if (segments.some((segment) => !segment || segment === "." || segment === "..")) throw new Error("invalid_asset_path");
