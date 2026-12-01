@@ -31,7 +31,10 @@ jobs:
           cache-dependency-path: worker/package.json
       - name: Install dependencies
         run: npm install
-      - name: Syntax check worker modules
-        run: node --check src/worker.mjs && node --check src/archive-inspector.mjs && node --check src/archive-policy.mjs && node --check src/crc32.mjs
-      - name: Run archive policy tests
+      - name: Syntax check all worker modules
+        run: |
+          for file in src/*.mjs; do
+            node --check "$file"
+          done
+      - name: Run worker unit and policy tests
         run: npm test
