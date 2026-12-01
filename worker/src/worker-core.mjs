@@ -7,6 +7,9 @@ import {
   uploadInspectedFiles
 } from "./archive-inspector.mjs";
 
+const LEASE_RENEW_INTERVAL_MS = 60_000;
+const LEASE_SECONDS = 300;
+
 export function createInspectionWorker({ supabase, s3, quarantineBucket, inspectedBucket, limits }) {
   if (!supabase || !s3 || !quarantineBucket || !inspectedBucket || !limits) {
     throw new Error("inspection_worker_dependencies_required");
@@ -18,11 +21,26 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
     return Array.isArray(data) && data.length > 0 ? data[0] : null;
   }
 
-  async function setVersionResult(versionId, values) {
+  async function renewLease(version) {
+    const { data, error } = await supabase.rpc("renew_upload_inspection_lease", {
+      p_version_id: version.version_id,
+      p_lease_token: version.scan_lease_token,
+      p_lease_seconds: LEASE_SECONDS
+    });
+    if (error) throw error;
+    if (data !== true) throw new Error("version_scan_lease_lost");
+  }
+
+  async function setVersionResult(version, values) {
     const { data, error } = await supabase.from("game_versions")
-      .update(values)
-      .eq("id", versionId)
+      .update({
+        ...values,
+        scan_lease_token: null,
+        scan_lease_expires_at: null
+      })
+      .eq("id", version.version_id)
       .eq("status", "scanning")
+      .eq("scan_lease_token", version.scan_lease_token)
       .select("id")
       .maybeSingle();
     if (error) throw error;
@@ -30,10 +48,33 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
   }
 
   async function processVersion(version) {
+    if (!version?.version_id || !version?.scan_lease_token) {
+      throw new Error("version_scan_lease_required");
+    }
     const workDir = await mkdtemp(path.join(tmpdir(), "game9k-worker-"));
     const archivePath = path.join(workDir, "build.zip");
     let extraction = null;
+    let leaseError = null;
+    let renewing = false;
+    const leaseTimer = setInterval(async () => {
+      if (renewing || leaseError) return;
+      renewing = true;
+      try {
+        await renewLease(version);
+      } catch (error) {
+        leaseError = error instanceof Error ? error : new Error("version_scan_lease_lost");
+      } finally {
+        renewing = false;
+      }
+    }, LEASE_RENEW_INTERVAL_MS);
+    leaseTimer.unref?.();
+
+    const assertLease = () => {
+      if (leaseError) throw new Error("version_scan_lease_lost", { cause: leaseError });
+    };
+ 
     try {
+      await renewLease(version);
       const expectedBytes = Number(version.upload_expected_size_bytes);
       if (!Number.isSafeInteger(expectedBytes) || expectedBytes < 1 ||
           expectedBytes > limits.maxArchiveBytes) {
@@ -47,11 +88,14 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
         archivePath,
         limits.maxArchiveBytes
       );
+      assertLease();
       extraction = await inspectArchive(archivePath, { limits });
+      assertLease();
       const prefix = "games/" + version.game_id + "/versions/" + version.version_id + "/";
-      await uploadInspectedFiles(s3, inspectedBucket, prefix, extraction.tempRoot, extraction.manifest);
+      await uploadInspectedFiles(s3, inspectedBucket, prefix, extraction.tempRoot, extraction.manifest, assertLease);
+      assertLease();
 
-      await setVersionResult(version.version_id, {
+      await setVersionResult(version, {
         status: "preview_ready",
         original_sha256: downloaded.sha256,
         inspected_object_key: prefix,
@@ -64,6 +108,7 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
           entry_count: extraction.entryCount,
           file_count: extraction.manifest.length,
           archive_sha256: downloaded.sha256,
+          scan_attempts: version.scan_attempts,
           malware_scan: "not_configured"
         }
       });
@@ -73,12 +118,15 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
       const cleanupErrors = Array.isArray(error?.cleanupErrors)
         ? error.cleanupErrors.map((item) => item instanceof Error ? item.message.slice(0, 240) : "cleanup_failed")
         : [];
+      // A stale worker must never overwrite the state owned by a newer lease.
+      if (leaseError || message === "version_scan_lease_lost") throw error;
       try {
-        await setVersionResult(version.version_id, {
+        await setVersionResult(version, {
           status: "quarantined",
           scan_report: {
             status: "rejected",
             reason: message.slice(0, 240),
+            scan_attempts: version.scan_attempts,
             ...(cleanupErrors.length ? { cleanup_errors: cleanupErrors } : {}),
             malware_scan: "not_configured"
           }
@@ -94,6 +142,7 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
         cleanupErrors
       };
     } finally {
+      clearInterval(leaseTimer);
       if (extraction?.tempRoot) await rm(extraction.tempRoot, { recursive: true, force: true });
       await rm(workDir, { recursive: true, force: true });
     }

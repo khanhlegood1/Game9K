@@ -225,3 +225,38 @@ test("preserves the upload error when R2 cleanup also fails", async (t) => {
   assert.equal(caught.cleanupErrors.length, 1);
   assert.match(caught.cleanupErrors[0].message, /cleanup_failed/);
 });
+
+
+test("cleans promoted R2 objects if the worker lease is lost during promotion", async (t) => {
+  const tempRoot = await temporaryDirectory(t);
+  const body = Buffer.from("<html>ok</html>");
+  await writeFile(path.join(tempRoot, "index.html"), body);
+  const manifest = [{
+    path: "index.html",
+    size: body.length,
+    sha256: sha256(body),
+    content_type: "text/html"
+  }];
+  const calls = [];
+  const s3 = {
+    async send(command) {
+      if (command.constructor.name === "PutObjectCommand") calls.push(["put", command.input.Key]);
+      if (command.constructor.name === "DeleteObjectsCommand") {
+        calls.push(["delete", command.input.Delete.Objects]);
+      }
+      return {};
+    }
+  };
+  let checks = 0;
+  await assert.rejects(
+    uploadInspectedFiles(s3, "inspected", "games/g/v/", tempRoot, manifest, () => {
+      checks += 1;
+      if (checks === 2) throw new Error("version_scan_lease_lost");
+    }),
+    /version_scan_lease_lost/
+  );
+  assert.deepEqual(calls, [
+    ["put", "games/g/v/index.html"],
+    ["delete", [{ Key: "games/g/v/index.html" }]]
+  ]);
+});

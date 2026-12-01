@@ -201,11 +201,12 @@ export async function downloadQuarantineObject(s3, bucket, key, expectedBytes, d
   }
 }
 
-export async function uploadInspectedFiles(s3, bucket, prefix, tempRoot, manifest) {
+export async function uploadInspectedFiles(s3, bucket, prefix, tempRoot, manifest, shouldContinue = () => {}) {
   const { DeleteObjectsCommand, PutObjectCommand } = await import("@aws-sdk/client-s3");
   const uploadedKeys = [];
   try {
     for (const file of manifest) {
+      shouldContinue();
       const fullPath = path.join(tempRoot, ...file.path.split("/"));
       let handle;
       let body;
@@ -233,6 +234,7 @@ export async function uploadInspectedFiles(s3, bucket, prefix, tempRoot, manifes
         Metadata: { sha256: actualSha256 }
       }));
       uploadedKeys.push(key);
+      shouldContinue();
     }
   } catch (error) {
     const uploadError = error instanceof Error ? error : new Error(String(error));
