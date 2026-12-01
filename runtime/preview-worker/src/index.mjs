@@ -31,8 +31,20 @@ async function lookupVersion(env, versionId, gameId, tokenScope) {
   const rows = await result.json();
   if (!Array.isArray(rows) || rows.length !== 1) return null;
   const row = rows[0];
-  const allowedStatuses = tokenScope === "reviewer" ? ["in_review"] : tokenScope === "arena" ? ["preview_ready", "approved", "published", "superseded"] : ["preview_ready"];
+  const allowedStatuses = tokenScope === "reviewer" ? ["in_review"] : tokenScope === "arena" ? ["preview_ready", "approved", "published", "superseded"] : tokenScope === "player" ? ["published"] : ["preview_ready"];
   if (!allowedStatuses.includes(row.status) || typeof row.inspected_object_key !== "string") return null;
+  if (tokenScope === "player") {
+    const gameUrl = new URL("/rest/v1/games", env.SUPABASE_URL);
+    gameUrl.searchParams.set("select", "id");
+    gameUrl.searchParams.set("id", "eq." + gameId);
+    gameUrl.searchParams.set("status", "eq.published");
+    gameUrl.searchParams.set("published_version_id", "eq." + versionId);
+    gameUrl.searchParams.set("limit", "1");
+    const gameResponse = await fetch(gameUrl, { headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY }, signal: AbortSignal.timeout(4000), cf: { cacheTtl: 0, cacheEverything: false } });
+    if (!gameResponse.ok) throw new Error("published_game_lookup_failed");
+    const games = await gameResponse.json();
+    if (!Array.isArray(games) || games.length !== 1) return null;
+  }
   if (tokenScope === "arena") {
     const battleUrl = new URL("/rest/v1/playtest_battles", env.SUPABASE_URL);
     battleUrl.searchParams.set("select", "id");
