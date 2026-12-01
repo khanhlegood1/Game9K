@@ -8,11 +8,6 @@ export const runtime = "nodejs";
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
 export async function POST(request: Request, context: { params: Promise<{ gameId: string }> }) {
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== new URL(request.url).origin) {
-    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
-  }
-
   try {
     const { gameId } = await context.params;
     if (!/^[0-9a-f-]{36}$/i.test(gameId)) return NextResponse.json({ error: "Invalid game ID." }, { status: 400 });

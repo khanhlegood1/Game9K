@@ -5,7 +5,12 @@ import { headR2Object } from "@/lib/r2";
 
 export const runtime = "nodejs";
 
-export async function POST(_request: Request, context: { params: Promise<{ versionId: string }> }) {
+export async function POST(request: Request, context: { params: Promise<{ versionId: string }> }) {
+  const origin = request.headers.get("origin");
+  if (!origin || origin !== new URL(request.url).origin) {
+    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+  }
+
   try {
     const { versionId } = await context.params;
     if (!/^[0-9a-f-]{36}$/i.test(versionId)) return NextResponse.json({ error: "Invalid version ID." }, { status: 400 });
