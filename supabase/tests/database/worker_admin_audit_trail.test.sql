@@ -18,13 +18,15 @@ select ok(not has_table_privilege('authenticated','public.worker_admin_audit_eve
 select ok(not has_table_privilege('authenticated','public.worker_admin_audit_events','UPDATE'),'authenticated users cannot update audit rows');
 select ok(not has_table_privilege('authenticated','public.worker_admin_audit_events','DELETE'),'authenticated users cannot delete audit rows');
 select ok(has_table_privilege('service_role','public.worker_admin_audit_events','SELECT'),'trusted server can read audit rows');
-select ok(has_function_privilege('authenticated','public.record_worker_admin_event(text,uuid,text,jsonb)','EXECUTE'),'authenticated callers can invoke guarded audit RPC');
-select ok(not has_function_privilege('anon','public.record_worker_admin_event(text,uuid,text,jsonb)','EXECUTE'),'anonymous callers cannot invoke audit RPC');
+select ok(not has_function_privilege('authenticated','public.record_worker_admin_event(uuid,text,uuid,text,jsonb)','EXECUTE'),'authenticated callers cannot invoke service-role audit RPC');
+select ok(not has_function_privilege('anon','public.record_worker_admin_event(uuid,text,uuid,text,jsonb)','EXECUTE'),'anonymous callers cannot invoke audit RPC');
 
 select set_config('request.jwt.claim.sub','11000000-0000-0000-0000-000000000092',true);
-select throws_ok($$select public.record_worker_admin_event('retry_requested','31000000-0000-0000-0000-000000000091','test','{}'::jsonb)$$,'42501','worker_admin_role_required','non-admin cannot record privileged worker activity');
+select set_config('request.jwt.claim.role','service_role',true);
+select throws_ok($$select public.record_worker_admin_event('11000000-0000-0000-0000-000000000092','retry_requested','31000000-0000-0000-0000-000000000091','test','{}'::jsonb)$$,'42501','worker_admin_role_required','non-admin cannot record privileged worker activity');
 select set_config('request.jwt.claim.sub','11000000-0000-0000-0000-000000000091',true);
-select lives_ok($$select public.record_worker_admin_event('retry_requested','31000000-0000-0000-0000-000000000091','operator requested retry','{"source":"worker-ops-dashboard"}'::jsonb)$$,'admin can append a validated audit event');
+select set_config('request.jwt.claim.role','service_role',true);
+select lives_ok($$select public.record_worker_admin_event('11000000-0000-0000-0000-000000000091','retry_requested','31000000-0000-0000-0000-000000000091','operator requested retry','{"source":"worker-ops-dashboard"}'::jsonb)$$,'admin can append a validated audit event');
 
 select is((select actor_user_id from public.worker_admin_audit_events order by created_at desc,id desc limit 1),'11000000-0000-0000-0000-000000000091'::uuid,'actor identity is derived from authenticated session');
 select is((select action from public.worker_admin_audit_events order by created_at desc,id desc limit 1),'retry_requested','audit action is persisted');
