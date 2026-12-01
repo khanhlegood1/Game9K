@@ -20,7 +20,7 @@ Vercel Project: **Game9K API** · Root Directory: `apps/api` · Runtime: **Node.
 - `SUPABASE_SERVICE_ROLE_KEY` (server-only; never expose to browser)
 - `GAME9K_WEB_ORIGIN` (exact Web origin, e.g. `https://game9k.example.com`, no trailing slash)
 
-The Functions validate the Supabase SSR session from request cookies. They do not persist refreshed cookies; the Web app remains responsible for session refresh. Mutating endpoints require an exact `Origin` match. Configure Preview and Production values separately.
+The Functions accept a Supabase access token in `Authorization: Bearer <access_token>` (recommended for separate Web/API domains) or the existing Supabase SSR session cookies as a compatibility fallback. The Web client must explicitly send the current access token when calling the API cross-origin; browser cookies are not assumed to be shared between Vercel hostnames. The Functions do not persist refreshed cookies; the Web app remains responsible for session refresh. CORS and mutating requests require an exact `Origin` match. Configure Preview and Production values separately.
 
 ## Migration status
 
