@@ -11,6 +11,7 @@ insert into public.user_roles(user_id,role)
  values('10000000-0000-0000-0000-000000000001','admin');
 
 -- The milestone must bind to a version that is both published and the game's live version.
+-- Fixture scan report models a build that passed the mandatory production malware gate.
 set constraints all deferred;
 insert into public.games(id,owner_id,slug,title,status,published_version_id)
  values(
@@ -19,10 +20,11 @@ insert into public.games(id,owner_id,slug,title,status,published_version_id)
   'launchpad-test-game','Launchpad Test Game','published',
   '30000000-0000-0000-0000-000000000001'
  );
-insert into public.game_versions(id,game_id,version_number,status,original_object_key)
+insert into public.game_versions(id,game_id,version_number,status,original_object_key,scan_report)
  values(
   '30000000-0000-0000-0000-000000000001',
-  '20000000-0000-0000-0000-000000000001',1,'published','test/launchpad/game-v1.zip'
+  '20000000-0000-0000-0000-000000000001',1,'published','test/launchpad/game-v1.zip',
+  '{"malware_scan":"clean"}'::jsonb
  );
 
 create temporary table launchpad_test_ids(

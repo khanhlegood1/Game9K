@@ -54,10 +54,12 @@ services:
       WORKER_MAX_ENTRIES: ${WORKER_MAX_ENTRIES:-5000}
       WORKER_MAX_FILE_BYTES: ${WORKER_MAX_FILE_BYTES:-52428800}
       WORKER_MAX_COMPRESSION_RATIO: ${WORKER_MAX_COMPRESSION_RATIO:-100}
-      MALWARE_SCAN_MODE: ${MALWARE_SCAN_MODE:-disabled}
+      MALWARE_SCAN_MODE: ${MALWARE_SCAN_MODE:-clamd}
       CLAMD_HOST: ${CLAMD_HOST:-clamav}
       CLAMD_PORT: ${CLAMD_PORT:-3310}
       CLAMD_TIMEOUT_MS: ${CLAMD_TIMEOUT_MS:-120000}
+    depends_on:
+      - clamav
     init: true
     read_only: true
     tmpfs:
@@ -78,12 +80,9 @@ services:
       retries: 3
     restart: unless-stopped
 
-  # Optional scanner. Enable with: docker compose --profile malware-scanning up -d
-  # Keep this service private to the Compose network; never publish port 3310.
+  # Private internal service; never publish port 3310 on the host or proxy.
   clamav:
     image: clamav/clamav:stable
-    profiles:
-      - malware-scanning
     volumes:
       - clamav-signatures:/var/lib/clamav
     expose:
