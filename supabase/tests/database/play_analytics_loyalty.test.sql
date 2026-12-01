@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(25);
+select plan(28);
 
 select ok((select relrowsecurity from pg_class where oid='public.play_sessions'::regclass),'play sessions have RLS');
 select ok((select relrowsecurity from pg_class where oid='public.play_activity_events'::regclass),'play events have RLS');
@@ -27,6 +27,9 @@ select ok(not has_function_privilege('authenticated','public.end_game_play_sessi
 select ok(pg_get_functiondef('public.end_game_play_session(uuid,uuid)'::regprocedure) like '%pg_advisory_xact_lock%','daily XP cap updates are serialized per player');
 select ok(pg_get_functiondef('public.heartbeat_game_play_session(uuid,uuid)'::regprocedure) like '%30 seconds%','heartbeat interval is server-enforced');
 select ok(pg_get_functiondef('public.heartbeat_game_play_session(uuid,uuid)'::regprocedure) like '%30 minutes%','session maximum duration is server-enforced');
+select ok(pg_get_functiondef('public.heartbeat_game_play_session(uuid,uuid)'::regprocedure) like '%least(45,%' and pg_get_functiondef('public.heartbeat_game_play_session(uuid,uuid)'::regprocedure) like '%active_seconds=least(1800,active_seconds+v_interval_seconds)%','each heartbeat interval credits at most 45 seconds');
+select ok(pg_get_functiondef('public.end_game_play_session(uuid,uuid)'::regprocedure) like '%v_session.active_seconds+v_final_interval%' and pg_get_functiondef('public.end_game_play_session(uuid,uuid)'::regprocedure) like '%least(45,%','session end credits at most 45 seconds after the last heartbeat');
+select ok(pg_get_functiondef('public.end_game_play_session(uuid,uuid)'::regprocedure) like '%if v_session.heartbeat_count>0 then%','session without a heartbeat receives no active-time credit');
 select ok(pg_get_functiondef('public.end_game_play_session(uuid,uuid)'::regprocedure) like '%100-v_daily_xp%','daily XP ceiling is enforced by server logic');
 select is((select count(*)::integer from public.quest_definitions where id in ('daily-play','daily-focus')),2,'two daily quests are seeded');
 select is((select count(*)::integer from public.badge_definitions where id in ('first-session','five-hours')),2,'starter badges are seeded');
