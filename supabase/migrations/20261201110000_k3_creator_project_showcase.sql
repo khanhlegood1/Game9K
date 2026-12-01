@@ -33,7 +33,7 @@ alter table public.creator_projects enable row level security;
 alter table public.creator_project_feedback enable row level security;
 create policy "Published creator projects are public" on public.creator_projects for select to anon,authenticated using(status='published');
 create policy "Owners read own creator projects" on public.creator_projects for select to authenticated using(owner_id=auth.uid());
-create policy "Feedback on published projects is public" on public.creator_project_feedback for select to anon,authenticated using(exists(select 1 from public.creator_projects p where p.id=project_id and p.status='published'));
+create policy "Feedback on published projects is public" on public.creator_project_feedback for select to anon,authenticated using(exists(select 1 from public.creator_projects p where p.id=project_id and p.status='published' and p.feedback_enabled=true));
 -- No direct client write policies. All mutations are authenticated in server actions and validated again in RPCs.
 
 create or replace function public.k3_save_creator_project(
