@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, mkdtemp, rm, stat } from "node:fs/promises";
+import { constants, createWriteStream } from "node:fs";
+import { mkdir, mkdtemp, open, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Transform } from "node:stream";
@@ -205,15 +205,29 @@ export async function uploadInspectedFiles(s3, bucket, prefix, tempRoot, manifes
   const { PutObjectCommand } = await import("@aws-sdk/client-s3");
   for (const file of manifest) {
     const fullPath = path.join(tempRoot, ...file.path.split("/"));
-    const fileStat = await stat(fullPath);
-    if (!fileStat.isFile() || fileStat.size !== file.size) throw new Error("extracted_file_changed");
+    let handle;
+    let body;
+    try {
+      handle = await open(fullPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+      const fileStat = await handle.stat();
+      if (!fileStat.isFile() || fileStat.size !== file.size) {
+        throw new Error("extracted_file_changed");
+      }
+      body = await handle.readFile();
+    } finally {
+      await handle?.close();
+    }
+    const actualSha256 = createHash("sha256").update(body).digest("hex");
+    if (!/^[a-f0-9]{64}$/.test(file.sha256 || "") || actualSha256 !== file.sha256) {
+      throw new Error("extracted_file_integrity_mismatch");
+    }
     await s3.send(new PutObjectCommand({
       Bucket: bucket,
       Key: prefix + file.path,
-      Body: createReadStream(fullPath),
-      ContentLength: file.size,
+      Body: body,
+      ContentLength: body.length,
       ContentType: file.content_type,
-      Metadata: { sha256: file.sha256 }
+      Metadata: { sha256: actualSha256 }
     }));
   }
 }
