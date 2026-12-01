@@ -138,6 +138,31 @@ test("GET honors Range when If-Range exactly matches the current strong ETag", a
   assert.equal(await response.text(), "0123456789");
 });
 
+test("GET ignores a weak If-Range validator even when R2 reports the same weak ETag", async (t) => {
+  let options;
+  let headCalls = 0;
+  const response = await requestWithR2(t, {
+    Range: "bytes=0-9",
+    "If-Range": 'W/"range-etag"'
+  }, {
+    async head() {
+      headCalls += 1;
+      return metadata({ httpEtag: 'W/"range-etag"' });
+    },
+    async get(_key, receivedOptions) {
+      options = receivedOptions;
+      return {
+        ...metadata({ httpEtag: 'W/"range-etag"' }),
+        body: new Blob(["full object"]).stream()
+      };
+    }
+  });
+  assert.equal(headCalls, 1);
+  assert.equal(options, undefined);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-range"), null);
+  assert.equal(await response.text(), "full object");
+});
 
 test("GET preserves 206 when an explicit range covers the entire object", async (t) => {
   const response = await requestWithR2(t, { Range: "bytes=0-99" }, {
