@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { admin, authenticatedDb, body, currentUser, param, prepareCors, reply, validWebOrigin, uuid } from "./core";
+import { admin, body, currentUser, param, prepareCors, reply, validWebOrigin, uuid } from "./core";
 
 type InspectionAction = "retry" | "requeue";
 
@@ -41,7 +41,8 @@ export async function handleInspectionAction(
   const rpc = action === "retry"
     ? "admin_retry_quarantined_inspection"
     : "admin_requeue_expired_inspection";
-  const { data, error } = await authenticatedDb(req).rpc(rpc, {
+  const { data, error } = await serviceDb.rpc(rpc, {
+    p_actor_user_id: user.id,
     p_version_id: versionId,
     p_reason: reason
   });
