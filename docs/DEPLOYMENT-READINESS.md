@@ -78,7 +78,7 @@ The `zip-worker` Compose service requires:
 | `WORKER_MAX_FILE_BYTES` | Optional | Defaults to 50 MiB |
 | `WORKER_MAX_COMPRESSION_RATIO` | Optional | Defaults to 100 |
 
-The worker is a persistent process, not a serverless request handler. It uses temporary disk space while inspecting archives. Configure automatic restart and monitor logs. The worker currently records `malware_scan: "not_configured"`; archive validation is not a malware verdict.
+The worker is a persistent process, not a serverless request handler. It uses temporary disk space while inspecting archives. Configure automatic restart and monitor logs. Malware scanning is opt-in. With the default `MALWARE_SCAN_MODE=disabled`, the worker records `malware_scan: "not_configured"`; archive validation is not a malware verdict. To enable ClamAV, deploy the optional `malware-scanning` Compose profile, set `MALWARE_SCAN_MODE=clamd`, and complete the staging verification in [ClamAV operations](CLAMAV-OPERATIONS.md). Do not treat `not_configured` as clean.
 
 ## 5. Cloudflare preview Worker
 
