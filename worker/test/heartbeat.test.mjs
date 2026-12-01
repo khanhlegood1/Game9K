@@ -66,7 +66,7 @@ test("remote heartbeat failures do not interrupt local liveness", async () => {
       if (/^\d+$/.test(value)) break;
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
-    assert.match(value, /^\\d+$/);
+    assert.match(value, /^\d+$/);
   } finally {
     stop();
     await rm(directory, { recursive: true, force: true });
