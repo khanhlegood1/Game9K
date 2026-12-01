@@ -202,32 +202,56 @@ export async function downloadQuarantineObject(s3, bucket, key, expectedBytes, d
 }
 
 export async function uploadInspectedFiles(s3, bucket, prefix, tempRoot, manifest) {
-  const { PutObjectCommand } = await import("@aws-sdk/client-s3");
-  for (const file of manifest) {
-    const fullPath = path.join(tempRoot, ...file.path.split("/"));
-    let handle;
-    let body;
-    try {
-      handle = await open(fullPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-      const fileStat = await handle.stat();
-      if (!fileStat.isFile() || fileStat.size !== file.size) {
-        throw new Error("extracted_file_changed");
+  const { DeleteObjectsCommand, PutObjectCommand } = await import("@aws-sdk/client-s3");
+  const uploadedKeys = [];
+  try {
+    for (const file of manifest) {
+      const fullPath = path.join(tempRoot, ...file.path.split("/"));
+      let handle;
+      let body;
+      try {
+        handle = await open(fullPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+        const fileStat = await handle.stat();
+        if (!fileStat.isFile() || fileStat.size !== file.size) {
+          throw new Error("extracted_file_changed");
+        }
+        body = await handle.readFile();
+      } finally {
+        await handle?.close();
       }
-      body = await handle.readFile();
-    } finally {
-      await handle?.close();
+      const actualSha256 = createHash("sha256").update(body).digest("hex");
+      if (!/^[a-f0-9]{64}$/.test(file.sha256 || "") || actualSha256 !== file.sha256) {
+        throw new Error("extracted_file_integrity_mismatch");
+      }
+      const key = prefix + file.path;
+      await s3.send(new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: body,
+        ContentLength: body.length,
+        ContentType: file.content_type,
+        Metadata: { sha256: actualSha256 }
+      }));
+      uploadedKeys.push(key);
     }
-    const actualSha256 = createHash("sha256").update(body).digest("hex");
-    if (!/^[a-f0-9]{64}$/.test(file.sha256 || "") || actualSha256 !== file.sha256) {
-      throw new Error("extracted_file_integrity_mismatch");
+  } catch (error) {
+    const uploadError = error instanceof Error ? error : new Error(String(error));
+    const cleanupErrors = [];
+    for (let offset = 0; offset < uploadedKeys.length; offset += 1000) {
+      const keys = uploadedKeys.slice(offset, offset + 1000);
+      try {
+        const result = await s3.send(new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true }
+        }));
+        if (result?.Errors?.length) {
+          cleanupErrors.push(new Error("r2_partial_upload_cleanup_incomplete"));
+        }
+      } catch (cleanupError) {
+        cleanupErrors.push(cleanupError instanceof Error ? cleanupError : new Error(String(cleanupError)));
+      }
     }
-    await s3.send(new PutObjectCommand({
-      Bucket: bucket,
-      Key: prefix + file.path,
-      Body: body,
-      ContentLength: body.length,
-      ContentType: file.content_type,
-      Metadata: { sha256: actualSha256 }
-    }));
+    if (cleanupErrors.length) uploadError.cleanupErrors = cleanupErrors;
+    throw uploadError;
   }
 }
