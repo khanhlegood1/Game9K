@@ -4,18 +4,20 @@ import {
   buildPreviewCsp,
   createPreviewHost,
   safeObjectPath,
+  assertIsolatedPreviewDomain,
   verifyPreviewHost
 } from "../src/security.mjs";
 
 const gameId = "123e4567-e89b-42d3-a456-426614174000";
 const versionId = "123e4567-e89b-42d3-a456-426614174001";
 const secret = "0123456789abcdef0123456789abcdef";
-const baseDomain = "preview.game9k.com";
+const baseDomain = "preview.game9k.net";
+const appBaseDomain = "game9k.com";
 
 test("creates and verifies a short-lived signed isolated hostname", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 300;
-  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));
-  const token = await verifyPreviewHost(url.hostname, { baseDomain, secret });
+  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret }));
+  const token = await verifyPreviewHost(url.hostname, { baseDomain, appBaseDomain, secret });
   assert.equal(token.gameId, gameId);
   assert.equal(token.versionId, versionId);
   assert.equal(token.expiresAt, expiresAt);
@@ -50,7 +52,7 @@ test("rejects tampered, expired and wrong-domain preview hosts", async () => {
   const labels = url.hostname.split(".");
   labels[4] = "s00000000000000000000000000000000";
   await assert.rejects(() => verifyPreviewHost(labels.join("."), { baseDomain, secret }));
-  await assert.rejects(() => verifyPreviewHost(url.hostname, { baseDomain: "other.example", secret }));
+  await assert.rejects(() => verifyPreviewHost(url.hostname, { baseDomain: "other.example", appBaseDomain, secret }));
   const expired = new URL(await createPreviewHost({ gameId, versionId, expiresAt: 1000000000, baseDomain, secret }));
   await assert.rejects(() => verifyPreviewHost(expired.hostname, { baseDomain, secret }));
 });
@@ -69,4 +71,17 @@ test("CSP only allows configured HTTPS parent origins", () => {
   assert.match(csp, /frame-ancestors https:\/\/game9k.com https:\/\/www.game9k.com/);
   assert.throws(() => buildPreviewCsp("https://game9k.com,https://evil.example/path"));
   assert.throws(() => buildPreviewCsp(""));
+});
+
+test("requires preview and application to use separate registrable domains", () => {
+  assert.deepEqual(assertIsolatedPreviewDomain("game9k.com", "preview.game9k.net"), {
+    appBaseDomain: "game9k.com",
+    previewBaseDomain: "preview.game9k.net"
+  });
+  for (const preview of ["game9k.com", "preview.game9k.com", "game9k.net"]) {
+    assert.throws(() => assertIsolatedPreviewDomain("game9k.com", preview));
+  }
+  assert.throws(() => assertIsolatedPreviewDomain("www.game9k.com", "preview.game9k.net"));
+  assert.throws(() => assertIsolatedPreviewDomain("game9k.com", "localhost"));
+  assert.throws(() => assertIsolatedPreviewDomain("", "preview.game9k.net"));
 });
