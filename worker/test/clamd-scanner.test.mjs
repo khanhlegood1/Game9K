@@ -26,7 +26,7 @@ async function withClamd(t, verdict, run) {
         buffer = buffer.subarray(size + 4);
         if (size === 0 && !responded) {
           responded = true;
-          socket.end(Buffer.from(verdict + "\\0", "utf8"));
+          socket.end(Buffer.from(verdict + "\0", "utf8"));
         }
       }
     });
