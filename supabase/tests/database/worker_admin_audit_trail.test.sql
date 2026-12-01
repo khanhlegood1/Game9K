@@ -23,7 +23,7 @@ select ok(not has_function_privilege('anon','public.record_worker_admin_event(te
 
 select set_config('request.jwt.claim.sub','11000000-0000-0000-0000-000000000092',true);
 set local role authenticated;
-select throws_ok(E'select public.record_worker_admin_event(\'retry_requested\', \'31000000-0000-0000-0000-000000000091\', \'test\', \'{}\'::jsonb)','42501','worker_admin_role_required','non-admin cannot record privileged worker activity');
+select throws_ok(E'select public.record_worker_admin_event(\'retry_requested\', \'31000000-0000-0000-0000-000000000091\', \'test\', \'{}\'::jsonb)'::text,'42501'::char(5),'worker_admin_role_required'::text,'non-admin cannot record privileged worker activity'::text);
 reset role;
 select set_config('request.jwt.claim.sub','11000000-0000-0000-0000-000000000091',true);
 set local role authenticated;
