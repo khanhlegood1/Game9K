@@ -21,6 +21,12 @@ type WorkerVersion = {
 };
 type Game = { id: string; title: string; slug: string };
 type WorkerAuditEvent = { id: string; actor_user_id: string; action: string; game_version_id: string | null; reason: string; created_at: string };
+type WorkerHeartbeat = { worker_id: string; last_seen_at: string; metadata: Record<string, unknown> | null };
+type WorkerOpsMetrics = {
+  queued?: number; retry_due?: number; scanning?: number; expired_leases?: number;
+  quarantined?: number; cleanup_issues?: number; oldest_queued_at?: string | null;
+  workers?: WorkerHeartbeat[];
+};
 
 function dateLabel(value: string | null) {
   if (!value) return "—";
@@ -67,6 +73,23 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
   // Use the database clock so lease/retry comparisons share the worker's time source.
   const { data: databaseNow } = await admin.rpc("launchpad_server_time");
   const now = databaseNow ? Date.parse(databaseNow) : Number.NaN;
+  const { data: metricsData, error: metricsError } = await admin.rpc("get_zip_worker_ops_metrics");
+  const metrics = (metricsData && typeof metricsData === "object" ? metricsData : {}) as WorkerOpsMetrics;
+  const workers = Array.isArray(metrics.workers) ? metrics.workers : [];
+  const activeWorkers = workers.filter((worker) => {
+    const seen = Date.parse(worker.last_seen_at);
+    return Number.isFinite(seen) && Number.isFinite(now) && now - seen <= 90_000;
+  });
+  const staleWorkers = workers.filter((worker) => !activeWorkers.some((active) => active.worker_id === worker.worker_id));
+  const oldestQueuedAgeSeconds = metrics.oldest_queued_at && Number.isFinite(now)
+    ? Math.max(0, Math.floor((now - Date.parse(metrics.oldest_queued_at)) / 1000))
+    : 0;
+  const monitoringAlerts: { level: "warning" | "critical"; message: string }[] = [];
+  if (!metricsError && workers.length === 0) monitoringAlerts.push({ level: "warning", message: "No worker heartbeat has been recorded yet. Confirm WORKER_INSTANCE_ID, Supabase credentials and the monitoring migration." });
+  if (staleWorkers.length > 0) monitoringAlerts.push({ level: "critical", message: staleWorkers.length + " worker instance(s) have not reported a heartbeat within 90 seconds." });
+  if ((metrics.queued || 0) > 0 && oldestQueuedAgeSeconds > 300) monitoringAlerts.push({ level: "critical", message: "The oldest queued upload has waited more than 5 minutes. Check worker polling and Supabase/R2 connectivity." });
+  if ((metrics.expired_leases || 0) > 0) monitoringAlerts.push({ level: "warning", message: (metrics.expired_leases || 0) + " inspection lease(s) are expired and awaiting worker reclaim or admin review." });
+  if ((metrics.cleanup_issues || 0) > 0) monitoringAlerts.push({ level: "warning", message: (metrics.cleanup_issues || 0) + " version(s) contain recorded R2 partial-cleanup errors." });
   const scanning = versions.filter((version) => version.status === "scanning");
   const queued = versions.filter((version) => version.status === "uploaded");
   const quarantined = versions.filter((version) => version.status === "quarantined");
@@ -85,7 +108,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
       <section className="worker-ops-heading">
         <p className="eyebrow">PLATFORM OPERATIONS · ZIP INSPECTION</p>
         <h1>Worker <span className="mint">Operations.</span></h1>
-        <p className="muted-copy">Read-only visibility into inspection queue state, lease expiry, retry scheduling and recorded R2 cleanup failures.</p>
+        <p className="muted-copy">Live worker heartbeats, global queue metrics, lease expiry, retry scheduling and operational alerts.</p>
         <div className="worker-ops-meta"><span>Latest 150 active / quarantined versions</span><span>Database time {databaseNow ? dateLabel(databaseNow) : "Unavailable"}</span></div>
       </section>
 
@@ -94,10 +117,30 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
       {error ? <section className="worker-ops-error">Could not load worker records. Check the server-side Supabase configuration and schema migration state.</section> : null}
 
       <section className="worker-ops-stats">
-        <article><span>QUEUED / RETRYING</span><strong>{queued.length}</strong><small>{retryDue.length} retry windows currently due</small></article>
-        <article><span>SCANNING</span><strong>{scanning.length}</strong><small>{expiredLeases.length} leases expired</small></article>
-        <article><span>QUARANTINED</span><strong>{quarantined.length}</strong><small>Terminal or rejected builds</small></article>
-        <article><span>R2 CLEANUP ISSUES</span><strong>{cleanupIssues.length}</strong><small>Versions with recorded cleanup errors</small></article>
+        <article><span>QUEUED / RETRYING · GLOBAL</span><strong>{metricsError ? queued.length : metrics.queued ?? 0}</strong><small>{metricsError ? retryDue.length : metrics.retry_due ?? 0} retry windows currently due</small></article>
+        <article><span>SCANNING · GLOBAL</span><strong>{metricsError ? scanning.length : metrics.scanning ?? 0}</strong><small>{metricsError ? expiredLeases.length : metrics.expired_leases ?? 0} leases expired</small></article>
+        <article><span>QUARANTINED · GLOBAL</span><strong>{metricsError ? quarantined.length : metrics.quarantined ?? 0}</strong><small>All recorded versions</small></article>
+        <article><span>R2 CLEANUP ISSUES · GLOBAL</span><strong>{metricsError ? cleanupIssues.length : metrics.cleanup_issues ?? 0}</strong><small>Versions with recorded cleanup errors</small></article>
+      </section>
+
+      <section className="worker-ops-panel worker-ops-monitoring-panel">
+        <div className="worker-ops-panel-head"><div><p className="eyebrow">FLEET HEALTH · REMOTE HEARTBEATS</p><h2>Worker monitoring</h2></div><span>{activeWorkers.length} online / {workers.length} known</span></div>
+        {metricsError ? <div className="worker-ops-error">Global monitoring metrics are unavailable. Apply the worker monitoring migration and verify service-role database access.</div> : null}
+        {monitoringAlerts.map((alert, index) => <div className={"worker-ops-alert worker-ops-alert-" + alert.level} key={index}>{alert.message}</div>)}
+        {!monitoringAlerts.length && !metricsError ? <div className="worker-ops-alert worker-ops-alert-ok">No threshold alerts. Worker heartbeats and queue metrics are within configured limits.</div> : null}
+        {workers.length ? <div className="worker-ops-workers">
+          {workers.map((worker) => {
+            const seen = Date.parse(worker.last_seen_at);
+            const age = Number.isFinite(now) && Number.isFinite(seen) ? Math.max(0, Math.floor((now - seen) / 1000)) : null;
+            const online = age !== null && age <= 90;
+            return <article className="worker-ops-worker" key={worker.worker_id}>
+              <span className={"worker-ops-worker-dot " + (online ? "is-online" : "is-stale")}/>
+              <div><strong>{worker.worker_id}</strong><small>{online ? "Heartbeat " + age + "s ago" : "Stale · last seen " + dateLabel(worker.last_seen_at)}</small></div>
+              <span className="worker-ops-muted">{typeof worker.metadata?.node === "string" ? worker.metadata.node : "Node version unknown"}</span>
+            </article>;
+          })}
+        </div> : null}
+        <p className="worker-ops-audit-footnote">Online threshold: heartbeat within 90 seconds. Queue backlog alert: oldest completed upload waiting over 5 minutes. These signals confirm heartbeat reporting, not successful end-to-end R2 processing.</p>
       </section>
 
       <section className="worker-ops-panel">
