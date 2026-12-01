@@ -154,3 +154,22 @@ test("preview runtime returns 404 when an inspected asset does not exist", async
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("preview runtime reports missing host configuration as unavailable", async () => {
+  const env = makeEnv(null);
+  delete env.PREVIEW_BASE_DOMAIN;
+  const response = await worker.fetch(new Request("https://invalid.example/index.html"), env);
+  assert.equal(response.status, 503);
+  assert.equal(await response.text(), "Preview runtime is not configured");
+});
+
+test("preview runtime reports invalid parent-origin configuration as unavailable", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 300;
+  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret }));
+  const env = makeEnv(null);
+  env.PREVIEW_PARENT_ORIGINS = "https://game9k.com/unexpected-path";
+  const response = await worker.fetch(new Request(url), env);
+  assert.equal(response.status, 503);
+  assert.equal(await response.text(), "Preview runtime is not configured");
+});
