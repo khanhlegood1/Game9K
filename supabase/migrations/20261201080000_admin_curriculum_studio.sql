@@ -44,7 +44,10 @@ begin
  if p_level not in ('beginner','intermediate','advanced','all-levels') then
   raise exception 'invalid_level' using errcode='22023';
  end if;
- if jsonb_typeof(p_steps) <> 'array' or jsonb_array_length(p_steps) not between 1 and 30 then
+ if p_steps is null or jsonb_typeof(p_steps) is distinct from 'array' then
+  raise exception 'steps_required' using errcode='22023';
+ end if;
+ if jsonb_array_length(p_steps) not between 1 and 30 then
   raise exception 'steps_required' using errcode='22023';
  end if;
 
