@@ -31,6 +31,18 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
     if (data !== true) throw new Error("version_scan_lease_lost");
   }
 
+  async function scheduleRetry(version, reason) {
+    const { data, error } = await supabase.rpc("schedule_upload_inspection_retry", {
+      p_version_id: version.version_id,
+      p_lease_token: version.scan_lease_token,
+      p_reason: reason.slice(0, 240)
+    });
+    if (error) throw error;
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result?.retry_scheduled) return null;
+    return result.retry_at;
+  }
+
   async function setVersionResult(version, values) {
     const { data, error } = await supabase.from("game_versions")
       .update({
@@ -120,6 +132,28 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
         : [];
       // A stale worker must never overwrite the state owned by a newer lease.
       if (leaseError || message === "version_scan_lease_lost") throw error;
+      if (isTransientInspectionError(error) && cleanupErrors.length === 0) {
+        const retryAt = await scheduleRetry(version, message);
+        if (retryAt) {
+          return {
+            status: "retry_scheduled",
+            versionId: version.version_id,
+            reason: message,
+            retryAt,
+            retryDelaySeconds: retryDelaySeconds(version.scan_attempts)
+          };
+        }
+        // The retry RPC returns false when the lease was lost or the attempt budget was exhausted.
+        const { data: current, error: readError } = await supabase.from("game_versions")
+          .select("status, scan_report")
+          .eq("id", version.version_id)
+          .maybeSingle();
+        if (readError) throw readError;
+        if (current?.status === "quarantined") {
+          return { status: "quarantined", versionId: version.version_id, reason: message, cleanupErrors };
+        }
+        throw new Error("version_scan_lease_lost");
+      }
       try {
         await setVersionResult(version, {
           status: "quarantined",
