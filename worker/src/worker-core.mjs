@@ -51,6 +51,9 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
     if (!version?.version_id || !version?.scan_lease_token) {
       throw new Error("version_scan_lease_required");
     }
+    const workDir = await mkdtemp(path.join(tmpdir(), "game9k-worker-"));
+    const archivePath = path.join(workDir, "build.zip");
+    let extraction = null;
     let leaseError = null;
     let renewing = false;
     const leaseTimer = setInterval(async () => {
@@ -69,10 +72,7 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
     const assertLease = () => {
       if (leaseError) throw new Error("version_scan_lease_lost", { cause: leaseError });
     };
-
-    const workDir = await mkdtemp(path.join(tmpdir(), "game9k-worker-"));
-    const archivePath = path.join(workDir, "build.zip");
-    let extraction = null;
+ 
     try {
       await renewLease(version);
       const expectedBytes = Number(version.upload_expected_size_bytes);
