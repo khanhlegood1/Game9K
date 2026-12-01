@@ -5,23 +5,22 @@ This document describes code present in the repository. It does not certify that
 ## Implemented in the repository
 
 ### Web application and identity
-
 - Next.js 16 App Router, React 19 and TypeScript application.
 - Supabase browser/SSR clients, email/password signup and login, PKCE callback, and server-side admin client usage.
 - Role-gated developer Studio and admin surfaces; new signups receive the baseline player role.
+- Next.js standalone output, Docker image, `/api/health` endpoint and Coolify-oriented Compose service.
 
 ### Game creation and release
-
 - Game draft and metadata flows.
 - Private R2 presigned ZIP upload and completion verification.
 - Node.js archive-inspection worker with archive structure/path/size/entry checks, extraction manifest and per-file integrity metadata.
+- Worker Docker image and persistent Compose service.
 - Isolated Cloudflare preview Worker reading the private inspected-build bucket.
 - Version review, publish and pointer-based rollback routes and UI.
 
 The archive worker explicitly reports malware scanning as `not_configured`; archive validation is not a malware verdict.
 
 ### PLAY, LEARN and community
-
 - Public game discovery/detail/play routes and server-validated play-session APIs.
 - Playtest Arena with A/B sessions, votes and leaderboard surfaces.
 - Learning paths, enrollment and validated step-completion foundations.
@@ -32,24 +31,21 @@ The archive worker explicitly reports malware scanning as `not_configured`; arch
 - K4 Launchpad programs, version-bound milestones, evidence submission and admin review. No financial transaction or payout flow is implemented.
 
 ### Database and automated validation
-
 - Ordered Supabase SQL migrations through K4.
 - pgTAP database suites, including Launchpad authorization and end-to-end workflow coverage.
-- GitHub Actions workflows for web, ZIP worker, preview runtime, database migrations/tests and the root static Pages site.
+- GitHub Actions workflows for web, ZIP worker, preview runtime, database migrations/tests, Docker image builds and the root static Pages site.
 
 ## Not yet verified or not implemented
-
 - No production Supabase project has been confirmed as migrated or connected to the deployed app.
 - No production R2 buckets, credentials, CORS policy, lifecycle policy or scoped access tokens have been verified.
-- The Node ZIP worker and Cloudflare preview Worker are code artifacts; production processes, bindings, secrets, DNS and routes still need deployment.
+- The Cloudflare preview Worker still needs production bindings, secrets, DNS and routes.
 - Malware scanning is not configured.
 - Production login/signup, role provisioning, uploads, previews, review/publish/rollback, game playback and K1–K4 journeys have not been end-to-end tested against live infrastructure.
 - The root GitHub Pages workflow deploys the static `index.html` prototype, not the Next.js application.
-- A Dockerfile/Compose file is not present. Next.js standalone output is enabled, but Coolify container deployment still needs a build strategy.
+- Coolify/Docker deployment definitions are present but have not been deployed or verified on a live host.
 - Launchpad payments, custody, investments, token rewards, escrow, refunds and profit-sharing are intentionally out of scope.
 
 ## Validation evidence
-
-Use the GitHub Actions run history as the source of truth for each commit. Database CI applies migrations to a fresh PostgreSQL test database and runs pgTAP; this is not equivalent to applying migrations to the hosted Supabase project. A successful Pages workflow validates only the static prototype deployment.
+Use GitHub Actions run history as the source of truth for each commit. Database CI applies migrations to a fresh PostgreSQL test database and runs pgTAP; this is not equivalent to applying migrations to the hosted Supabase project. Docker CI builds images but does not deploy them. A successful Pages workflow validates only the static prototype deployment.
 
 Before production release, run the checks and manual acceptance scenarios in [Deployment Readiness](DEPLOYMENT-READINESS.md) and [Acceptance Checklist](ACCEPTANCE-CHECKLIST.md).
