@@ -24,6 +24,11 @@ services:
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       PREVIEW_BASE_DOMAIN: ${PREVIEW_BASE_DOMAIN:-}
       PREVIEW_SIGNING_SECRET: ${PREVIEW_SIGNING_SECRET:-}
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
     expose:
       - "3000"
@@ -48,4 +53,12 @@ services:
       WORKER_MAX_ENTRIES: ${WORKER_MAX_ENTRIES:-5000}
       WORKER_MAX_FILE_BYTES: ${WORKER_MAX_FILE_BYTES:-52428800}
       WORKER_MAX_COMPRESSION_RATIO: ${WORKER_MAX_COMPRESSION_RATIO:-100}
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
