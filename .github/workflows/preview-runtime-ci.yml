@@ -8,6 +8,9 @@ on:
       - "web/src/app/api/studio/versions/**/preview/**"
       - "web/src/components/studio/GamePreview.tsx"
       - "web/src/app/studio/games/**"
+      - "web/src/app/games/**"
+      - "web/src/app/api/games/**"
+      - "web/src/app/api/play/**"
       - ".github/workflows/preview-runtime-ci.yml"
   push:
     branches: ["main"]
