@@ -8,7 +8,7 @@ select ok(
   (select pg_get_expr(polqual, polrelid) like '%game_versions.id%'
    from pg_policy
    where polrelid = 'public.game_versions'::regclass
-     and polname = 'game_versions_public_read_live'),
+     and polname = 'game_versions_public_or_owner_read'),
   'public live-version policy correlates published_version_id to the outer game_versions row'
 );
 
@@ -18,7 +18,7 @@ select ok(
           and pg_get_expr(polqual, polrelid) like '%published%'
    from pg_policy
    where polrelid = 'public.game_versions'::regclass
-     and polname = 'game_versions_public_read_live'),
+     and polname = 'game_versions_public_or_owner_read'),
   'public live-version policy requires a published game referencing that exact version'
 );
 
