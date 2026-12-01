@@ -77,7 +77,7 @@ test("removes a partial archive when the streamed download exceeds limits", asyn
 test("removes a partial archive when the stream ends before the declared size", async (t) => {
   const directory = await temporaryDirectory(t);
   const destination = path.join(directory, "truncated.zip");
-  const client = fakeGetObject(Readable.from([Buffer.from("short")]), 5);
+  const client = fakeGetObject(Readable.from([Buffer.from("short")]), 8);
   await assert.rejects(
     downloadQuarantineObject(client, "q", "truncated.zip", 8, destination, 100),
     /archive_download_size_mismatch/
