@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -42,10 +42,12 @@ test("downloads a quarantine object and returns its SHA-256", async (t) => {
   assert.equal(client.calls[0].input.Key, "uploads/a.zip");
 });
 
-test("rejects a missing quarantine object body", async () => {
+test("rejects a missing quarantine object body", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const destination = path.join(directory, "missing.zip");
   const client = fakeGetObject(undefined, 4);
   await assert.rejects(
-    downloadQuarantineObject(client, "q", "missing.zip", 4, "/tmp/game9k-missing-body.zip", 100),
+    downloadQuarantineObject(client, "q", "missing.zip", 4, destination, 100),
     /quarantine_object_body_missing/
   );
 });
@@ -89,7 +91,7 @@ test("uploads each inspected file with immutable key, content type and SHA-256 m
   await writeFile(path.join(directory, "assets.js"), "console.log('ok')");
   const manifest = [
     { path: "index.html", size: 15, sha256: "a".repeat(64), content_type: "text/html; charset=utf-8" },
-    { path: "assets.js", size: 16, sha256: "b".repeat(64), content_type: "text/javascript; charset=utf-8" }
+    { path: "assets.js", size: 17, sha256: "b".repeat(64), content_type: "text/javascript; charset=utf-8" }
   ];
   const calls = [];
   const client = {
