@@ -91,7 +91,12 @@ export default {
     if (!version) return response(404, "Preview version is unavailable");
 
     const key = version.inspected_object_key + assetPath;
-    const object = await env.INSPECTED_BUILDS.get(key);
+    let object;
+    try {
+      object = await env.INSPECTED_BUILDS.get(key);
+    } catch {
+      return response(503, "Preview storage is temporarily unavailable");
+    }
     if (!object) return response(404, "Preview asset not found");
 
     const headers = new Headers();
