@@ -210,3 +210,30 @@ test("GET fails closed when R2 range metadata exceeds the object size", async (t
   assert.equal(response.headers.get("content-range"), null);
   assert.equal(await response.text(), "Preview storage returned invalid range metadata");
 });
+
+
+test("GET fails closed when R2 returns an invalid full-object size", async (t) => {
+  for (const size of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const response = await requestWithR2(t, {}, {
+      async get() {
+        return {
+          ...metadata({ size }),
+          body: new Blob(["must not be served"]).stream()
+        };
+      }
+    });
+    assert.equal(response.status, 502);
+    assert.equal(await response.text(), "Preview storage returned invalid object metadata");
+    assert.equal(response.headers.get("content-length"), null);
+  }
+});
+
+test("GET fails closed when an unsatisfiable-range lookup returns an invalid object size", async (t) => {
+  const response = await requestWithR2(t, { Range: "bytes=1000-1100" }, {
+    async get() { throw new Error("Invalid range (10039)"); },
+    async head() { return metadata({ size: -1 }); }
+  });
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get("content-range"), null);
+  assert.equal(await response.text(), "Preview storage returned invalid object metadata");
+});

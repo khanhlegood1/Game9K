@@ -125,6 +125,9 @@ export default {
         try {
           const metadata = await env.INSPECTED_BUILDS.head(key);
           if (!metadata) return response(404, "Preview asset not found");
+          if (!Number.isSafeInteger(metadata.size) || metadata.size < 0) {
+            return response(502, "Preview storage returned invalid object metadata");
+          }
           return response(416, "Requested byte range is not satisfiable", {
             "Accept-Ranges": "bytes",
             "Content-Range": "bytes */" + metadata.size
@@ -136,6 +139,9 @@ export default {
       return response(503, "Preview storage is temporarily unavailable");
     }
     if (!object) return response(404, "Preview asset not found");
+    if (!Number.isSafeInteger(object.size) || object.size < 0) {
+      return response(502, "Preview storage returned invalid object metadata");
+    }
 
     const headers = new Headers();
     object.writeHttpMetadata(headers);
