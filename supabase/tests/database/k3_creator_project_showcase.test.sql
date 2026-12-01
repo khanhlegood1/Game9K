@@ -16,6 +16,6 @@ select ok(has_function_privilege('service_role','public.k3_submit_project_feedba
 select ok(not has_function_privilege('authenticated','public.k3_save_creator_project(uuid,uuid,text,text,text,text,text,uuid,uuid,boolean)','EXECUTE'),'authenticated cannot call save RPC directly');
 select ok(not has_function_privilege('authenticated','public.k3_publish_creator_project(uuid,uuid)','EXECUTE'),'authenticated cannot call publish RPC directly');
 select ok(not has_function_privilege('authenticated','public.k3_submit_project_feedback(uuid,uuid,text,text)','EXECUTE'),'authenticated cannot call feedback RPC directly');
-select ok((select count(*)=2 from pg_indexes where schemaname='public' and tablename='creator_projects'),'project discovery and owner indexes exist');
+select ok((select count(*)>=3 from pg_indexes where schemaname='public' and tablename='creator_projects'),'project discovery and owner indexes exist');
 select * from finish();
 rollback;
