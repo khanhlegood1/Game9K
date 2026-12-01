@@ -197,7 +197,7 @@ test("preserves upload failure, cleans partial R2 objects and persists cleanup d
   assert.equal(result.status, "quarantined");
   assert.match(result.reason, /primary_upload_failure/);
   assert.equal(s3.state.deletes.length, 1);
-  assert.deepEqual(s3.state.deletes[0], [{ Key: prefix + "assets/game.js" }]);
+  assert.deepEqual(s3.state.deletes[0], [{ Key: prefix + "game.js" }]);
   assert.equal(supabase.state.updates.at(-1).values.status, "quarantined");
   assert.deepEqual(supabase.state.updates.at(-1).values.scan_report.cleanup_errors, ["cleanup_failed"]);
   assert.deepEqual(result.cleanupErrors, ["cleanup_failed"]);
