@@ -4,11 +4,22 @@
 
 The Studio application does not serve untrusted HTML5 build files. A logged-in developer requests a preview token from the Next.js API after the API verifies the developer role, game ownership and `preview_ready` version status.
 
-The API returns a five-minute signed capability URL on a dedicated wildcard subdomain, for example:
+The API returns a short-lived signed capability URL on a dedicated wildcard subdomain, for example:
 
-`https://g<game-id>.v<version-id>.e<expiry>.s<signature>.preview.game9k.com/index.html`
+`https://g<game-id>.v<version-id>.e<expiry>.p.s<signature>.preview.game9k.com/index.html`
 
-The Cloudflare Worker verifies the HMAC signature on every request, checks the current version status in Supabase, and reads only the corresponding prefix from the private inspected R2 bucket. The Worker serves assets on the preview origin with restrictive browser security headers. The main application never proxies or executes uploaded game code.
+The Cloudflare Worker verifies the HMAC signature on every request, checks the current version and publication/battle state in Supabase according to the token scope, and reads only the corresponding prefix from the private inspected R2 bucket. The Worker serves assets on the preview origin with restrictive browser security headers. The main application never proxies or executes uploaded game code.
+
+## Capability scopes and revocation
+
+The hostname signature binds the game ID, version ID, expiry and scope. The scope is not interchangeable:
+
+- **Developer (`p`):** the Studio API issues a five-minute capability after checking developer/admin role, game ownership and `preview_ready` status. The Worker rechecks that the version remains `preview_ready` on every asset request.
+- **Reviewer (`r`):** the review API issues a five-minute capability after checking reviewer/admin role, `in_review` status and that the reviewer is not the game owner. The Worker rechecks `in_review` on every asset request.
+- **Arena (`a`):** the Worker accepts capabilities for up to ten minutes and requires an allowed version lifecycle status plus at least one currently open battle for the same game that includes the version.
+- **Player (`l`):** the player URL helper issues a 30-minute capability. The Worker requires the version to remain `published` and verifies that the game's current `published_version_id` still points to that exact version on every asset request.
+
+The Worker rejects developer, reviewer and arena expiries more than ten minutes in the future, and player expiries more than 30 minutes in the future. Expired tokens are rejected. Version status changes, publication pointer changes and battle closure revoke the corresponding capability on subsequent requests.
 
 ## Browser isolation
 
@@ -16,7 +27,7 @@ The Studio embeds the preview in an iframe with:
 
 - `sandbox="allow-scripts allow-same-origin allow-pointer-lock"`
 - no `allow-top-navigation`, `allow-popups`, `allow-downloads` or form submission permission
-- `referrerpolicy="no-referrer")
+- `referrerpolicy="no-referrer"`
 - fullscreen permission only
 
 The preview origin is a separate origin from the GAME9K application. `allow-same-origin` is used so HTML5 games can load same-origin assets and use normal browser storage within their own isolated origin. It does not grant access to the parent application DOM or its host-only cookies.
@@ -51,10 +62,6 @@ The Worker also needs a private R2 binding to the inspected bucket. Its R2 token
 - Ensure the wildcard certificate covers the generated preview hostnames.
 - Set `PREVIEW_PARENT_ORIGINS` to the exact HTTPS Studio origins, comma-separated. No wildcard origins are accepted.
 
-## Revocation and expiration
-
-Preview capability hostnames expire after five minutes. The Worker also checks that the version remains in `preview_ready` on each asset request, so changing the version status revokes subsequent requests immediately. Browser responses are `no-store`.
-
 ## Deployment
 
 1. Apply the existing GAME9K database migrations, including the ZIP inspection migration.
@@ -63,6 +70,6 @@ Preview capability hostnames expire after five minutes. The Worker also checks t
 4. Deploy the Worker from `runtime/preview-worker`.
 5. Configure the web secrets and deploy the Next.js application.
 6. Test with a disposable HTML5 ZIP containing root `index.html`, one JS file and one image.
-7. Confirm that the preview loads, that the preview origin differs from the Studio origin, and that direct requests after expiry or version status change return 403/404.
+7. Confirm that the preview loads, that the preview origin differs from the Studio origin, and that direct requests after expiry or relevant version/publication/battle state changes are rejected.
 
 The repository changes do not deploy Cloudflare DNS, Worker secrets, R2 bindings or the production web application automatically.
