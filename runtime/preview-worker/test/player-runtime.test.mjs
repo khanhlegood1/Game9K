@@ -109,3 +109,48 @@ test("preview runtime rejects a signed hostname for another preview domain", asy
   const response = await worker.fetch(new Request(url), makeEnv(null));
   assert.equal(response.status, 403);
 });
+
+
+test("preview runtime returns a controlled 503 when inspected storage is unavailable", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 600;
+  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "player" }));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const target = new URL(String(input));
+    if (target.pathname === "/rest/v1/game_versions") return Response.json([{ status: "published", inspected_object_key: "games/" + gameId + "/versions/" + versionId + "/" }]);
+    if (target.pathname === "/rest/v1/games") return Response.json([{ id: gameId }]);
+    throw new Error("unexpected database request " + target.pathname);
+  };
+  const env = makeEnv(versionId);
+  env.INSPECTED_BUILDS.get = async () => { throw new Error("simulated R2 outage"); };
+  try {
+    const response = await worker.fetch(new Request(url), env);
+    assert.equal(response.status, 503);
+    assert.equal(await response.text(), "Preview storage is temporarily unavailable");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("preview runtime returns 404 when an inspected asset does not exist", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 600;
+  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, secret, scope: "player" }));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const target = new URL(String(input));
+    if (target.pathname === "/rest/v1/game_versions") return Response.json([{ status: "published", inspected_object_key: "games/" + gameId + "/versions/" + versionId + "/" }]);
+    if (target.pathname === "/rest/v1/games") return Response.json([{ id: gameId }]);
+    throw new Error("unexpected database request " + target.pathname);
+  };
+  const env = makeEnv(versionId);
+  env.INSPECTED_BUILDS.get = async () => null;
+  try {
+    const response = await worker.fetch(new Request(url), env);
+    assert.equal(response.status, 404);
+    assert.equal(await response.text(), "Preview asset not found");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
