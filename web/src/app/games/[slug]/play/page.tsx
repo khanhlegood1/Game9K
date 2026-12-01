@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createPreviewUrl } from "@/lib/preview/token";
+import { createPlayerPreviewUrl } from "@/lib/preview/token";
 import GamePlayer from "./GamePlayer";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +20,7 @@ export default async function GamePlayPage({ params }: { params: Promise<{ slug:
   if (!process.env.PREVIEW_SIGNING_SECRET || !process.env.PREVIEW_BASE_DOMAIN) {
     return <main className="site-shell"><p className="notice error">Game runtime is not configured.</p></main>;
   }
-  const expiresAt = Math.floor(Date.now() / 1000) + 1800;
-  const playUrl = createPreviewUrl(game.id, version.id, expiresAt, "player");
+  const playUrl = createPlayerPreviewUrl(game.id, version.id);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   let sessionId: string | null = null;
