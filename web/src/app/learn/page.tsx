@@ -24,7 +24,7 @@ export default async function LearnPage() {
  return <main className="site-shell learn-shell">
   <header className="topbar">
    <Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
-   <nav aria-label="Learning navigation"><Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/arena">ARENA</Link><Link href="/loyalty">LOYALTY</Link></nav>
+   <nav aria-label="Learning navigation"><Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/arena">ARENA</Link><Link href="/kinship">KINSHIP</Link><Link href="/loyalty">LOYALTY</Link></nav>
    <Link className="sign-in" href="/learn/me">MY LEARNING</Link>
   </header>
   <section className="studio-heading learn-heading">
