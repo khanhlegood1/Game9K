@@ -103,3 +103,19 @@ test("HEAD requests return a controlled 503 when R2 metadata lookup fails", asyn
     assert.deepEqual(calls, { get: 0, head: 1 });
   });
 });
+
+
+test("HEAD requests fail closed when R2 returns an invalid object size", async (t) => {
+  await withPublishedGame(t, async (url) => {
+    const { env } = makeEnv();
+    env.INSPECTED_BUILDS.head = async () => ({
+      size: -1,
+      httpEtag: '"invalid-size"',
+      writeHttpMetadata(headers) { headers.set("Content-Type", "text/html"); }
+    });
+    const response = await worker.fetch(new Request(url, { method: "HEAD" }), env);
+    assert.equal(response.status, 502);
+    assert.equal(response.headers.get("content-length"), null);
+    assert.equal(await response.text(), "Preview storage returned invalid object metadata");
+  });
+});
