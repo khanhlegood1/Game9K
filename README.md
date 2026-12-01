@@ -2,48 +2,53 @@
 
 **Learn through Play. Play to Create. Create the Future.**
 
-GAME9K is a curated educational game ecosystem combining a Netflix-style game discovery experience, Duolingo-inspired player loyalty, and a version-based game launchpad.
+GAME9K is a curated educational HTML5 game ecosystem: players discover and play reviewed games, follow structured learning paths, build with other learners, and publish creator projects.
 
 ## Product pillars
 
-- **PLAY** — curated educational game catalog, discovery, game details and browser play.
-- **LEARN** — structured learning paths and skill progression.
-- **LOYALTY** — XP, streaks, quests, badges and community progression.
-- **LAUNCHPAD** — funding rounds tied to specific game versions and delivery milestones.
-- **STUDIO** — developer submission, build/version management, review and release workflow.
+- **PLAY** — curated game discovery, game details and browser play.
+- **LEARN** — structured learning paths, objectives and validated progress.
+- **KINSHIP** — learning circles, team challenges and shared progress.
+- **KREATE** — creator project drafts, showcases and structured community feedback.
+- **LOYALTY** — server-validated XP and player progression.
+- **LAUNCHPAD** — version-linked programs, delivery milestones and evidence review. The current implementation does not accept payments, hold funds or issue financial/token rewards.
+- **STUDIO** — developer game submission, immutable builds, isolated previews, review, release and rollback.
 
 ## Culture framework
 
 - **K1 · KNOW** — Knowledge, Kreativity, Kuriosity (Individual).
 - **K2 · KINSHIP** — Kindness, Keep Promises, Kaizen (Team).
 - **K3 · KREATE** — Kinetic, Katalyst, Kingdom (Future).
+- **K4 · LAUNCHPAD** — milestone-based delivery and evidence.
 
-## Technical direction
+## Technical stack
 
-- Next.js + TypeScript
+- Next.js 16, React 19 and TypeScript
 - Supabase PostgreSQL, Auth and Row Level Security
-- Cloudflare R2 for immutable game builds
-- Isolated game-content origins and sandboxed iframes
-- Background workers for archive inspection, validation and analytics
-- Docker deployment, compatible with Coolify
+- Cloudflare R2 for private quarantine and inspected game builds
+- Cloudflare Worker on a dedicated preview origin, with sandboxed iframes
+- Node.js ZIP-inspection worker
+- GitHub Actions for web, worker, preview-runtime and database validation
 
-## Repository contents
+## Repository layout
 
-- `docs/` — product requirements, architecture, implementation status and acceptance checklist.
-- `app/`, `components/`, `lib/` — Next.js application and API foundation.
-- `supabase/migrations/` — database schema, RLS policies and seed data.
-- `prototype-v0.1/` — standalone interactive HTML prototype.
+- `web/` — Next.js application, server actions and API routes.
+- `worker/` — Node.js archive inspection worker.
+- `runtime/preview-worker/` — isolated Cloudflare game-preview runtime.
+- `supabase/migrations/` and `supabase/tests/` — ordered schema migrations and pgTAP tests.
+- `docs/` — product, architecture, operations and acceptance documentation.
+- Root `index.html` — static prototype deployed separately through GitHub Pages.
 
-## Important implementation boundaries
+## Security and product boundaries
 
-1. Creators cannot directly publish or replace the live game version.
-2. XP is issued by trusted server-side validation, not client-submitted balances.
-3. Every funding round references a specific game and game version.
-4. Game uploads must pass archive safety checks, technical validation and review before release.
-5. XP/loyalty records are separate from financial/funding ledgers.
+1. Game builds are immutable; creators cannot directly replace a live build.
+2. ZIPs enter private quarantine and must pass archive validation before isolated preview.
+3. Preview content runs on a separate origin and never receives the application session.
+4. XP is issued only from trusted server-side validation, not client-submitted balances.
+5. Launchpad currently records programs, milestones and evidence only. It does not implement payments, custody, investment, tokens, escrow, refunds or profit sharing.
 
-## Status
+## Current deployment status
 
-This repository captures the GAME9K product blueprint and MVP engineering foundation. External Supabase and Cloudflare credentials, production deployment, full archive scanning workers, payment processing and legal funding operations must be configured and validated separately.
+The repository contains application and worker implementations plus automated checks. External Supabase and Cloudflare resources still require provisioning and configuration. A green GitHub Pages deployment publishes the root static prototype; it does **not** deploy the Next.js application, database migrations, Node worker or Cloudflare preview Worker.
 
-See [MVP Specification](docs/MVP-SPEC.md), [Architecture](docs/ARCHITECTURE.md), [Implementation Status](docs/IMPLEMENTATION-STATUS.md), and [Acceptance Checklist](docs/ACCEPTANCE-CHECKLIST.md).
+See [Implementation Status](docs/IMPLEMENTATION-STATUS.md), [Deployment Readiness](docs/DEPLOYMENT-READINESS.md), [Architecture](docs/ARCHITECTURE.md), and [Acceptance Checklist](docs/ACCEPTANCE-CHECKLIST.md).
