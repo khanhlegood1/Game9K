@@ -31,11 +31,14 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
-    env:
-      PG_CONTAINER: ${{ job.services.postgres.id }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Resolve PostgreSQL service container
+        run: |
+          container_id="$(docker ps --filter "ancestor=postgres:15-bookworm" --format "{{.ID}}" | head -n 1)"
+          test -n "$container_id"
+          echo "PG_CONTAINER=$container_id" >> "$GITHUB_ENV"
       - name: Install pgTAP in the isolated PostgreSQL service
         run: |
           docker exec "$PG_CONTAINER" sh -lc "apt-get update && apt-get install -y postgresql-15-pgtap"
