@@ -23,6 +23,13 @@ function makeEnv(publishedPointer) {
           httpEtag: '"test-etag"',
           writeHttpMetadata(headers) { headers.set("Content-Type", "text/html"); }
         };
+      },
+      async head(key) {
+        assert.equal(key, "games/" + gameId + "/versions/" + versionId + "/index.html");
+        return {
+          httpEtag: '"test-etag"',
+          writeHttpMetadata(headers) { headers.set("Content-Type", "text/html"); }
+        };
       }
     },
     publishedPointer
