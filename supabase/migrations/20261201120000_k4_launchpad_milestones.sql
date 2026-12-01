@@ -69,6 +69,12 @@ create policy "Players read own Launchpad contributions" on public.launchpad_con
 -- Accepted evidence remains private to its author and admins in this release.
 -- All writes are performed by authenticated server actions and role-checked SECURITY DEFINER RPCs.
 
+create or replace function public.launchpad_server_time()
+returns timestamptz language sql stable security definer set search_path=''
+as $ select now(); $;
+revoke all on function public.launchpad_server_time() from public,anon,authenticated;
+grant execute on function public.launchpad_server_time() to service_role;
+
 create or replace function public.admin_save_launchpad_program(
  p_admin_id uuid,p_program_id uuid,p_slug text,p_title text,p_summary text,p_starts_at timestamptz,p_ends_at timestamptz
 ) returns uuid language plpgsql security definer set search_path=''
