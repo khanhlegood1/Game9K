@@ -5,8 +5,8 @@ const EXPIRY = /^[0-9]{10}$/;
 export function assertIsolatedPreviewDomain(appBaseDomain, previewBaseDomain) {
   const normalize = (value, name) => {
     if (typeof value !== "string") throw new Error(name + "_required");
-    const domain = value.trim().toLowerCase().replace(/\\.$/, "");
-    if (domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$/.test(domain)) {
+    const domain = value.trim().toLowerCase().replace(/\.$/, "");
+    if (domain.length > 253 || !/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)) {
       throw new Error("invalid_" + name.toLowerCase());
     }
     return domain;
@@ -87,8 +87,8 @@ export async function verifyPreviewHost(hostname, { baseDomain, appBaseDomain, s
 export function safeObjectPath(pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { throw new Error("invalid_asset_path"); }
-  if (decoded.includes("\\\\") || /[\\u0000-\\u001f\\u007f]/.test(decoded)) throw new Error("invalid_asset_path");
-  const trimmed = decoded.replace(/^\\/+/, "");
+  if (decoded.includes("\\") || /[\u0000-\u001f\u007f]/.test(decoded)) throw new Error("invalid_asset_path");
+  const trimmed = decoded.replace(/^\/+//, "");
   const value = trimmed || "index.html";
   const segments = value.split("/");
   if (segments.some((segment) => !segment || segment === "." || segment === "..")) throw new Error("invalid_asset_path");
