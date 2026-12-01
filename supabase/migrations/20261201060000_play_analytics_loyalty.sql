@@ -150,7 +150,7 @@ begin
  insert into public.daily_activity(player_id,activity_date,sessions_completed,active_seconds,xp_earned)
  values(p_player_id,v_day,case when v_active>=60 then 1 else 0 end,v_active,v_xp)
  on conflict(player_id,activity_date) do update set
- sessions_completed=public.daily_activity.sessions_completed+1,
+ sessions_completed=public.daily_activity.sessions_completed+excluded.sessions_completed,
  active_seconds=public.daily_activity.active_seconds+excluded.active_seconds,
  xp_earned=public.daily_activity.xp_earned+excluded.xp_earned;
  if v_xp>0 then insert into public.xp_ledger(player_id,session_id,xp,reason) values(p_player_id,p_session_id,v_xp,'validated_play_time'); end if;
