@@ -135,6 +135,9 @@ export default {
     headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
     headers.set("Accept-Ranges", "bytes");
+    // R2 metadata includes the full object size; expose it for ordinary GET
+    // and HEAD responses so clients can determine the representation length.
+    headers.set("Content-Length", String(object.size));
     if (assetPath.toLowerCase().endsWith(".html")) {
       headers.set("Content-Type", "text/html; charset=utf-8");
     }
