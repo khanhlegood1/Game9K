@@ -9,6 +9,29 @@ import {
 
 const LEASE_RENEW_INTERVAL_MS = 60_000;
 const LEASE_SECONDS = 300;
+const RETRY_BASE_SECONDS = 30;
+const RETRY_MAX_SECONDS = 900;
+
+function isTransientInspectionError(error) {
+  const pending = [error];
+  const seen = new Set();
+  while (pending.length) {
+    const current = pending.shift();
+    if (!current || typeof current !== "object" || seen.has(current)) continue;
+    seen.add(current);
+    if (current.$retryable) return true;
+    const status = Number(current.$metadata?.httpStatusCode ?? current.status ?? current.statusCode);
+    if (status === 408 || status === 425 || status === 429 || status >= 500) return true;
+    const code = String(current.code ?? current.name ?? "").toUpperCase();
+    if (/^(ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|EPIPE|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT|UND_ERR_SOCKET|TIMEOUTERROR)$/.test(code)) return true;
+    if (current.cause) pending.push(current.cause);
+  }
+  return false;
+}
+
+function retryDelaySeconds(attempts) {
+  return Math.min(RETRY_MAX_SECONDS, RETRY_BASE_SECONDS * (2 ** Math.max(0, attempts - 1)));
+}
 
 export function createInspectionWorker({ supabase, s3, quarantineBucket, inspectedBucket, limits }) {
   if (!supabase || !s3 || !quarantineBucket || !inspectedBucket || !limits) {
@@ -29,6 +52,18 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
     });
     if (error) throw error;
     if (data !== true) throw new Error("version_scan_lease_lost");
+  }
+
+  async function scheduleRetry(version, reason) {
+    const { data, error } = await supabase.rpc("schedule_upload_inspection_retry", {
+      p_version_id: version.version_id,
+      p_lease_token: version.scan_lease_token,
+      p_reason: reason.slice(0, 240)
+    });
+    if (error) throw error;
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result?.retry_scheduled) return null;
+    return result.retry_at;
   }
 
   async function setVersionResult(version, values) {
@@ -120,6 +155,28 @@ export function createInspectionWorker({ supabase, s3, quarantineBucket, inspect
         : [];
       // A stale worker must never overwrite the state owned by a newer lease.
       if (leaseError || message === "version_scan_lease_lost") throw error;
+      if (isTransientInspectionError(error) && cleanupErrors.length === 0) {
+        const retryAt = await scheduleRetry(version, message);
+        if (retryAt) {
+          return {
+            status: "retry_scheduled",
+            versionId: version.version_id,
+            reason: message,
+            retryAt,
+            retryDelaySeconds: retryDelaySeconds(version.scan_attempts)
+          };
+        }
+        // The retry RPC returns false when the lease was lost or the attempt budget was exhausted.
+        const { data: current, error: readError } = await supabase.from("game_versions")
+          .select("status, scan_report")
+          .eq("id", version.version_id)
+          .maybeSingle();
+        if (readError) throw readError;
+        if (current?.status === "quarantined") {
+          return { status: "quarantined", versionId: version.version_id, reason: message, cleanupErrors };
+        }
+        throw new Error("version_scan_lease_lost");
+      }
       try {
         await setVersionResult(version, {
           status: "quarantined",

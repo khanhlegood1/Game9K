@@ -58,7 +58,7 @@ function makeZip(entries) {
 }
 
 function createFakeSupabase(version, options = {}) {
-  const state = { rpcCalls: 0, renewCalls: 0, updates: [] };
+  const state = { rpcCalls: 0, renewCalls: 0, retryCalls: 0, updates: [] };
   return {
     state,
     async rpc(name, args) {
@@ -71,6 +71,15 @@ function createFakeSupabase(version, options = {}) {
         assert.equal(args.p_version_id, version.version_id);
         assert.equal(args.p_lease_token, "lease-token-001");
         return { data: options.renewLeaseResult ?? true, error: null };
+      }
+      if (name === "schedule_upload_inspection_retry") {
+        state.retryCalls += 1;
+        assert.equal(args.p_version_id, version.version_id);
+        assert.equal(args.p_lease_token, "lease-token-001");
+        return {
+          data: options.scheduleRetryResult ?? [{ retry_scheduled: false, retry_at: null }],
+          error: null
+        };
       }
       throw new Error("unexpected_rpc:" + name);
     },
@@ -108,6 +117,7 @@ function createFakeS3(archive, options = {}) {
       if (name === "GetObjectCommand") {
         state.gets += 1;
         assert.equal(command.input.Bucket, "quarantine-bucket");
+        if (options.getError) throw options.getError;
         return { Body: Readable.from([archive]), ContentLength: archive.length };
       }
       if (name === "PutObjectCommand") {
@@ -229,4 +239,36 @@ test("does not download or overwrite a job after its lease has been lost", async
   );
   assert.equal(s3.state.gets, 0);
   assert.equal(supabase.state.updates.length, 0);
+});
+
+
+test("schedules retry with bounded backoff for transient R2 failures", async () => {
+  const archive = makeZip([{ name: "index.html", data: "<html>ok</html>" }]);
+  const version = makeVersion(archive);
+  const supabase = createFakeSupabase(version, {
+    scheduleRetryResult: [{ retry_scheduled: true, retry_at: "2026-12-01T08:30:00Z" }]
+  });
+  const s3 = createFakeS3(archive, { getError: Object.assign(new Error("R2 temporarily unavailable"), { $metadata: { httpStatusCode: 503 } }) });
+
+  const result = await createWorker(supabase, s3).runOnce();
+
+  assert.equal(result.status, "retry_scheduled");
+  assert.equal(result.versionId, version.version_id);
+  assert.equal(result.retryAt, "2026-12-01T08:30:00Z");
+  assert.equal(result.retryDelaySeconds, 30);
+  assert.equal(supabase.state.retryCalls, 1);
+  assert.equal(supabase.state.updates.length, 0);
+});
+
+test("does not retry malformed archives or other permanent validation failures", async () => {
+  const archive = makeZip([{ name: "nested/index.html", data: "<html></html>" }]);
+  const version = makeVersion(archive);
+  const supabase = createFakeSupabase(version);
+  const s3 = createFakeS3(archive);
+
+  const result = await createWorker(supabase, s3).runOnce();
+
+  assert.equal(result.status, "quarantined");
+  assert.equal(supabase.state.retryCalls, 0);
+  assert.equal(supabase.state.updates.at(-1).values.status, "quarantined");
 });
