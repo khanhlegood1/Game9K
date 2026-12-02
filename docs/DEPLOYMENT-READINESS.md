@@ -64,7 +64,7 @@ The `zip-worker` Compose service requires:
 
 | Variable | Required | Purpose |
 |---|---:|---|
-| `SUPABASE_URL` | Yes | Same Supabase project URL |
+| `SUPABASE_URL` | Yes | Same project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Worker RPC/database access |
 | `R2_ACCOUNT_ID` | Yes | Cloudflare account ID |
 | `R2_ACCESS_KEY_ID` | Yes | R2 access key |
@@ -105,41 +105,45 @@ Cloudflare resources:
 
 ## 6. Supabase setup and migration order
 
-1. The hosted Supabase project named `Game9K` is active and currently records 29 applied migrations, through `require_clean_malware_scan_for_release`.
-2. Treat that hosted project as the configured database target, not as proof of a separate staging environment. Provision a dedicated non-production Supabase project before running destructive or malware/EICAR acceptance tests.
-3. Configure Auth email/password and the exact Site URL / allowed redirect URL for `/auth/callback` in the intended environment.
-4. Run the database/pgTAP suite against a fresh local PostgreSQL/Supabase test environment. GitHub Database CI uses a disposable PostgreSQL database; it does not migrate a hosted project.
-5. Verify the intended hosted project separately, including RLS and role behavior. The 29 applied migrations do not verify Auth settings, frontend connectivity, or end-to-end user flows.
-6. Confirm signup creates only the player role. Provision developer/admin roles through a trusted operator process; never expose role escalation to clients.
-7. Keep service-role credentials out of browser code and rotate any credential that may have been exposed.
+The hosted Supabase project named `Game9K` (project ref `xbhedfzeltohaommispc`, Singapore) is the single configured remote database for this deployment. Do not create or repurpose another hosted Supabase project as staging.
 
-Suggested local validation from the repository root, with Supabase CLI installed and local stack running:
+1. Develop schema changes locally and keep every committed schema change in a versioned migration under `supabase/migrations/`.
+2. Run the database/pgTAP suite against a fresh local Supabase/PostgreSQL test database. GitHub Database CI uses a disposable PostgreSQL database; it does not migrate the hosted project.
+3. Run local validation from the repository root, with Supabase CLI installed:
+   ```bash
+   supabase start
+   supabase db reset
+   supabase test db
+   ```
+4. Review migration SQL and security implications in a PR. Do not run destructive reset commands against the hosted project.
+5. After review/authorization, apply the approved migration sequence to remote project `xbhedfzeltohaommispc`, then verify the remote migration history, RLS, and Supabase advisors.
+6. Treat remote checks as verification of the configured database only. They do not prove Auth settings, frontend connectivity, R2, Worker, or end-to-end user flows.
+7. Configure Auth email/password and the exact Site URL / allowed redirect URL for `/auth/callback` in the intended environment.
+8. Confirm signup creates only the player role. Provision developer/admin roles through a trusted operator process; never expose role escalation to clients.
+9. Keep service-role credentials out of browser code and rotate any credential that may have been exposed.
 
-```bash
-supabase start
-supabase db reset
-supabase test db
-```
+### Test environment boundary
 
-Do not run destructive reset commands against a hosted production project.
+The single hosted `Game9K` project is not a disposable test environment. Run destructive tests, role-matrix fixtures, malware/EICAR samples, scanner-unavailable tests, and failure-injection tests only in local Supabase/PostgreSQL or disposable CI resources. Never upload EICAR or intentionally unsafe archives to the hosted project. Do not test destructive rollback or release-gate scenarios against live user data.
 
 ## 7. Release gates before production traffic
 
-- [ ] Staging Supabase migrations applied and database tests pass.
-- [ ] RLS verified as anon, player, developer, reviewer, admin and service role.
-- [ ] Signup, email confirmation, login, logout and role provisioning tested.
+- [ ] Local migration reset and complete database/pgTAP suite pass.
+- [ ] RLS verified in local/CI as anon, player, developer, reviewer, admin and service role.
+- [ ] Hosted Game9K migration history matches the reviewed migration set and Supabase advisors report no unresolved critical/warning findings.
+- [ ] Signup, email confirmation, login, logout and role provisioning tested in the intended app environment.
 - [ ] Web app deployed independently from GitHub Pages and uses the intended Supabase project.
 - [ ] R2 quarantine/inspected buckets are private; token permissions are least-privilege.
 - [ ] R2 CORS allows PUT only from exact web origins and required headers.
 - [ ] Quarantine lifecycle/retention policy is configured.
-- [ ] ZIP worker is running persistently and processes a disposable valid and invalid ZIP.
-- [ ] ClamAV signatures are loaded; staging clean ZIP, EICAR detection and scanner-unavailable retry tests pass; port 3310 remains private.
+- [ ] ZIP worker is running persistently and processes a disposable valid and invalid ZIP in local/staging infrastructure.
+- [ ] ClamAV signatures are loaded; clean ZIP, EICAR detection and scanner-unavailable retry tests pass in local/CI only; port 3310 remains private.
 - [ ] Database release gate rejects unscanned versions and permits only an explicit clean verdict.
 - [ ] `APP_BASE_DOMAIN` is the application registrable domain and `PREVIEW_BASE_DOMAIN` belongs to a separate registrable domain.
 - [ ] Preview Worker rejects same-site domain configuration; secrets, R2 binding, wildcard DNS, route and parent origins are correct.
 - [ ] A preview loads only from the isolated origin; expired/revoked capabilities stop serving assets.
-- [ ] Version review, publication and rollback are tested end-to-end.
-- [ ] K1 → K2 → K3 → K4 player journey is tested against staging data.
+- [ ] Version review, publication and rollback are tested end-to-end using disposable test data.
+- [ ] K1 → K2 → K3 → K4 player journey is tested against disposable test data.
 - [ ] Backups, monitoring, alerting, incident response and secret rotation are documented.
 
 ## 8. CI interpretation
