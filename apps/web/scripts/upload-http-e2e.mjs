@@ -19,7 +19,7 @@ async function createUser(email, password) {
     method: "POST", headers: authHeaders(service, { "Content-Type": "application/json" }),
     body: JSON.stringify({ email, password, email_confirm: true })
   });
-  assert.equal(result.response.status, 200, "admin user creation: " + JSON.stringify(result.data));
+  assert.ok(result.response.ok, "admin user creation: " + JSON.stringify(result.data));
   return result.data;
 }
 async function signIn(email, password) {
