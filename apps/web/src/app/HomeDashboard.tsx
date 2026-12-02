@@ -60,20 +60,20 @@ const pages: { id: PageKey; label: string }[] = [
 ];
 
 const categoryStyles: Record<string, { className: string; icon: string; label: string }> = {
-  math: { className: "math", icon: "🔢", label: "TOÁN HỌC" },
-  mathematics: { className: "math", icon: "🔢", label: "TOÁN HỌC" },
-  science: { className: "science", icon: "🔬", label: "KHOA HỌC" },
-  language: { className: "language", icon: "📚", label: "NGÔN NGỮ" },
-  logic: { className: "logic", icon: "🧩", label: "TƯ DUY" },
-  history: { className: "history", icon: "🏛️", label: "LỊCH SỬ" },
-  creative: { className: "creative", icon: "🎨", label: "SÁNG TẠO" },
-  coding: { className: "coding", icon: "💻", label: "LẬP TRÌNH" },
-  space: { className: "space", icon: "🪐", label: "KHÔNG GIAN" }
+  math: { className: "math", icon: "M", label: "Toán học" },
+  mathematics: { className: "math", icon: "M", label: "Toán học" },
+  science: { className: "science", icon: "S", label: "Khoa học" },
+  language: { className: "language", icon: "L", label: "Ngôn ngữ" },
+  logic: { className: "logic", icon: "T", label: "Tư duy" },
+  history: { className: "history", icon: "H", label: "Lịch sử" },
+  creative: { className: "creative", icon: "C", label: "Sáng tạo" },
+  coding: { className: "coding", icon: "D", label: "Lập trình" },
+  space: { className: "space", icon: "X", label: "Không gian" }
 };
 
 function categoryFor(value: string) {
   const key = value.toLowerCase();
-  return categoryStyles[key] ?? { className: "logic", icon: "🎮", label: value.toUpperCase() };
+  return categoryStyles[key] ?? { className: "logic", icon: "G", label: value };
 }
 
 function streakFrom(activity: LoyaltySummary["activity"]) {
@@ -192,9 +192,9 @@ export default function HomeDashboard({
           </div>
           <div className="dashboard-hero-art" aria-hidden="true">
             <div className="dashboard-orbit"><span /></div>
-            <div className="dashboard-float-card float-one">🧠 <b>Kỹ năng tư duy</b><small>Logic · K1 KNOW</small></div>
-            <div className="dashboard-float-card float-two">✦ <b>Học qua trải nghiệm</b><small>Curated game sessions</small></div>
-            <div className="dashboard-float-card float-three">🌱 <b>Tiến bộ mỗi ngày</b><small>KNOW · KINSHIP · KREATE</small></div>
+            <div className="dashboard-float-card float-one"><b>Kỹ năng tư duy</b><small>Logic · K1 Know</small></div>
+            <div className="dashboard-float-card float-two"><b>Học qua trải nghiệm</b><small>Curated game sessions</small></div>
+            <div className="dashboard-float-card float-three"><b>Tiến bộ mỗi ngày</b><small>Know · Kinship · Kreate</small></div>
           </div>
         </div>
 
