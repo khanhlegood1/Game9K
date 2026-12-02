@@ -56,7 +56,7 @@
 .worker-ops-worker>span:last-child{font-size:.65rem}
 .worker-ops-worker-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%}
 .worker-ops-worker-dot.is-online{background:var(--color-mint-deep);box-shadow:0 0 0 4px color-mix(in oklab,var(--color-mint-deep) 10%,transparent)}
-.worker-ops-worker-dot.is-stale{background:#ef7575;box-shadow:0 0 0 4px rgba(239,117,117,.1)}
+.worker-ops-worker-dot.is-stale{background:var(--color-accent-3);box-shadow:0 0 0 4px color-mix(in oklab,var(--color-accent-3) 10%,transparent)}
 
 .worker-ops-auto-refresh{margin-left:auto;color:var(--color-muted);font-size:.62rem;letter-spacing:.08em;white-space:nowrap}
 
@@ -69,5 +69,5 @@
 .verdict-clean{color:var(--mint,var(--color-mint-deep));border-color:color-mix(in oklab,var(--color-mint-deep) 30%,transparent)}
 .verdict-infected{color:var(--color-accent-3);border-color:color-mix(in oklab,var(--color-accent-3) 40%,transparent);background:color-mix(in oklab,var(--color-accent-3) 8%,transparent)}
 .verdict-not_configured,.verdict-unknown{color:var(--color-accent-deep);border-color:color-mix(in oklab,var(--color-accent) 30%,transparent)}
-.verdict-pending{color:var(--color-accent-2);border-color:rgba(169,197,239,.3)}
+.verdict-pending{color:var(--color-accent-2);border-color:color-mix(in oklab,var(--color-accent-2) 30%,transparent)}
 @media(max-width:760px){.worker-ops-malware-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
