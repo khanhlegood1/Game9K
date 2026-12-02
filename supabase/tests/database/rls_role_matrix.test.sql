@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(29);
 
 -- Grant only the SQL privileges needed to exercise row-level policies. These grants
 -- are transaction-local and do not change application/hosted-project privileges.
