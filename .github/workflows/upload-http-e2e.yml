@@ -133,6 +133,9 @@ jobs:
           R2_SECRET_ACCESS_KEY: game9k-ci-secret
           R2_BUCKET_QUARANTINE: game9k-quarantine-e2e
           R2_BUCKET_INSPECTED: game9k-inspected-e2e
+          PREVIEW_SIGNING_SECRET: game9k-disposable-preview-secret-32-bytes-minimum
+          PREVIEW_BASE_DOMAIN: game9k-preview.example
+          APP_BASE_DOMAIN: game9k.example
           CLAMD_HOST: 127.0.0.1
           CLAMD_PORT: "3310"
           CLAMD_TIMEOUT_MS: "120000"
