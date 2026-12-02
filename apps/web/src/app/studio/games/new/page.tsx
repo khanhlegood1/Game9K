@@ -19,8 +19,8 @@ export default async function NewGamePage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="site-shell studio-shell">
-      <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><Link className="button secondary" href="/studio/games">Back to games</Link></header>
-      <section className="studio-heading"><p className="eyebrow">NEW GAME · STEP 1</p><h1>Create a game</h1><p className="muted-copy">Set up the game profile first. Your live catalogue remains untouched until a version passes review.</p></section>
+      <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><Link className="button secondary" href="/studio/games">Back to games</Link></header>
+      <section className="studio-heading"><h1>Create a game</h1><p className="muted-copy">Set up the game profile first. Your live catalogue remains untouched until a version passes review.</p></section>
       {error && errors[error] ? <p className="notice error">{errors[error]}</p> : null}
       <form action={createGame} className="studio-form">
         <label>Game title<input name="title" required maxLength={100} placeholder="e.g. Number Quest" /></label>
@@ -32,7 +32,7 @@ export default async function NewGamePage({ searchParams }: { searchParams: Prom
           <label>Age rating<select name="age_rating" defaultValue="all"><option value="all">All ages</option><option value="3+">3+</option><option value="6+">6+</option><option value="9+">9+</option><option value="12+">12+</option><option value="16+">16+</option></select></label>
         </div>
         <label>Learning objectives <span className="muted-copy">(one per line, up to 10)</span><textarea name="learning_objectives" rows={4} placeholder={"Recognize number patterns\nPractice mental arithmetic"} /></label>
-        <div className="form-actions"><Link className="button secondary" href="/studio/games">Cancel</Link><button className="button primary" type="submit">Create draft game →</button></div>
+        <div className="form-actions"><Link className="button secondary" href="/studio/games">Cancel</Link><button className="button primary" type="submit">Create draft game</button></div>
       </form>
     </main>
   );

@@ -26,11 +26,10 @@ export default async function StudioGamesPage() {
   return (
     <main className="site-shell studio-shell">
       <header className="topbar">
-        <Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
+        <Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link>
         <Link className="button secondary" href="/studio">Studio overview</Link>
       </header>
       <section className="studio-heading">
-        <p className="eyebrow">CREATOR WORKSPACE</p>
         <div className="studio-heading-row"><div><h1>Your games</h1><p className="muted-copy">Manage your game records and prepare drafts for their first build.</p></div><Link className="button primary" href="/studio/games/new">＋ Create game</Link></div>
       </section>
       {error ? <p className="notice error">Could not load games. Check your Supabase connection and table policies.</p> : null}

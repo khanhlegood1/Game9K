@@ -21,11 +21,10 @@ export default async function StudioPage({ searchParams }: {
   return (
     <main className="site-shell studio-shell">
       <header className="topbar">
-        <Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
+        <Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link>
         <form action={signOut}><button className="button secondary" type="submit">Sign out</button></form>
       </header>
       <section className="culture-panel studio-welcome">
-        <p className="eyebrow">CREATOR WORKSPACE · EARLY ACCESS</p>
         <h2>Welcome, {displayName}.</h2>
         <p className="muted-copy">Create and manage your game records. Every game starts as a private draft; publishing requires a reviewed, approved build.</p>
         {query.error === "developer-access" ? <p className="notice">Developer access is approval-only. Your account currently has player access; contact the GAME9K team for creator review.</p> : null}
@@ -34,7 +33,7 @@ export default async function StudioPage({ searchParams }: {
           {canCreate ? <><Link className="button primary" href="/studio/games/new">＋ Create a game</Link><Link className="button secondary" href="/studio/games">Manage games</Link><Link className="button secondary" href="/arena">Playtest Arena</Link><Link className="button secondary" href="/loyalty">Player Loyalty</Link>{canAdmin ? <><Link className="button secondary" href="/admin/curriculum">Curriculum Studio</Link><Link className="button secondary" href="/admin/knowledge">Knowledge Studio</Link></> : null}</> : <span className="muted-copy">Creator tools are available to approved developer accounts.</span>}
         </div>
       </section>
-      <section className="studio-stats"><div><span className="eyebrow">YOUR GAMES</span><strong>{count ?? 0}</strong><span className="muted-copy">Game records owned by you</span></div><div><span className="eyebrow">PUBLISHING</span><strong>Review first</strong><span className="muted-copy">No direct client-side publishing</span></div><div><span className="eyebrow">BUILDS</span><strong>Next</strong><span className="muted-copy">Secure ZIP upload pipeline</span></div></section>
+      <section className="studio-stats"><div><span className="eyebrow">Your Games</span><strong>{count ?? 0}</strong><span className="muted-copy">Game records owned by you</span></div><div><span className="eyebrow">Publishing</span><strong>Review first</strong><span className="muted-copy">No direct client-side publishing</span></div><div><span className="eyebrow">Builds</span><strong>Next</strong><span className="muted-copy">Secure ZIP upload pipeline</span></div></section>
     </main>
   );
 }
