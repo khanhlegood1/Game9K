@@ -20,7 +20,7 @@ test("writes and refreshes the worker heartbeat", async () => {
     assert.match(value, /^\d+$/);
     assert.ok(Number(value) > 0);
   } finally {
-    stop();
+    await stop();
     await rm(directory, { recursive: true, force: true });
   }
 });
@@ -47,7 +47,7 @@ test("reports remote heartbeat without overlapping slow callbacks", async () => 
     assert.ok(calls >= 2, "remote heartbeat resumes after the previous callback completes");
   } finally {
     release();
-    stop();
+    await stop();
     await rm(directory, { recursive: true, force: true });
   }
 });
@@ -68,7 +68,7 @@ test("remote heartbeat failures do not interrupt local liveness", async () => {
     }
     assert.match(value, /^\d+$/);
   } finally {
-    stop();
+    await stop();
     await rm(directory, { recursive: true, force: true });
   }
 });
