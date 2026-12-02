@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { S3Client, CreateBucketCommand, PutObjectCommand, GetObjectCommand, DeleteBucketCommand, DeleteObjectsCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { createInspectionWorker } from "../src/worker-core.mjs";
 import { DEFAULT_LIMITS } from "../src/archive-policy.mjs";
@@ -55,31 +56,112 @@ function makeZip(entries) {
   return Buffer.concat([localData, directory, end]);
 }
 
-function fakeSupabase(versionId, uploadArchive, objectKey = "quarantine/build.zip") {
-  const state = { update: null, renewals: 0 };
+const pgContainer = process.env.PG_CONTAINER;
+
+function sqlLiteral(value) {
+  return "'" + String(value).replaceAll("'", "''") + "'";
+}
+
+function sqlValue(value) {
+  if (value === null || value === undefined) return "null";
+  if (typeof value === "number") return String(value);
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "object") return sqlLiteral(JSON.stringify(value)) + "::jsonb";
+  return sqlLiteral(value);
+}
+
+function runPostgres(sql) {
+  if (!pgContainer) throw new Error("PG_CONTAINER is required for the PostgreSQL-backed worker integration");
+  return execFileSync("docker", [
+    "exec", "-i", pgContainer, "psql", "-X", "-qAt",
+    "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "game9k_test"
+  ], { input: sql, encoding: "utf8" }).trim();
+}
+
+function seedUpload({ gameId, versionId, objectKey, archive, slug }) {
+  const ownerId = "123e4567-e89b-42d3-a456-426614174099";
+  runPostgres(`
+    insert into auth.users (id) values (${sqlLiteral(ownerId)}) on conflict (id) do nothing;
+    insert into public.user_roles (user_id, role)
+      values (${sqlLiteral(ownerId)}, 'developer') on conflict do nothing;
+    insert into public.games (id, owner_id, slug, title, status)
+      values (${sqlLiteral(gameId)}, ${sqlLiteral(ownerId)}, ${sqlLiteral(slug)}, 'Worker integration fixture', 'draft');
+    insert into public.game_versions (
+      id, game_id, version_number, status, original_object_key,
+      original_filename, upload_expected_size_bytes, upload_expires_at
+    ) values (
+      ${sqlLiteral(versionId)}, ${sqlLiteral(gameId)}, 1, 'upload_pending',
+      ${sqlLiteral(objectKey)}, 'build.zip', ${archive.length}, now() + interval '15 minutes'
+    );
+    select * from public.finalize_game_upload(${sqlLiteral(versionId)});
+  `);
+}
+
+function readVersion(versionId) {
+  const row = runPostgres(`select to_jsonb(gv)::text from public.game_versions gv where gv.id = ${sqlLiteral(versionId)};`);
+  if (!row) throw new Error("integration_version_not_found:" + versionId);
+  return JSON.parse(row);
+}
+
+function createPostgresSupabase() {
+  const state = { renewals: 0 };
   return {
     state,
-    async rpc(name, args) {
+    async rpc(name, args = {}) {
       if (name === "claim_next_upload_for_inspection") {
-        return { data: [{ version_id: versionId, game_id: "123e4567-e89b-42d3-a456-426614174000", original_object_key: objectKey, upload_expected_size_bytes: uploadArchive.length, scan_lease_token: "ci-lease", scan_attempts: 1 }], error: null };
+        const output = runPostgres("select coalesce(json_agg(to_jsonb(claimed)), '[]'::json)::text from public.claim_next_upload_for_inspection() as claimed;");
+        return { data: JSON.parse(output), error: null };
       }
       if (name === "renew_upload_inspection_lease") {
-        assert.equal(args.p_version_id, versionId);
+        const output = runPostgres(`select public.renew_upload_inspection_lease(
+          ${sqlLiteral(args.p_version_id)}::uuid,
+          ${sqlLiteral(args.p_lease_token)}::uuid,
+          ${Number(args.p_lease_seconds || 300)}
+        )::text;`);
+        if (output !== "true" && output !== "false") {
+          throw new Error("unexpected_postgres_lease_boolean:" + output);
+        }
         state.renewals += 1;
-        return { data: true, error: null };
+        return { data: output === "true", error: null };
       }
-      throw new Error("unexpected_rpc:" + name);
+      if (name === "schedule_upload_inspection_retry") {
+        const output = runPostgres(`select coalesce(json_agg(to_jsonb(retry_result)), '[]'::json)::text
+          from public.schedule_upload_inspection_retry(
+            ${sqlLiteral(args.p_version_id)}::uuid,
+            ${sqlLiteral(args.p_lease_token)}::uuid,
+            ${sqlLiteral(args.p_reason)}
+          ) as retry_result;`);
+        return { data: JSON.parse(output), error: null };
+      }
+      throw new Error("unexpected_postgres_rpc:" + name);
     },
     from(table) {
-      assert.equal(table, "game_versions");
-      let values;
+      if (table !== "game_versions") throw new Error("unexpected_postgres_table:" + table);
+      let values = null;
+      const filters = {};
+      let selected = "*";
       const query = {
         update(input) { values = input; return query; },
-        eq() { return query; },
-        select() { return query; },
+        select(columns = "*") { selected = columns; return query; },
+        eq(column, value) {
+          if (!["id", "status", "scan_lease_token"].includes(column)) throw new Error("unsafe_postgres_filter:" + column);
+          filters[column] = value;
+          return query;
+        },
         async maybeSingle() {
-          state.update = values;
-          return { data: { id: versionId }, error: null };
+          const where = Object.entries(filters).map(([key, value]) => `gv.${key} = ${sqlValue(value)}`).join(" and ");
+          const predicate = where ? " where " + where : "";
+          if (values) {
+            const allowed = new Set(["status", "scan_lease_token", "scan_lease_expires_at", "original_sha256", "inspected_object_key", "manifest", "scan_report", "scan_next_attempt_at", "scan_attempts", "scan_started_at"]);
+            const assignments = Object.entries(values).map(([key, value]) => {
+              if (!allowed.has(key)) throw new Error("unsafe_postgres_update:" + key);
+              return `${key} = ${sqlValue(value)}`;
+            }).join(", ");
+            const output = runPostgres(`update public.game_versions gv set ${assignments}${predicate} returning to_jsonb(gv)::text;`);
+            return { data: output ? JSON.parse(output) : null, error: null };
+          }
+          const output = runPostgres(`select to_jsonb(gv)::text from public.game_versions gv${predicate} limit 1;`);
+          return { data: output ? JSON.parse(output) : null, error: null };
         }
       };
       return query;
@@ -120,7 +202,8 @@ try {
     ContentType: "application/zip"
   }));
 
-  const supabase = fakeSupabase(versionId, archive);
+  seedUpload({ gameId, versionId, objectKey: "quarantine/build.zip", archive, slug: "worker-integration-clean" });
+  const supabase = createPostgresSupabase();
   const malwareScanner = createClamdScanner({
     host: process.env.CLAMD_HOST || "127.0.0.1",
     port: Number(process.env.CLAMD_PORT || 3310),
@@ -136,13 +219,14 @@ try {
   });
   const result = await worker.runOnce();
   assert.deepEqual(result, { status: "preview_ready", versionId });
+  const cleanVersion = readVersion(versionId);
   assert.equal(supabase.state.renewals, 1);
-  assert.equal(supabase.state.update.status, "preview_ready");
-  assert.equal(supabase.state.update.scan_report.malware_scan, "clean");
-  assert.equal(supabase.state.update.original_sha256, createHash("sha256").update(archive).digest("hex"));
-  assert.equal(supabase.state.update.manifest.files.length, 2);
+  assert.equal(cleanVersion.status, "preview_ready");
+  assert.equal(cleanVersion.scan_report.malware_scan, "clean");
+  assert.equal(cleanVersion.original_sha256, createHash("sha256").update(archive).digest("hex"));
+  assert.equal(cleanVersion.manifest.files.length, 2);
 
-  for (const file of supabase.state.update.manifest.files) {
+  for (const file of cleanVersion.manifest.files) {
     const key = "games/" + gameId + "/versions/" + versionId + "/" + file.path;
     const object = await client.send(new GetObjectCommand({ Bucket: inspectedBucket, Key: key }));
     const bytes = Buffer.from(await object.Body.transformToByteArray());
@@ -163,11 +247,9 @@ try {
     ContentType: "application/zip"
   }));
 
-  const rejectedSupabase = fakeSupabase(
-    rejectedVersionId,
-    rejectedArchive,
-    "quarantine/invalid-build.zip"
-  );
+  const rejectedGameId = "123e4567-e89b-42d3-a456-426614174003";
+  seedUpload({ gameId: rejectedGameId, versionId: rejectedVersionId, objectKey: "quarantine/invalid-build.zip", archive: rejectedArchive, slug: "worker-integration-invalid" });
+  const rejectedSupabase = createPostgresSupabase();
   const rejectedWorker = createInspectionWorker({
     supabase: rejectedSupabase,
     s3: client,
@@ -180,12 +262,13 @@ try {
 
   assert.equal(rejected.status, "quarantined");
   assert.match(rejected.reason, /root_index_html_missing/);
-  assert.equal(rejectedSupabase.state.update.status, "quarantined");
-  assert.equal(rejectedSupabase.state.update.scan_report.status, "rejected");
+  const rejectedVersion = readVersion(rejectedVersionId);
+  assert.equal(rejectedVersion.status, "quarantined");
+  assert.equal(rejectedVersion.scan_report.status, "rejected");
 
   const inspectedObjects = await client.send(new ListObjectsV2Command({
     Bucket: inspectedBucket,
-    Prefix: "games/" + gameId + "/versions/" + rejectedVersionId + "/"
+    Prefix: "games/" + rejectedGameId + "/versions/" + rejectedVersionId + "/"
   }));
   assert.equal(
     inspectedObjects.Contents?.length ?? 0,
