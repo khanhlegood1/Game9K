@@ -1,3 +1,5 @@
+/* Game9K / Hallmark Hum v2.0.0 | theme: Hum | scope: home dashboard */
+/* Critique: keep this stylesheet scoped to home dashboard; use shared Hum tokens for colour, type and surfaces, and preserve accessible responsive behaviour. */
 /* GAME9K MVP dashboard — visual language adapted from the approved index.html prototype */
 .dashboard-shell{max-width:1510px;margin:0 auto;padding:0 42px;min-height:100vh}
 .dashboard-topbar{height:80px;display:flex;align-items:center;gap:30px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(9,13,22,.9);backdrop-filter:blur(18px);z-index:30}

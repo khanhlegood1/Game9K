@@ -1,3 +1,5 @@
+/* Game9K / Hallmark Hum v2.0.0 | theme: Hum | scope: hum operations */
+/* Critique: keep this stylesheet scoped to hum operations; use shared Hum tokens for colour, type and surfaces, and preserve accessible responsive behaviour. */
 
 /* Hallmark Hum: Arena, review and admin workspaces */
 .arena-shell .studio-heading,.admin-curriculum-shell .studio-heading{padding:48px 0 26px}
