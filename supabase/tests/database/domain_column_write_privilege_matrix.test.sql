@@ -34,7 +34,7 @@ select ok(not exists (
   ]) as target(relid)
   join pg_attribute a on a.attrelid=target.relid
   where a.attnum > 0 and not a.attisdropped
-    and has_column_privilege('anon', a.attrelid, a.attnum, 'INSERT')
+    and has_column_privilege('anon', a.attrelid, a.attname, 'INSERT')
 ), 'anon has no column-level INSERT grants on sensitive domain tables');
 
 select ok(not exists (
@@ -65,7 +65,7 @@ select ok(not exists (
   ]) as target(relid)
   join pg_attribute a on a.attrelid=target.relid
   where a.attnum > 0 and not a.attisdropped
-    and has_column_privilege('anon', a.attrelid, a.attnum, 'UPDATE')
+    and has_column_privilege('anon', a.attrelid, a.attname, 'UPDATE')
 ), 'anon has no column-level UPDATE grants on sensitive domain tables');
 
 select ok(not exists (
@@ -96,7 +96,7 @@ select ok(not exists (
   ]) as target(relid)
   join pg_attribute a on a.attrelid=target.relid
   where a.attnum > 0 and not a.attisdropped
-    and has_column_privilege('authenticated', a.attrelid, a.attnum, 'INSERT')
+    and has_column_privilege('authenticated', a.attrelid, a.attname, 'INSERT')
 ), 'authenticated has no column-level INSERT grants on sensitive domain tables');
 
 select ok(not exists (
@@ -127,7 +127,7 @@ select ok(not exists (
   ]) as target(relid)
   join pg_attribute a on a.attrelid=target.relid
   where a.attnum > 0 and not a.attisdropped
-    and has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE')
+    and has_column_privilege('authenticated', a.attrelid, a.attname, 'UPDATE')
 ), 'authenticated has no column-level UPDATE grants on sensitive domain tables');
 
 select * from finish();
