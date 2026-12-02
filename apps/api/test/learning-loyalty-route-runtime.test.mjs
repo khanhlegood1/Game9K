@@ -58,6 +58,7 @@ function enrollmentSetup({ user = { id: playerId }, rpcData = enrollmentId, rpcE
       validWebOrigin(req) { return req.headers.origin === "https://game9k.test"; },
       param(req, name) { const value = req.query[name]; return typeof value === "string" ? value : null; },
       uuid(value) { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); },
+      reply(res, status, payload) { res.setHeader("Cache-Control", "no-store"); return res.status(status).json(payload); },
       currentUser: async () => { calls.currentUser++; return user; },
       admin() { calls.admin++; return db; }
     }
@@ -101,6 +102,7 @@ function loyaltySetup({ user = { id: playerId, email: "player@example.test" }, x
         return false;
       },
       currentUser: async () => { calls.currentUser++; return user; },
+      reply(res, status, payload) { res.setHeader("Cache-Control", "no-store"); return res.status(status).json(payload); },
       admin() { calls.admin++; return db; }
     }
   };
