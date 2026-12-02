@@ -72,8 +72,10 @@ export default async function HomePage() {
         .in("program_id", programIds).in("status", ["open", "closed", "completed"])
       : { data: [] as MilestoneRow[] };
 
-    // Launchpad's live-window badge is optional; never block the public catalog on its clock RPC.
-    let now: number | null = null;
+    // The dashboard's core catalog must not depend on the optional Launchpad clock RPC.
+    // This is a request-scoped Server Component; the fallback is intentionally evaluated per request.
+    // eslint-disable-next-line react-hooks/purity
+    let now = Date.now();
     try {
       const clockResult = await admin.rpc("launchpad_server_time");
       const serverTime = Date.parse(String(clockResult.data || ""));
