@@ -171,9 +171,9 @@ try {
   assert.equal(previewResponse.response.status,200,"owner preview token: "+JSON.stringify(previewResponse.data));
   const previewNow=Math.floor(Date.now()/1000);
   assert.ok(previewResponse.data.expiresAt>previewNow&&previewResponse.data.expiresAt<=previewNow+300,"developer preview capability must be short-lived");
-  const nonOwnerPreview=await postJson("/api/studio/versions/"+versionId+"/preview",otherSession,{});
+  const nonOwnerPreview=await request(web+"/api/studio/versions/"+versionId+"/preview",{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(otherSession)}});
   assert.equal(nonOwnerPreview.response.status,403,"non-owner developer must not obtain a preview capability");
-  const playerPreviewDenied=await postJson("/api/studio/versions/"+versionId+"/preview",playerSession,{});
+  const playerPreviewDenied=await request(web+"/api/studio/versions/"+versionId+"/preview",{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(playerSession)}});
   assert.equal(playerPreviewDenied.response.status,403,"player must not obtain a developer preview capability");
   storageClient=new S3Client({region:workerEnv.R2_REGION,endpoint:workerEnv.R2_ENDPOINT,forcePathStyle:true,credentials:{accessKeyId:workerEnv.R2_ACCESS_KEY_ID,secretAccessKey:workerEnv.R2_SECRET_ACCESS_KEY}});
   const inspectedBinding={
