@@ -246,13 +246,13 @@ export default function HomeDashboard({
         const value = node.nodeValue ?? "";
         const trimmed = value.trim();
         const replacement = dictionary[trimmed];
-        if (replacement) node.nodeValue = value.replace(trimmed, replacement);
+        if (replacement && replacement !== trimmed) node.nodeValue = value.replace(trimmed, replacement);
       }
       root.querySelectorAll<HTMLElement>("input[placeholder], [aria-label], [title]").forEach((element) => {
         if (element.closest("[data-no-translate]")) return;
         for (const attribute of ["placeholder", "aria-label", "title"] as const) {
           const value = element.getAttribute(attribute);
-          if (value && dictionary[value]) element.setAttribute(attribute, dictionary[value]);
+          if (value && dictionary[value] && dictionary[value] !== value) element.setAttribute(attribute, dictionary[value]);
         }
       });
     };
