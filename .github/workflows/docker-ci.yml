@@ -68,7 +68,7 @@ jobs:
           push: false
           tags: game9k-zip-worker:ci
 
-  worker-minio-integration:
+  worker-s3-integration:
     runs-on: ubuntu-latest
     env:
       S3_ENDPOINT: http://127.0.0.1:4566
@@ -86,15 +86,15 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Start disposable LocalStack S3
         run: docker run -d --name game9k-localstack -p 4566:4566 -e SERVICES=s3 -e AWS_DEFAULT_REGION=us-east-1 -e PERSISTENCE=0 localstack/localstack:3.8.1
-      - name: Wait for MinIO readiness
+      - name: Wait for LocalStack readiness
         run: |
           node --input-type=module -e 'for (let i = 0; i < 40; i++) { try { const r = await fetch("http://127.0.0.1:4566/_localstack/health"); if (r.ok) process.exit(0); } catch {} await new Promise((resolve) => setTimeout(resolve, 1500)); } throw new Error("MinIO did not become ready");'
       - name: Run worker unit tests
         working-directory: worker
         run: npm test
-      - name: Exercise real S3-compatible storage through worker pipeline
+      - name: Exercise S3-compatible storage through worker pipeline
         working-directory: worker
-        run: npm run test:minio:integration
+        run: npm run test:s3:integration
       - name: Stop disposable MinIO
         if: always()
         run: docker rm -f game9k-localstack || true
