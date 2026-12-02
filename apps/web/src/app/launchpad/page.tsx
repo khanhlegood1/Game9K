@@ -64,7 +64,7 @@ export default async function LaunchpadPage({searchParams}:{searchParams:Promise
      {prior?<p className="launchpad-submitted-state">Your submission: <strong>{prior}</strong></p>:active&&canSubmit?<form action={submitLaunchpadContribution} className="launchpad-submit-form"><input type="hidden" name="milestone_id" value={m.id}/><label>Evidence URL<input type="url" name="evidence_url" required pattern="https://.*" maxLength={2048} placeholder="https://..." /></label><label>What did you deliver?<textarea name="note" required minLength={10} maxLength={1200} rows={3} placeholder="Describe your contribution and how it meets the milestone."/></label><button className="button primary" type="submit">Submit evidence</button></form>:active&&!user?<p className="launchpad-login-prompt"><Link href="/login">Sign in</Link> to submit evidence.</p>:active?<p className="launchpad-login-prompt">A player account is required to submit evidence.</p>:null}
     </article>;
    })}</div>
-  </section>):<section className="launchpad-empty"><span className="arena-mark">K4</span><h2>No published programs yet.</h2><p>Launchpad programs and milestones will appear here when the GAME9K team publishes them.</p></section>}
+  </section>):<section className="launchpad-empty"><h2>No published programs yet.</h2><span className="arena-mark" aria-hidden="true">K4</span><p>Launchpad programs and milestones will appear here when the GAME9K team publishes them.</p></section>}
   <p className="launchpad-footnote">Launchpad currently records evidence submissions and administrative reviews only. It does not hold funds, promise financial returns, distribute tokens, or automatically grant rewards.</p>
  </main>;
 }

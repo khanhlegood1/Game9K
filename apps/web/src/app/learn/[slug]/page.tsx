@@ -49,7 +49,7 @@ export default async function LearningPathPage({ params }: { params: Promise<{ s
      const complete = completedIds.has(step.id);
      return <article className={"learn-step-card"+(complete?" is-complete":"")} key={step.id}>
       <div className="learn-step-number">{complete?"✓":String(index+1).padStart(2,"0")}</div>
-      <div className="learn-step-copy"><div className="learn-step-meta"><span>STEP {index+1}</span><span>{Math.ceil(step.minimum_active_seconds/60)} MIN VALIDATED PLAY</span></div><h3>{step.title}</h3><p>{step.objective}</p><small>Game: {game.title}</small></div>
+      <div className="learn-step-copy"><h3>{step.title}</h3><div className="learn-step-meta"><span>Step {index+1}</span><span>{Math.ceil(step.minimum_active_seconds/60)} min validated play</span></div><p>{step.objective}</p><small>Game: {game.title}</small></div>
       <Link className="button secondary learn-step-action" href={"/games/"+game.slug+"/play"}>{complete?"Play again":"Play game"}</Link>
      </article>;
     })}

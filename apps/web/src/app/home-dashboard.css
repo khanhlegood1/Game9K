@@ -95,7 +95,7 @@
 .dashboard-level-main{display:flex;align-items:center;gap:15px}
 .dashboard-level-icon{width:64px;height:64px;display:grid;place-items:center;border-radius:19px;background:var(--color-accent);color:var(--color-sugar);font-size:25px;font-weight:950}
 .dashboard-level-main h2{margin:4px 0 0;font-size:22px}.dashboard-level-main p{margin:2px 0;color:var(--color-paper);font-size:11px}
-.dashboard-pill{display:inline-flex;padding:5px 8px;border-radius:30px;background:color-mix(in oklab,var(--color-mint) 11%,transparent);color:var(--color-mint);font-size:8px;font-weight:900;letter-spacing:.1em}
+.dashboard-pill{display:inline-flex;padding:5px 8px;border-radius:30px;background:color-mix(in oklab,var(--color-mint) 11%,transparent);color:var(--color-mint);font-size:8px;font-weight:900;letter-spacing:0}
 .dashboard-xp-track{height:8px;overflow:hidden;border-radius:30px;background:color-mix(in oklab,var(--color-paper) 12.5%,transparent)}
 .dashboard-xp-track span{display:block;height:100%;border-radius:30px;background:var(--color-mint-deep)}
 .dashboard-level-card>.dashboard-xp-track{margin-top:22px;height:10px}
