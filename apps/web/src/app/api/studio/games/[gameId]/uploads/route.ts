@@ -47,6 +47,30 @@ export async function POST(request: Request, context: { params: Promise<{ gameId
     }
 
     const admin = createAdminClient();
+    const { data: quotaRows, error: quotaError } = await admin.rpc("consume_game_upload_quota", {
+      p_owner_id: user.id
+    });
+    const quota = Array.isArray(quotaRows) ? quotaRows[0] : null;
+    if (quotaError || !quota) {
+      console.error("consume_game_upload_quota failed", quotaError?.message);
+      return NextResponse.json({ error: "Upload service is temporarily unavailable." }, { status: 503 });
+    }
+    if (!quota.allowed) {
+      return NextResponse.json({
+        error: quota.reason === "pending_upload_limit"
+          ? "You already have the maximum number of pending uploads."
+          : "Upload rate limit reached. Please try again later.",
+        code: quota.reason,
+        retryAfterSeconds: quota.retry_after_seconds
+      }, {
+        status: 429,
+        headers: {
+          "Cache-Control": "no-store",
+          "Retry-After": String(quota.retry_after_seconds)
+        }
+      });
+    }
+
     const { data: rawIntent, error } = await admin.rpc("create_game_upload_intent", {
       p_game_id: gameId,
       p_owner_id: user.id,
