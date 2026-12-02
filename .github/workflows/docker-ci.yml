@@ -7,6 +7,7 @@ on:
       - "apps/web/**"
       - "web/**"
       - "worker/**"
+      - "supabase/**"
       - "docker-compose.yml"
       - ".dockerignore"
       - ".github/workflows/docker-ci.yml"
@@ -77,6 +78,19 @@ jobs:
         image: clamav/clamav:stable
         ports:
           - 3310:3310
+      postgres:
+        image: postgres:15-bookworm
+        env:
+          POSTGRES_DB: game9k_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d game9k_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       CLAMD_HOST: 127.0.0.1
       CLAMD_PORT: "3310"
@@ -95,6 +109,18 @@ jobs:
       - name: Install worker dependencies
         working-directory: worker
         run: npm install --no-audit --no-fund
+      - name: Bootstrap disposable PostgreSQL and apply Game9K migrations
+        run: |
+          set -euo pipefail
+          container_id="$(docker ps --filter "ancestor=postgres:15-bookworm" --format "{{.ID}}" | head -n 1)"
+          test -n "$container_id"
+          echo "PG_CONTAINER=$container_id" >> "$GITHUB_ENV"
+          docker exec -i "$container_id" psql -v ON_ERROR_STOP=1 -U postgres -d game9k_test < supabase/tests/bootstrap.sql
+          for migration in supabase/migrations/*.sql; do
+            echo "::group::Apply $migration"
+            docker exec -i "$container_id" psql -X -v ON_ERROR_STOP=1 -U postgres -d game9k_test < "$migration"
+            echo "::endgroup::"
+          done
       # Pin the public amd64 image digest so CI does not depend on a floating tag.
       - name: Start disposable MinIO S3
         run: docker run -d --name game9k-minio -p 9000:9000 -e MINIO_ROOT_USER=game9k-ci -e MINIO_ROOT_PASSWORD=game9k-ci-secret ghcr.io/coollabsio/minio:latest@sha256:4f75fd76598afa23919555d1363e1fb13c632d9bcd4ce8edcf21d3cca2ed0579 server /data --console-address ":9001"
