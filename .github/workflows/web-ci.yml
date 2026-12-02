@@ -36,6 +36,14 @@ jobs:
         run: npm install
       - name: Theme9K Hum design guardrails
         run: npm run design:check
+      - name: Checkout pinned Theme9K Hallmark checker
+        uses: actions/checkout@v4
+        with:
+          repository: khanhlegood2/Theme9K
+          ref: d0c87b1ae5a438892e1b674ded4a7c2ef1b2d9aa
+          path: .theme9k
+      - name: Run upstream Theme9K Floor gates
+        run: node ../../.theme9k/skills/hallmark/scripts/sloplint.mjs src/app --tier floor --scope app --genre playful --json
       - name: Type check
         run: npm run typecheck
       - name: Lint
