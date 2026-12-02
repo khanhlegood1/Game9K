@@ -22,6 +22,10 @@ This directory documents the current GAME9K architecture using the C4 model.
 
 The diagrams describe logical architecture, not proof that every external resource is deployed. The repository contains integration code and deployment definitions for R2, ZIP Worker and Cloudflare Preview Worker. Production R2 buckets, credentials, DNS, Worker routes/secrets, and full staging E2E have not been verified. See [Deployment Readiness](../../DEPLOYMENT-READINESS.md) and [Implementation Status](../../IMPLEMENTATION-STATUS.md).
 
+## Shared bilingual navigation
+
+The root layout mounts `apps/web/src/app/SiteLanguageSync.tsx`. It restores the `game9k-language` preference and synchronizes shared header navigation labels across standalone routes. The home dashboard owns the visible VI / EN switch and emits `game9k-language-change`; its own in-page navigation is rendered directly from the selected language. Creator-authored game titles, descriptions and other user content are not translated by the shared header synchronizer.
+
 ## Source of truth
 
 - `apps/web/`
