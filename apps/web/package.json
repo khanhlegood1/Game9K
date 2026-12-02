@@ -8,6 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test:release-contracts": "node --test test/*.test.mjs",
     "design:check": "node scripts/check-theme9k.mjs"
   },
   "dependencies": {
