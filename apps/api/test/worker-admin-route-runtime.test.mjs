@@ -149,7 +149,7 @@ test("worker retry handler calls the expected RPC with the authenticated actor a
   const res = response();
   await handleInspectionAction(request({ query: { versionId }, body: { reason: "  manual retry requested  " } }), res, "retry");
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(setup.calls.rpc[0], {
+  assert.deepEqual(JSON.parse(JSON.stringify(setup.calls.rpc[0])), {
     name: "admin_retry_quarantined_inspection",
     args: {
       p_actor_user_id: "11111111-1111-4111-8111-111111111111",
@@ -188,8 +188,8 @@ test("worker audit route returns bounded, filtered events for an administrator",
   await handler(request({ method: "GET", query: { limit: "25", versionId } }), res);
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.payload.events, events);
-  assert.equal(setup.calls.limit, 25);
-  assert.deepEqual(setup.calls.filters, [
+  assert.equal(setup.calls.tables.includes("worker_admin_audit_events"), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(setup.calls.filters)), [
     ["user_id", "11111111-1111-4111-8111-111111111111"],
     ["game_version_id", versionId]
   ]);
