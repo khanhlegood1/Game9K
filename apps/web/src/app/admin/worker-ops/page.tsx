@@ -30,13 +30,13 @@ type WorkerOpsMetrics = {
 };
 
 function dateLabel(value: string | null) {
-  if (!value) return "—";
+  if (!value) return "N/A";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Invalid timestamp" : date.toLocaleString();
 }
 function reportReason(report: Record<string, unknown> | null) {
   const reason = report?.reason;
-  return typeof reason === "string" ? reason : "—";
+  return typeof reason === "string" ? reason : "N/A";
 }
 function malwareVerdict(report: Record<string, unknown> | null) {
   const value = report?.malware_scan;
@@ -211,7 +211,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
             <td>{dateLabel(event.created_at)}</td>
             <td><code>{event.actor_user_id.slice(0, 8)}…</code></td>
             <td><span className="status-pill status-scanning">{event.action}</span></td>
-            <td>{event.game_version_id ? <code>{event.game_version_id}</code> : <span className="worker-ops-muted">—</span>}</td>
+            <td>{event.game_version_id ? <code>{event.game_version_id}</code> : <span className="worker-ops-muted">N/A</span>}</td>
             <td>{event.reason || <span className="worker-ops-muted">No reason supplied</span>}</td>
           </tr>)}</tbody>
         </table></div> : <div className="worker-ops-empty">No privileged administrator events have been recorded.</div>}
