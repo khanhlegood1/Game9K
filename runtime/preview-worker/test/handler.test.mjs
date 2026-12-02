@@ -33,7 +33,7 @@ function makeEnv({ versionStatus = "preview_ready", gamePublished = true, storag
       async head(key) {
         calls.heads += 1;
         calls.lastKey = key;
-        return storageObject ? { size: storageObject.size, httpEtag: storageObject.httpEtag } : null;
+        return storageObject ? {\n          size: storageObject.size,\n          httpEtag: storageObject.httpEtag,\n          writeHttpMetadata(headers) {\n            headers.set("Content-Type", "application/octet-stream");\n          }\n        } : null;
       }
     },
     PREVIEW_SIGNING_SECRET: secret,
