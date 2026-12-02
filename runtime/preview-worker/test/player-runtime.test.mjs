@@ -108,7 +108,9 @@ test("published player HEAD response keeps security headers and omits the body",
     assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
-    assert.match(response.headers.get("content-security-policy") || "", /sandbox allow-scripts allow-same-origin allow-pointer-lock/);
+    const csp = response.headers.get("content-security-policy") || "";
+    assert.match(csp, /(?:^|; )sandbox allow-scripts(?:;|$)/);
+    assert.doesNotMatch(csp, /allow-same-origin|allow-pointer-lock|allow-top-navigation|allow-popups|allow-downloads|allow-forms/);
     assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
   } finally {
     globalThis.fetch = originalFetch;
