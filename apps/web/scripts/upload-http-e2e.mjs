@@ -72,18 +72,21 @@ try {
   const [owner, other, player] = await Promise.all([
     createUser("owner-"+suffix+"@example.test",password),
     createUser("other-"+suffix+"@example.test",password),
-    createUser("player-"+suffix+"@example.test",password)
+    createUser("player-"+suffix+"@example.test",password),
+    createUser("reviewer-"+suffix+"@example.test",password)
   ]);
-  users.push(owner.id,other.id,player.id);
+  users.push(owner.id,other.id,player.id,reviewer.id);
   await rest("POST","user_roles",[
-    {user_id:owner.id,role:"developer"},{user_id:other.id,role:"developer"}
+    {user_id:owner.id,role:"developer"},{user_id:owner.id,role:"reviewer"},
+    {user_id:other.id,role:"developer"},{user_id:reviewer.id,role:"reviewer"}
   ]);
   const games=await rest("POST","games",{owner_id:owner.id,slug:"e2e-"+suffix,title:"Disposable upload E2E",status:"draft"});
   gameId=games[0].id;
-  const [ownerSession,otherSession,playerSession]=await Promise.all([
+  const [ownerSession,otherSession,playerSession,reviewerSession]=await Promise.all([
     signIn("owner-"+suffix+"@example.test",password),
     signIn("other-"+suffix+"@example.test",password),
-    signIn("player-"+suffix+"@example.test",password)
+    signIn("player-"+suffix+"@example.test",password),
+    signIn("reviewer-"+suffix+"@example.test",password)
   ]);
   const url=web+"/api/studio/games/"+gameId+"/uploads";
   const body=JSON.stringify({filename:"game9k-e2e.zip",size:1});
@@ -208,8 +211,72 @@ try {
   const eicar="X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
   const malwareId=await uploadArchiveAndComplete(zip([{name:"index.html",body:eicar}]));
   await assertQuarantinedWithoutPreview(malwareId,"EICAR malware fixture");
+
+  const publishUrl=web+"/api/studio/versions/"+versionId+"/publish";
+  const publishBeforeReview=await request(publishUrl,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession)}});
+  assert.equal(publishBeforeReview.response.status,409,"publish must be blocked before mandatory review gates pass");
+
+  const submitVersion=async(id)=>request(web+"/api/studio/versions/"+id+"/submit",{
+    method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},
+    body:JSON.stringify({changelog:"Disposable E2E release-gate verification"})
+  });
+  const decideGate=async(id,gate,session=reviewerSession)=>request(web+"/api/review/versions/"+id+"/decision",{
+    method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(session),"Content-Type":"application/json"},
+    body:JSON.stringify({gate,decision:"approved",notes:"E2E gate passed",evidence:{source:"disposable-ci"}})
+  });
+  const submitFirst=await submitVersion(versionId);
+  assert.equal(submitFirst.response.status,200,"owner should submit preview-ready version: "+JSON.stringify(submitFirst.data));
+  assert.equal(submitFirst.data.status,"in_review");
+  const selfReview=await decideGate(versionId,"technical",ownerSession);
+  assert.equal(selfReview.response.status,409,"creator self-review must be rejected by the database guard");
+  const playerReview=await decideGate(versionId,"technical",playerSession);
+  assert.equal(playerReview.response.status,403,"player must not submit review decisions");
+  for (const gate of ["technical","safety","learning_quality"]) {
+    const decision=await decideGate(versionId,gate);
+    assert.equal(decision.response.status,200,"review gate "+gate+" failed: "+JSON.stringify(decision.data));
+  }
+  const approved=await rest("GET","game_versions",undefined,"?id=eq."+versionId+"&select=status");
+  assert.equal(approved[0].status,"approved","all three gates must approve the version");
+  const publishFirst=await request(publishUrl,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession)}});
+  assert.equal(publishFirst.response.status,200,"fully approved version should publish: "+JSON.stringify(publishFirst.data));
+  let live=await rest("GET","games",undefined,"?id=eq."+gameId+"&select=published_version_id");
+  assert.equal(live[0].published_version_id,versionId,"publish must atomically update the live version pointer");
+
+  const secondArchive=zip([{name:"index.html",body:"<!doctype html><title>Game9K E2E release 2</title>"}]);
+  const secondVersionId=await uploadArchiveAndComplete(secondArchive);
+  const secondWorkerOutput=runWorkerOnce();
+  assert.match(secondWorkerOutput,/"event":"inspection_passed"/,"second clean build must pass the real worker");
+  const secondState=await rest("GET","game_versions",undefined,"?id=eq."+secondVersionId+"&select=status,original_sha256");
+  assert.equal(secondState[0].status,"preview_ready");
+  assert.equal(secondState[0].original_sha256,createHash("sha256").update(secondArchive).digest("hex"));
+  const submitSecond=await submitVersion(secondVersionId);
+  assert.equal(submitSecond.response.status,200,"second version submission failed: "+JSON.stringify(submitSecond.data));
+  for (const gate of ["technical","safety","learning_quality"]) {
+    const decision=await decideGate(secondVersionId,gate);
+    assert.equal(decision.response.status,200,"second version gate "+gate+" failed: "+JSON.stringify(decision.data));
+  }
+  const publishSecond=await request(web+"/api/studio/versions/"+secondVersionId+"/publish",{
+    method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession)}
+  });
+  assert.equal(publishSecond.response.status,200,"second approved version should publish: "+JSON.stringify(publishSecond.data));
+  live=await rest("GET","games",undefined,"?id=eq."+gameId+"&select=published_version_id");
+  assert.equal(live[0].published_version_id,secondVersionId,"second publish must atomically replace the live pointer");
+
+  const rollback=await request(web+"/api/studio/games/"+gameId+"/rollback",{
+    method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},
+    body:JSON.stringify({targetVersionId:versionId})
+  });
+  assert.equal(rollback.response.status,200,"rollback to the previous approved version failed: "+JSON.stringify(rollback.data));
+  live=await rest("GET","games",undefined,"?id=eq."+gameId+"&select=published_version_id");
+  assert.equal(live[0].published_version_id,versionId,"rollback must atomically restore the previous live pointer");
+  const releaseStates=await rest("GET","game_versions",undefined,"?id=in.("+versionId+","+secondVersionId+")&select=id,status,original_sha256");
+  const byId=new Map(releaseStates.map((row)=>[row.id,row]));
+  assert.equal(byId.get(versionId)?.status,"published","rollback target must return to published");
+  assert.equal(byId.get(secondVersionId)?.status,"superseded","replaced release must become superseded");
+  assert.equal(byId.get(versionId)?.original_sha256,createHash("sha256").update(archive).digest("hex"),"rollback must not mutate original version bytes");
+  assert.equal(byId.get(secondVersionId)?.original_sha256,createHash("sha256").update(secondArchive).digest("hex"),"publish/rollback must not mutate second version bytes");
   storageClient.destroy(); storageClient=undefined;
-  console.log(JSON.stringify({event:"game9k_upload_http_e2e_passed",checks:["Supabase Auth sessions","upload authorization and ownership","MinIO presigned ZIP PUT","idempotent completion","real ZIP worker with ClamAV","preview token and isolated preview handler","missing-index, traversal and EICAR fail-closed quarantine"],gameId,versionId,sha256:createHash("sha256").update(archive).digest("hex")}));
+  console.log(JSON.stringify({event:"game9k_upload_release_http_e2e_passed",checks:["Supabase Auth sessions","upload authorization and ownership","MinIO presigned ZIP PUT","idempotent completion","real ZIP worker with ClamAV","preview token and isolated preview handler","missing-index, traversal and EICAR fail-closed quarantine","reviewer RBAC and creator self-review denial","three mandatory review gates","publish blocked before approval","atomic publish pointer update","second release and rollback","immutable original SHA-256 across rollback"],gameId,versionId,sha256:createHash("sha256").update(archive).digest("hex")}));
 } finally {
   if (storageClient) storageClient.destroy();
   for (const id of [versionId,...extraVersionIds].filter(Boolean)) await rest("DELETE","game_versions",undefined,"?id=eq."+id).catch(()=>{});
