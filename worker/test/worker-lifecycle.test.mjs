@@ -64,7 +64,7 @@ function createFakeSupabase(version, options = {}) {
     async rpc(name, args) {
       if (name === "claim_next_upload_for_inspection") {
         state.rpcCalls += 1;
-        return { data: [{ ...version, scan_lease_token: "lease-token-001", scan_attempts: 1 }], error: null };
+        return { data: [{ ...version, scan_lease_token: "lease-token-001", scan_attempts: version.scan_attempts ?? 1 }], error: null };
       }
       if (name === "renew_upload_inspection_lease") {
         state.renewCalls += 1;
@@ -99,6 +99,7 @@ function createFakeSupabase(version, options = {}) {
         },
         select() { return query; },
         async maybeSingle() {
+          if (values === undefined) return { data: options.currentVersion ?? null, error: null };
           state.updates.push({ id, status, values });
           return { data: id === version.version_id && status === "scanning" && leaseToken === "lease-token-001" ? { id } : null, error: null };
         }
@@ -324,4 +325,63 @@ test("retries transient ClamAV connection failures without promoting files", asy
   assert.equal(result.status, "retry_scheduled");
   assert.equal(supabase.state.retryCalls, 1);
   assert.equal(s3.state.puts.length, 0);
+});
+
+
+test("moves an upload to dead-letter quarantine when the retry budget is exhausted", async () => {
+  const archive = makeZip([{ name: "index.html", data: "<html>ok</html>" }]);
+  const version = makeVersion(archive);
+  version.scan_attempts = 5;
+  const supabase = createFakeSupabase(version, {
+    scheduleRetryResult: [{ retry_scheduled: false, retry_at: null }],
+    currentVersion: { status: "quarantined", scan_report: { retry_exhausted: true } }
+  });
+  const s3 = createFakeS3(archive, {
+    getError: Object.assign(new Error("R2 unavailable"), { $metadata: { httpStatusCode: 503 } })
+  });
+
+  const result = await createWorker(supabase, s3).runOnce();
+
+  assert.equal(result.status, "quarantined");
+  assert.equal(supabase.state.retryCalls, 1);
+  assert.equal(supabase.state.updates.length, 0);
+  assert.equal(s3.state.puts.length, 0);
+});
+
+test("does not treat a retry refusal caused by a lost lease as dead-letter completion", async () => {
+  const archive = makeZip([{ name: "index.html", data: "<html>ok</html>" }]);
+  const version = makeVersion(archive);
+  const supabase = createFakeSupabase(version, {
+    scheduleRetryResult: [{ retry_scheduled: false, retry_at: null }],
+    currentVersion: { status: "scanning", scan_report: { status: "retrying" } }
+  });
+  const s3 = createFakeS3(archive, {
+    getError: Object.assign(new Error("R2 unavailable"), { $metadata: { httpStatusCode: 503 } })
+  });
+
+  await assert.rejects(
+    createWorker(supabase, s3).runOnce(),
+    /version_scan_lease_lost/
+  );
+  assert.equal(supabase.state.retryCalls, 1);
+  assert.equal(supabase.state.updates.length, 0);
+});
+
+test("reports the matching bounded exponential delay for later retry attempts", async () => {
+  const archive = makeZip([{ name: "index.html", data: "<html>ok</html>" }]);
+  const version = makeVersion(archive);
+  version.scan_attempts = 4;
+  const supabase = createFakeSupabase(version, {
+    scheduleRetryResult: [{ retry_scheduled: true, retry_at: "2026-12-02T09:30:00Z" }]
+  });
+  const s3 = createFakeS3(archive, {
+    getError: Object.assign(new Error("R2 unavailable"), { $metadata: { httpStatusCode: 503 } })
+  });
+
+  const result = await createWorker(supabase, s3).runOnce();
+
+  assert.equal(result.status, "retry_scheduled");
+  assert.equal(result.retryDelaySeconds, 240);
+  assert.equal(supabase.state.retryCalls, 1);
+  assert.equal(supabase.state.updates.length, 0);
 });
