@@ -118,8 +118,11 @@ function createPostgresSupabase() {
           ${sqlLiteral(args.p_lease_token)}::uuid,
           ${Number(args.p_lease_seconds || 300)}
         )::text;`);
+        if (output !== "true" && output !== "false") {
+          throw new Error("unexpected_postgres_lease_boolean:" + output);
+        }
         state.renewals += 1;
-        return { data: output === "t", error: null };
+        return { data: output === "true", error: null };
       }
       if (name === "schedule_upload_inspection_retry") {
         const output = runPostgres(`select coalesce(json_agg(to_jsonb(retry_result)), '[]'::json)::text
