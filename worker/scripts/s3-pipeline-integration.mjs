@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { rm } from "node:fs/promises";
 import { S3Client, CreateBucketCommand, PutObjectCommand, GetObjectCommand, DeleteBucketCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { createInspectionWorker } from "../src/worker-core.mjs";
 import { DEFAULT_LIMITS } from "../src/archive-policy.mjs";
@@ -89,14 +87,14 @@ function fakeSupabase(versionId) {
 }
 
 const endpoint = process.env.S3_ENDPOINT || "http://127.0.0.1:4566";
-const accessKeyId = process.env.AWS_ACCESS_KEY_ID || "test";
-const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "test-secret";
+const accessKeyId = process.env.AWS_ACCESS_KEY_ID || "game9k-ci";
+const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "game9k-ci-secret";
 const quarantineBucket = "game9k-quarantine-it";
 const inspectedBucket = "game9k-inspected-it";
 const versionId = "123e4567-e89b-42d3-a456-426614174001";
 const gameId = "123e4567-e89b-42d3-a456-426614174000";
 const archive = makeZip([
-  { name: "index.html", body: "<!doctype html><title>LocalStack pipeline integration</title>" },
+  { name: "index.html", body: "<!doctype html><title>MinIO pipeline integration</title>" },
   { name: "assets/game.js", body: "window.game9kIntegration = true;" }
 ]);
 const client = new S3Client({
@@ -105,7 +103,6 @@ const client = new S3Client({
   forcePathStyle: true,
   credentials: { accessKeyId, secretAccessKey }
 });
-const workdir = await mkdtemp(path.join(tmpdir(), "game9k-localstack-it-"));
 
 try {
   for (const Bucket of [quarantineBucket, inspectedBucket]) {
@@ -143,7 +140,7 @@ try {
     assert.equal(createHash("sha256").update(bytes).digest("hex"), file.sha256);
   }
 
-  console.log("LocalStack worker pipeline integration passed: quarantine download -> ZIP inspection -> clean scan -> immutable inspected objects -> preview_ready state.");
+  console.log("MinIO worker pipeline integration passed: quarantine download -> ZIP inspection -> clean scan -> immutable inspected objects -> preview_ready state.");
 } finally {
   for (const Bucket of [quarantineBucket, inspectedBucket]) {
     try {
@@ -153,6 +150,5 @@ try {
       await client.send(new DeleteBucketCommand({ Bucket }));
     } catch { /* Preserve the primary integration-test failure. */ }
   }
-  await rm(workdir, { recursive: true, force: true });
   client.destroy();
 }
