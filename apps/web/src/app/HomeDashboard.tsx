@@ -119,7 +119,7 @@ export default function HomeDashboard({
   }, []);
 
   useEffect(() => {
-    if (activePage !== "loyalty" || !viewer.authenticated || loyalty || loyaltyLoading) return;
+    if (activePage !== "loyalty" || !viewer.authenticated || loyalty) return;
     let active = true;
     setLoyaltyLoading(true);
     fetch("/api/loyalty/me", { cache: "no-store" })
@@ -133,7 +133,7 @@ export default function HomeDashboard({
       })
       .finally(() => { if (active) setLoyaltyLoading(false); });
     return () => { active = false; };
-  }, [activePage, viewer.authenticated, loyalty, loyaltyLoading]);
+  }, [activePage, viewer.authenticated, loyalty]);
 
   const categories = useMemo(
     () => ["all", ...Array.from(new Set(games.map((game) => game.category))).sort((a, b) => a.localeCompare(b))],
