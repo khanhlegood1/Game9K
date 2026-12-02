@@ -271,7 +271,7 @@ try {
     return createHash("sha256").update(await object.Body.transformToByteArray()).digest("hex");
   }
   const v1State=await rest("GET","game_versions",undefined,"?id=eq."+versionId+"&select=status,inspected_object_key,manifest");
-  const v1IndexSha=indexSha(v1State[0]);
+  const v1IndexSha=await indexSha(v1State[0]);
 
   const secondArchive=zip([{name:"index.html",body:"<!doctype html><title>Game9K E2E version two</title>"},{name:"assets/version.txt",body:"version-two"}]);
   const secondVersionId=await uploadArchiveAndComplete(secondArchive);
@@ -319,6 +319,11 @@ try {
   console.log(JSON.stringify({event:"game9k_upload_http_e2e_passed",checks:["Supabase Auth sessions and role matrix","owner-only upload and completion","MinIO presigned ZIP PUT and idempotent completion","real ZIP worker with ClamAV","clean preview_ready and fail-closed quarantine fixtures","developer and reviewer preview capabilities","self-review denial and three distinct review gates","publish denial before approval and atomic live pointer updates","rollback to prior immutable version with unchanged object hashes","release audit events"],gameId,versionId,sha256:createHash("sha256").update(archive).digest("hex")}));
 } finally {
   if (storageClient) storageClient.destroy();
+  for (const id of [versionId,...extraVersionIds].filter(Boolean)) await rest("DELETE","review_decisions",undefined,"?game_version_id=eq."+id).catch(()=>{});
+  if (gameId) {
+    await rest("DELETE","game_release_events",undefined,"?game_id=eq."+gameId).catch(()=>{});
+    await rest("PATCH","games",{published_version_id:null,status:"draft"},"?id=eq."+gameId).catch(()=>{});
+  }
   for (const id of [versionId,...extraVersionIds].filter(Boolean)) await rest("DELETE","game_versions",undefined,"?id=eq."+id).catch(()=>{});
   if (gameId) await rest("DELETE","games",undefined,"?id=eq."+gameId).catch(()=>{});
   for (const id of users) await request(base+"/auth/v1/admin/users/"+id,{method:"DELETE",headers:authHeaders(service)}).catch(()=>{});
