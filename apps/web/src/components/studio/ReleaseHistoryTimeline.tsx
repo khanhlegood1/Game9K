@@ -2,7 +2,7 @@ type ReleaseEvent = {
   id: string;
   game_version_id: string;
   event_type: string;
-  details: Record<string, unknown> | null;
+  details: unknown;
   created_at: string;
 };
 
@@ -18,7 +18,9 @@ const eventLabels: Record<string, string> = {
 function describeEvent(event: ReleaseEvent, versionNumbers: Record<string, number>) {
   const versionNumber = versionNumbers[event.game_version_id];
   const versionLabel = versionNumber ? "Version " + versionNumber : "Version";
-  const details = event.details || {};
+  const details = event.details && typeof event.details === "object" && !Array.isArray(event.details)
+    ? event.details as Record<string, unknown>
+    : {};
   if (event.event_type === "review_approved" || event.event_type === "review_rejected" || event.event_type === "review_changes_requested") {
     const gate = typeof details.gate === "string" ? details.gate.replaceAll("_", " ") : "review";
     return versionLabel + " · " + gate;
