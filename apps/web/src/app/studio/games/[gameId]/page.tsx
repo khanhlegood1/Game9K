@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { GameBuildUploader } from "@/components/studio/GameBuildUploader";
 import { GamePreview } from "@/components/studio/GamePreview";
 import { VersionReleaseActions } from "@/components/studio/VersionReleaseActions";
+import { ReleaseHistoryTimeline } from "@/components/studio/ReleaseHistoryTimeline";
 import { ArenaBattleCreator } from "@/components/arena/ArenaBattleCreator";
 import { ArenaBattleManager } from "@/components/arena/ArenaBattleManager";
 import { updateGame } from "../actions";
@@ -35,6 +37,11 @@ export default async function EditGamePage({ params, searchParams }: {
   const { data: versions } = await supabase.from("game_versions")
     .select("id,version_number,status,created_at,changelog")
     .eq("game_id", game.id).order("version_number", { ascending: false });
+  const admin = createAdminClient();
+  const { data: releaseEvents } = await admin.from("game_release_events")
+    .select("id,game_version_id,event_type,details,created_at")
+    .eq("game_id", game.id).order("created_at", { ascending: false }).limit(25);
+  const versionNumbers = Object.fromEntries((versions || []).map((version) => [version.id, version.version_number]));
   const objectives = Array.isArray(game.learning_objectives) ? game.learning_objectives.join("\n") : "";
 
   return (
@@ -83,6 +90,7 @@ export default async function EditGamePage({ params, searchParams }: {
           </div>
         )}
       </section>
+      <ReleaseHistoryTimeline events={releaseEvents || []} versionNumbers={versionNumbers} />
       <section className="version-placeholder arena-studio-panel">
         <p className="eyebrow">PLAYTEST ARENA</p>
         <h2>Compare two builds</h2>
