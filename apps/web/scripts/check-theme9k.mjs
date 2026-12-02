@@ -5,6 +5,7 @@ const app = resolve(process.cwd(), "src/app");
 const read = (path) => readFileSync(resolve(app, path), "utf8");
 const tokens = read("design-tokens.css");
 const material = read("hum-material.css");
+const globals = read("globals.css");
 const layout = read("layout.tsx");
 const cssFiles = [];
 function collectCss(directory) {
@@ -30,6 +31,10 @@ if (!tokens.includes("prefers-reduced-motion:reduce")) failures.push("missing re
 if (!layout.includes('import "./design-tokens.css";')) failures.push("shared design tokens are not loaded by the root layout");
 if (!layout.includes('import "./globals.css";')) failures.push("global stylesheet import is missing");
 if (/transition\s*:\s*all\b/i.test(tokens + material)) failures.push("transition: all is forbidden");
+if (/transition\s*:\s*all\b/i.test(globals)) failures.push("transition: all is forbidden in globals.css");
+if (/#(?:[0-9a-f]{3,8})\b|\b(?:rgba?|hsla?)\s*\(/i.test(globals)) failures.push("globals.css contains hard-coded colour literals; use shared Hum tokens");
+if (/\bInter\b|Segoe UI/i.test(globals)) failures.push("globals.css contains a legacy font stack; use --font-body");
+if (/\.eyebrow\s*\{[^}]*letter-spacing\s*:\s*\.1[0-9]+em/i.test(globals)) failures.push("globals.css contains tracked eyebrow styling; remove decorative eyebrow treatment");
 for (const path of cssFiles) {
   const source = readFileSync(path, "utf8");
   const relative = path.slice(app.length + 1);
