@@ -114,13 +114,12 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
   return (
     <main className="site-shell worker-ops-shell">
       <header className="topbar">
-        <Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
-        <nav><Link href="/studio">STUDIO</Link><Link href="/admin/curriculum">CURRICULUM</Link><Link href="/admin/launchpad">LAUNCHPAD</Link></nav>
-        <span className="admin-top-label">ADMIN · WORKER OPS</span><WorkerOpsAutoRefresh />
+        <Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link>
+        <nav><Link href="/studio">Studio</Link><Link href="/admin/curriculum">Curriculum</Link><Link href="/admin/launchpad">Launchpad</Link></nav>
+        <span className="admin-top-label">Admin · Worker Ops</span><WorkerOpsAutoRefresh />
       </header>
 
       <section className="worker-ops-heading">
-        <p className="eyebrow">PLATFORM OPERATIONS · ZIP INSPECTION</p>
         <h1>Worker <span className="mint">Operations.</span></h1>
         <p className="muted-copy">Live worker heartbeats, global queue metrics, lease expiry, retry scheduling and operational alerts.</p>
         <div className="worker-ops-meta"><span>Latest 150 active / quarantined versions</span><span>Database time {databaseNow ? dateLabel(databaseNow) : "Unavailable"}</span></div>
@@ -131,14 +130,14 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
       {error ? <section className="worker-ops-error">Could not load worker records. Check the server-side Supabase configuration and schema migration state.</section> : null}
 
       <section className="worker-ops-stats">
-        <article><span>QUEUED / RETRYING · GLOBAL</span><strong>{metricsError ? queued.length : metrics.queued ?? 0}</strong><small>{metricsError ? retryDue.length : metrics.retry_due ?? 0} retry windows currently due</small></article>
-        <article><span>SCANNING · GLOBAL</span><strong>{metricsError ? scanning.length : metrics.scanning ?? 0}</strong><small>{metricsError ? expiredLeases.length : metrics.expired_leases ?? 0} leases expired</small></article>
-        <article><span>QUARANTINED · GLOBAL</span><strong>{metricsError ? quarantined.length : metrics.quarantined ?? 0}</strong><small>All recorded versions</small></article>
-        <article><span>R2 CLEANUP ISSUES · GLOBAL</span><strong>{metricsError ? cleanupIssues.length : metrics.cleanup_issues ?? 0}</strong><small>Versions with recorded cleanup errors</small></article>
+        <article><span>Queued / Retrying · Global</span><strong>{metricsError ? queued.length : metrics.queued ?? 0}</strong><small>{metricsError ? retryDue.length : metrics.retry_due ?? 0} retry windows currently due</small></article>
+        <article><span>Scanning · Global</span><strong>{metricsError ? scanning.length : metrics.scanning ?? 0}</strong><small>{metricsError ? expiredLeases.length : metrics.expired_leases ?? 0} leases expired</small></article>
+        <article><span>Quarantined · Global</span><strong>{metricsError ? quarantined.length : metrics.quarantined ?? 0}</strong><small>All recorded versions</small></article>
+        <article><span>R2 Cleanup Issues · Global</span><strong>{metricsError ? cleanupIssues.length : metrics.cleanup_issues ?? 0}</strong><small>Versions with recorded cleanup errors</small></article>
       </section>
 
       <section className="worker-ops-panel worker-ops-monitoring-panel">
-        <div className="worker-ops-panel-head"><div><p className="eyebrow">FLEET HEALTH · REMOTE HEARTBEATS</p><h2>Worker monitoring</h2></div><span>{activeWorkers.length} online / {workers.length} known</span></div>
+        <div className="worker-ops-panel-head"><div><h2>Worker monitoring</h2></div><span>{activeWorkers.length} online / {workers.length} known</span></div>
         {metricsError ? <div className="worker-ops-error">Global monitoring metrics are unavailable. Apply the worker monitoring migration and verify service-role database access.</div> : null}
         {monitoringAlerts.map((alert, index) => <div className={"worker-ops-alert worker-ops-alert-" + alert.level} key={index}>{alert.message}</div>)}
         {!monitoringAlerts.length && !metricsError ? <div className="worker-ops-alert worker-ops-alert-ok">No threshold alerts. Worker heartbeats and queue metrics are within configured limits.</div> : null}
@@ -159,7 +158,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
 
 
       <section className="worker-ops-panel worker-ops-malware-panel">
-        <div className="worker-ops-panel-head"><div><p className="eyebrow">BUILD SECURITY · CLAMAV</p><h2>Malware scan verdicts</h2></div><span>Latest {versions.length} relevant versions</span></div>
+        <div className="worker-ops-panel-head"><div><h2>Malware scan verdicts</h2></div><span>Latest {versions.length} relevant versions</span></div>
         <div className="worker-ops-malware-counts">
           <article><strong>{malwareCounts.clean}</strong><span>Clean</span></article>
           <article><strong>{malwareCounts.infected}</strong><span>Infected</span></article>
@@ -170,7 +169,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
         <p className="worker-ops-audit-footnote">Counts reflect only the versions loaded below. “Not configured” means no malware scanner verdict was recorded; it must not be interpreted as clean.</p>
       </section>
       <section className="worker-ops-panel">
-        <div className="worker-ops-panel-head"><div><p className="eyebrow">QUEUE VISIBILITY</p><h2>Inspection jobs</h2></div><span>{versions.length} records</span></div>
+        <div className="worker-ops-panel-head"><div><h2>Inspection jobs</h2></div><span>{versions.length} records</span></div>
         {versions.length ? <div className="worker-ops-table-wrap"><table className="worker-ops-table">
           <thead><tr><th>Game / version</th><th>Status</th><th>Attempts</th><th>Lease expires</th><th>Next retry</th><th>Malware verdict</th><th>Last scan reason</th><th>R2 cleanup</th><th>Admin recovery</th></tr></thead>
           <tbody>{versions.map((version) => {
@@ -205,7 +204,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
 
 
       <section className="worker-ops-panel worker-ops-audit-panel">
-        <div className="worker-ops-panel-head"><div><p className="eyebrow">SECURITY · APPEND-ONLY</p><h2>Admin audit history</h2></div><span>Latest 100 events</span></div>
+        <div className="worker-ops-panel-head"><div><h2>Admin audit history</h2></div><span>Latest 100 events</span></div>
         {auditError ? <div className="worker-ops-error">Could not load audit history. Verify the audit migration and server-side database permissions.</div> : auditEvents.length ? <div className="worker-ops-table-wrap"><table className="worker-ops-table worker-ops-audit-table">
           <thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Game version</th><th>Reason</th></tr></thead>
           <tbody>{auditEvents.map((event) => <tr key={event.id}>
@@ -221,7 +220,7 @@ export default async function AdminWorkerOperationsPage({ searchParams }: { sear
 
       <section className="worker-ops-notes">
         <div><h3>Operational interpretation</h3><p><strong>Expired lease</strong> means the lease timestamp has passed; the worker claim loop is responsible for reclaiming eligible jobs.</p><p><strong>Retry due</strong> means the database retry timestamp is at or before the page load time. It does not prove a worker is currently polling.</p><p><strong>Cleanup issue</strong> is derived from persisted <code>scan_report.cleanup_errors</code>; investigate the associated R2 object keys and logs before manual remediation.</p></div>
-        <div><h3>Safety boundary</h3><p>This page does not expose lease tokens, service-role credentials, quarantine object keys, or privileged retry / delete actions. R2 orphan reconciliation remains a separate operator-invoked dry-run command.</p><Link href="/admin/launchpad">Open Launchpad administration →</Link></div>
+        <div><h3>Safety boundary</h3><p>This page does not expose lease tokens, service-role credentials, quarantine object keys, or privileged retry / delete actions. R2 orphan reconciliation remains a separate operator-invoked dry-run command.</p><Link href="/admin/launchpad">Open Launchpad administration</Link></div>
       </section>
     </main>
   );
