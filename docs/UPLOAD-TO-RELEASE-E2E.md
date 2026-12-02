@@ -1,7 +1,7 @@
 # GAME9K — disposable upload-to-release E2E plan
 
 **Tracking issue:** [#167](https://github.com/khanhlegood1/Game9K/issues/167)  
-**Status:** Phase A / upload-intent + completion HTTP harness implemented; CI validation pending. Worker orchestration, preview and release-gate E2E remain planned.  
+**Status:** Phase A is merged. Phase B/C orchestration is being added on `test/upload-to-release-e2e`; review-gate, publish and rollback coverage remains the next slice.  
 **Safety boundary:** Disposable local/CI services only. Never use the hosted `Game9K` Supabase project, production R2, production Vercel, or production Cloudflare resources.
 
 ## 1. Existing integration evidence
