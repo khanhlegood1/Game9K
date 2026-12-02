@@ -228,3 +228,39 @@
   .dashboard-pipeline{grid-template-columns:1fr}
   .dashboard-pipeline>div{min-height:0}
 }
+
+
+/* Persistent Vietnamese / English language switch */
+.dashboard-language-toggle{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:36px;
+  padding:7px 11px;
+  border:1px solid var(--color-rule);
+  border-radius:999px;
+  background:var(--color-card);
+  color:var(--color-muted);
+  font:700 11px/1 ui-sans-serif,system-ui,sans-serif;
+  letter-spacing:.08em;
+  cursor:pointer;
+  transition:border-color .18s ease,background .18s ease,color .18s ease;
+}
+.dashboard-language-toggle:hover,
+.dashboard-language-toggle:focus-visible{
+  border-color:var(--color-accent-2);
+  outline:none;
+}
+.dashboard-language-toggle .is-selected{
+  color:var(--color-ink);
+  font-weight:900;
+}
+.dashboard-language-toggle [aria-hidden="true"]{
+  color:var(--color-muted);
+  opacity:.65;
+}
+@media(max-width:650px){
+  .dashboard-userbar{gap:8px}
+  .dashboard-language-toggle{min-height:34px;padding:7px 9px}
+}
