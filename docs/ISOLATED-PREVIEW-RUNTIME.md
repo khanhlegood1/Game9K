@@ -25,7 +25,7 @@ The Worker rejects developer, reviewer and arena expiries more than ten minutes 
 
 The Studio embeds the preview in an iframe with:
 
-- `sandbox="allow-scripts allow-same-origin allow-pointer-lock"`
+- `sandbox="allow-scripts"`
 - no `allow-top-navigation`, `allow-popups`, `allow-downloads` or form submission permission
 - `referrerpolicy="no-referrer"`
 - fullscreen permission only
@@ -34,7 +34,7 @@ The preview must be a **different site** from the Studio application, using a se
 
 **Production security requirement:** configure `APP_BASE_DOMAIN` to the application's registrable domain (for example, `game9k.com`) and `PREVIEW_BASE_DOMAIN` to a domain under a separately owned registrable domain (for example, `preview.game9k-preview.net`). The web token issuer and Worker reject equal domains and parent/child subdomain relationships. This is a conservative boundary check, not a Public Suffix List implementation: operators must supply the actual registrable domain in `APP_BASE_DOMAIN`. Never configure a sibling subdomain as the preview domain. Do not put secrets, privileged APIs or sensitive user data on the preview site. Confirm actual cookie attributes in browser developer tools before enabling untrusted public uploads.
 
-The Worker applies a restrictive Content Security Policy, including a document-level `sandbox` directive that prevents top-level navigation, popups, downloads and form submission even if a preview URL is opened outside the intended player iframe. The policy retains only the `allow-scripts`, `allow-same-origin` and `allow-pointer-lock` capabilities required by the isolated HTML5 runtime. It also disables camera/microphone/geolocation/payment/USB permissions, rejects non-GET/HEAD requests, disables caching and validates every requested asset path. GET requests support a single HTTP byte range through the R2 Workers API, including `206 Partial Content` and `416 Range Not Satisfiable`; `HEAD` remains metadata-only and does not open an asset body stream. The CSP intentionally blocks remote scripts and network APIs by default. Games that depend on external services will need an explicit reviewed allowlist in a future policy.
+The Worker applies a restrictive Content Security Policy, including a document-level `sandbox` directive that prevents top-level navigation, popups, downloads and form submission even if a preview URL is opened outside the intended player iframe. The policy retains only `allow-scripts`. It deliberately withholds `allow-same-origin` and `allow-pointer-lock`, as well as top-level navigation, popups, downloads and form submission. The resulting opaque iframe origin prevents the uploaded game from using same-origin storage or DOM access even within its own preview host; games requiring those capabilities must go through a separately reviewed policy change. It also disables camera/microphone/geolocation/payment/USB permissions, rejects non-GET/HEAD requests, disables caching and validates every requested asset path. GET requests support a single HTTP byte range through the R2 Workers API, including `206 Partial Content` and `416 Range Not Satisfiable`; `HEAD` remains metadata-only and does not open an asset body stream. The CSP intentionally blocks remote scripts and network APIs by default. Games that depend on external services will need an explicit reviewed allowlist in a future policy.
 
 This is browser-origin isolation, not a full hostile-code execution sandbox.
 
