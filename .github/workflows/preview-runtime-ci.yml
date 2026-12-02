@@ -4,18 +4,25 @@ on:
   pull_request:
     paths:
       - "runtime/preview-worker/**"
-      - "web/src/lib/preview/**"
-      - "web/src/app/api/studio/versions/**/preview/**"
-      - "web/src/components/studio/GamePreview.tsx"
-      - "web/src/app/studio/games/**"
-      - "web/src/app/games/**"
-      - "web/src/app/api/games/**"
-      - "web/src/app/api/play/**"
+      - "apps/web/src/lib/preview/**"
+      - "apps/web/src/app/api/studio/versions/**/preview/**"
+      - "apps/web/src/components/studio/GamePreview.tsx"
+      - "apps/web/src/app/studio/games/**"
+      - "apps/web/src/app/games/**"
+      - "apps/web/src/app/api/games/**"
+      - "apps/web/src/app/api/play/**"
       - ".github/workflows/preview-runtime-ci.yml"
   push:
     branches: ["main"]
     paths:
       - "runtime/preview-worker/**"
+      - "apps/web/src/lib/preview/**"
+      - "apps/web/src/app/api/studio/versions/**/preview/**"
+      - "apps/web/src/components/studio/GamePreview.tsx"
+      - "apps/web/src/app/studio/games/**"
+      - "apps/web/src/app/games/**"
+      - "apps/web/src/app/api/games/**"
+      - "apps/web/src/app/api/play/**"
       - ".github/workflows/preview-runtime-ci.yml"
 
 permissions:
@@ -45,14 +52,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: web
+        working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package.json
+          cache-dependency-path: apps/web/package.json
       - name: Install dependencies
         run: npm install
       - name: TypeScript
