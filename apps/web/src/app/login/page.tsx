@@ -21,7 +21,9 @@ const messages: Record<string, string> = {
   "magic-link-failed": "Could not send a sign-in link. Check the email and try again.",
   "password-reset-failed": "Could not send the password recovery email. Please try again.",
   "check-magic-link": "If the address can sign in, a sign-in link will arrive by email.",
-  "check-reset-email": "If an account exists for that address, a password recovery email will arrive shortly."
+  "check-reset-email": "If an account exists for that address, a password recovery email will arrive shortly.",
+  "reset-session-expired": "Your recovery link is invalid or expired. Request a new recovery email.",
+  "auth-callback-failed": "This sign-in link is invalid or expired. Please try again."
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
