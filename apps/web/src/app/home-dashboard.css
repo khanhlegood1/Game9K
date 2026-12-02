@@ -130,7 +130,7 @@
 
 /* Hum theme for the player dashboard */
 .dashboard-shell{width:min(100% - 64px,1440px);padding:0;margin-inline:auto;color:var(--color-ink)}
-.dashboard-topbar{height:76px;border-color:var(--color-rule);background:oklch(97% .012 95 / .94);backdrop-filter:none}
+.dashboard-topbar{height:76px;border-color:var(--color-rule);background:color-mix(in oklab,var(--color-paper) 94%,transparent);backdrop-filter:none}
 .dashboard-nav{gap:4px}.dashboard-nav button{color:var(--color-muted);font-family:var(--font-display);font-size:13px;font-weight:500;letter-spacing:0;padding:10px 14px;border-radius:999px}
 .dashboard-nav button:hover,.dashboard-nav button.is-active{color:var(--color-ink);background:var(--color-paper-2)}.dashboard-nav button.is-active{box-shadow:inset 0 -2px var(--color-accent-2)}
 .dashboard-user-name{color:var(--color-ink-2);font-size:13px;font-weight:500}.dashboard-avatar{background:var(--color-accent);color:var(--color-ink);font-weight:600}
@@ -155,7 +155,7 @@
 .dashboard-filters{gap:9px}.dashboard-filters button{padding:9px 14px;border:1px solid var(--color-rule);border-radius:999px;background:var(--color-card);color:var(--color-muted);font-size:13px;font-weight:500;text-transform:none}
 .dashboard-filters button.is-active{background:var(--color-ink);color:var(--color-card);border-color:var(--color-ink)}
 .dashboard-filters input{min-height:46px;border-color:var(--color-rule);border-radius:14px;background:var(--color-card);color:var(--color-ink);font-size:14px}
-.dashboard-filters input:focus{border-color:var(--color-accent-2);outline:3px solid oklch(50% .17 250 / .14)}
+.dashboard-filters input:focus{border-color:var(--color-accent-2);outline:3px solid color-mix(in oklab,var(--color-focus) 14%,transparent)}
 .dashboard-game-grid{gap:18px}.dashboard-game-card{border:1px solid var(--color-rule);border-radius:22px;background:var(--color-card);box-shadow:var(--shadow-card);transition:translate .18s ease,border-color .18s ease}
 .dashboard-game-card:hover{transform:none;translate:0 -4px;border-color:var(--color-accent-2);box-shadow:var(--shadow-card)}
 .dashboard-poster{height:160px;background:var(--color-paper-2)}.dashboard-poster:before,.dashboard-poster:after{border-color:var(--color-edge)}
@@ -198,7 +198,7 @@
   color:var(--color-ink);
   font-size:11px;
   font-weight:700;
-  letter-spacing:.035em;
+  letter-spacing:0;
 }
 .dashboard-studio-mark{
   border:1px solid var(--color-accent-deep);
