@@ -15,11 +15,18 @@ function loadHandler(relativePath, deps) {
     /import\s+\{([\s\S]*?)\}\s+from\s+["'][^"']+["'];/,
     (_match, names) => `const {${names}} = globalThis.__deps;`
   );
+  const exportName = relativePath === "_lib/worker-admin.ts" ? "handleInspectionAction" : "handler";
+  source = source.replace(
+    exportName === "handleInspectionAction"
+      ? "export async function handleInspectionAction"
+      : "export default async function handler",
+    exportName === "handleInspectionAction" ? "async function handleInspectionAction" : "async function handler"
+  );
+  source += `\nglobalThis.__moduleExports = { ${exportName === "handler" ? "default: handler" : "handleInspectionAction"} };\n`;
   const compiled = stripTypeScriptTypes(source, { mode: "strip" });
-  const module = { exports: {} };
-  const context = { module, exports: module.exports, __deps: deps, console: { error() {} } };
+  const context = { __deps: deps, console: { error() {} } };
   vm.runInNewContext(compiled, context, { filename: relativePath });
-  return module.exports;
+  return context.__moduleExports;
 }
 
 function response() {
