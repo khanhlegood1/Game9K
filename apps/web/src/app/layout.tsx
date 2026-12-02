@@ -4,6 +4,7 @@ import "./admin/curriculum/admin-curriculum.css";
 import "./admin/knowledge/knowledge.css";
 import "./fonts.css";
 import "./globals.css";
+import "./design-tokens.css";
 import SiteLanguageSync from "./SiteLanguageSync";
 
 export const metadata: Metadata = {
