@@ -71,7 +71,7 @@ try {
   ]);
   users.push(owner.id,other.id,player.id);
   await rest("POST","user_roles",[
-    {user_id:owner.id,role:"developer"},{user_id:other.id,role:"developer"},{user_id:player.id,role:"player"}
+    {user_id:owner.id,role:"developer"},{user_id:other.id,role:"developer"}
   ]);
   const games=await rest("POST","games",{owner_id:owner.id,slug:"e2e-"+suffix,title:"Disposable upload E2E",status:"draft"});
   gameId=games[0].id;
