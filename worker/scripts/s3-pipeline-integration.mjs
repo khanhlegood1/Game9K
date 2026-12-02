@@ -87,6 +87,10 @@ function fakeSupabase(versionId, uploadArchive, objectKey = "quarantine/build.zi
 }
 
 const endpoint = process.env.S3_ENDPOINT || "http://127.0.0.1:4566";
+const endpointUrl = new URL(endpoint);
+if (endpointUrl.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(endpointUrl.hostname)) {
+  throw new Error("S3 pipeline integration must target a disposable loopback S3 endpoint; refusing external storage.");
+}
 const accessKeyId = process.env.AWS_ACCESS_KEY_ID || "game9k-ci";
 const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "game9k-ci-secret";
 const quarantineBucket = "game9k-quarantine-it";
