@@ -31,9 +31,9 @@ insert into public.games(id, owner_id, slug, title, status) values
    '51000000-0000-0000-0000-000000000001',
    'matrix-player-draft', 'Matrix Player Draft', 'draft');
 
-insert into public.game_versions(id, game_id, version_number, status, original_object_key) values
+insert into public.game_versions(id, game_id, version_number, status, original_object_key, scan_report) values
   ('53000000-0000-0000-0000-000000000001',
-   '52000000-0000-0000-0000-000000000001', 1, 'published', 'matrix/public.zip'),
+   '52000000-0000-0000-0000-000000000001', 1, 'published', 'matrix/public.zip', '{"malware_scan":"clean"}'),
   ('53000000-0000-0000-0000-000000000002',
    '52000000-0000-0000-0000-000000000002', 1, 'uploaded', 'matrix/draft.zip');
 
