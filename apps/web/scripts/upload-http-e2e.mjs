@@ -156,18 +156,25 @@ try {
   const cleanWorkerOutput = runWorkerOnce();
   assert.match(cleanWorkerOutput, /"event":"inspection_passed"/, "clean upload must pass the real ZIP worker");
 
-  const rows=await rest("GET","game_versions",undefined,"?id=eq."+versionId+"&select=id,status,upload_completed_at,original_object_key,scan_report,manifest,inspected_object_key,original_sha256");
+  const rows=await rest("GET","game_versions",undefined,"?id=eq."+versionId+"&select=id,status,upload_completed_at,original_object_key,scan_report,manifest,inspected_object_key,original_sha256,scan_attempts");
   assert.equal(rows.length,1);
   assert.equal(rows[0].status,"preview_ready");
   assert.ok(rows[0].upload_completed_at);
   assert.ok(rows[0].original_object_key.startsWith("quarantine/"+gameId+"/"));
   assert.equal(rows[0].scan_report.malware_scan,"clean");
+  assert.equal(rows[0].scan_attempts,1,"duplicate completion must enqueue one effective inspection attempt");
   assert.ok(rows[0].inspected_object_key.startsWith("games/"+gameId+"/versions/"+versionId+"/"));
   assert.ok(rows[0].manifest.files.some((file)=>file.path==="index.html"));
   assert.equal(rows[0].original_sha256,createHash("sha256").update(archive).digest("hex"));
 
   const previewResponse=await request(web+"/api/studio/versions/"+versionId+"/preview",{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession)}});
   assert.equal(previewResponse.response.status,200,"owner preview token: "+JSON.stringify(previewResponse.data));
+  const previewNow=Math.floor(Date.now()/1000);
+  assert.ok(previewResponse.data.expiresAt>previewNow&&previewResponse.data.expiresAt<=previewNow+300,"developer preview capability must be short-lived");
+  const nonOwnerPreview=await postJson("/api/studio/versions/"+versionId+"/preview",otherSession,{});
+  assert.equal(nonOwnerPreview.response.status,403,"non-owner developer must not obtain a preview capability");
+  const playerPreviewDenied=await postJson("/api/studio/versions/"+versionId+"/preview",playerSession,{});
+  assert.equal(playerPreviewDenied.response.status,403,"player must not obtain a developer preview capability");
   storageClient=new S3Client({region:workerEnv.R2_REGION,endpoint:workerEnv.R2_ENDPOINT,forcePathStyle:true,credentials:{accessKeyId:workerEnv.R2_ACCESS_KEY_ID,secretAccessKey:workerEnv.R2_SECRET_ACCESS_KEY}});
   const inspectedBinding={
     async head(key){
@@ -198,6 +205,12 @@ try {
   const expiredUrl="https://g"+gameHex+".v"+versionHex+".e"+expiredAt+".p.s"+expiredSignature+"."+process.env.PREVIEW_BASE_DOMAIN+"/index.html";
   const expiredPreview=await previewModule.default.fetch(new Request(expiredUrl),previewEnv);
   assert.equal(expiredPreview.status,403,"expired preview capabilities must fail closed");
+  const wrongVersionId=randomUUID();
+  const wrongExpiry=Math.floor(Date.now()/1000)+120;
+  const wrongSignature=createHmac("sha256",process.env.PREVIEW_SIGNING_SECRET).update(gameId+"."+wrongVersionId+"."+wrongExpiry+".p").digest().subarray(0,16).toString("hex");
+  const wrongVersionUrl="https://g"+gameHex+".v"+wrongVersionId.replaceAll("-","")+".e"+wrongExpiry+".p.s"+wrongSignature+"."+process.env.PREVIEW_BASE_DOMAIN+"/index.html";
+  const wrongVersionPreview=await previewModule.default.fetch(new Request(wrongVersionUrl),previewEnv);
+  assert.equal(wrongVersionPreview.status,404,"validly signed capability for a different version must not expose assets");
 
   async function uploadArchiveAndComplete(testArchive) {
     const nextIntent=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},body:JSON.stringify({filename:"fixture.zip",size:testArchive.length})});
@@ -303,20 +316,28 @@ try {
   assert.equal(v1IndexShaAfter,v1IndexSha,"rollback must not mutate original version bytes");
   assert.equal(v2IndexShaAfter,v2IndexSha,"superseded version bytes must remain immutable");
 
-  const decisions=await rest("GET","review_decisions",undefined,"?game_version_id=eq."+versionId+"&select=gate,reviewer_id,decision");
+  const decisions=await rest("GET","review_decisions",undefined,"?game_version_id=eq."+versionId+"&select=gate,reviewer_id,decision,notes,evidence,created_at");
   assert.equal(decisions.length,3,"all three review gates must be audited");
   assert.equal(new Set(decisions.map((item)=>item.gate)).size,3);
   assert.equal(new Set(decisions.map((item)=>item.reviewer_id)).size,3,"each gate must have a distinct reviewer identity");
   assert.ok(decisions.every((item)=>item.decision==="approved"));
+  assert.ok(decisions.every((item)=>item.notes.length>0&&item.evidence&&Object.keys(item.evidence).length>0&&item.created_at),"review audit rows must retain actor, gate, decision, reason/evidence and timestamp");
   const selfDecisions=await rest("GET","review_decisions",undefined,"?game_version_id=eq."+versionId+"&reviewer_id=eq."+owner.id+"&select=gate");
   assert.equal(selfDecisions.length,0,"creator self-review must not persist a decision");
-  const events=await rest("GET","game_release_events",undefined,"?game_id=eq."+gameId+"&select=event_type,game_version_id,actor_id");
+  const events=await rest("GET","game_release_events",undefined,"?game_id=eq."+gameId+"&select=event_type,game_version_id,actor_id,details,created_at");
   assert.ok(events.some((item)=>item.event_type==="submitted_for_review"));
   assert.ok(events.some((item)=>item.event_type==="review_approved"));
   assert.ok(events.some((item)=>item.event_type==="published"));
   assert.ok(events.some((item)=>item.event_type==="rolled_back"));
+  assert.ok(events.every((item)=>item.actor_id&&item.created_at),"release audit events must retain actor and timestamp");
+  const approvedEvents=events.filter((item)=>item.event_type==="review_approved");
+  assert.equal(approvedEvents.filter((item)=>item.game_version_id===versionId).length,3,"each first-version gate approval must be audited");
+  assert.ok(approvedEvents.every((item)=>["technical","safety","learning_quality"].includes(item.details.gate)&&item.details.decision==="approved"));
+  const rollbackEvent=events.find((item)=>item.event_type==="rolled_back");
+  assert.equal(rollbackEvent.actor_id,owner.id);
+  assert.equal(rollbackEvent.details.replaced_version_id,secondVersionId);
   storageClient.destroy(); storageClient=undefined;
-  console.log(JSON.stringify({event:"game9k_upload_http_e2e_passed",checks:["Supabase Auth sessions and role matrix","owner-only upload and completion","MinIO presigned ZIP PUT and idempotent completion","real ZIP worker with ClamAV","clean preview_ready and fail-closed quarantine fixtures","developer and reviewer preview capabilities","self-review denial and three distinct review gates","publish denial before approval and atomic live pointer updates","rollback to prior immutable version with unchanged object hashes","release audit events"],gameId,versionId,sha256:createHash("sha256").update(archive).digest("hex")}));
+  console.log(JSON.stringify({event:"game9k_upload_http_e2e_passed",checks:["Auth and owner/reviewer/player RBAC","single effective inspection after idempotent completion","real ZIP worker and ClamAV with clean/missing-index/traversal/EICAR fixtures","short-lived owner/reviewer preview capabilities with unauthorized/expired/wrong-version denial","creator self-review denial and three distinct review gates with audited reasons","publish denial before all gates and atomic live pointer changes","rollback to prior approved version with unchanged object hashes","actor/gate/decision/evidence/timestamp audit records"],gameId,versionId,sha256:createHash("sha256").update(archive).digest("hex")}));
 } finally {
   if (storageClient) storageClient.destroy();
   for (const id of [versionId,...extraVersionIds].filter(Boolean)) await rest("DELETE","review_decisions",undefined,"?game_version_id=eq."+id).catch(()=>{});
