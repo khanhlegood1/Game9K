@@ -82,24 +82,24 @@ try {
   ]);
   const url=web+"/api/studio/games/"+gameId+"/uploads";
   const body=JSON.stringify({filename:"game9k-e2e.zip",size:1});
-  const anonymous=await request(url,{method:"POST",headers:{Origin:web,"Content-Type":"application/json"},body});
+  const anonymous=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000","Content-Type":"application/json"},body});
   assert.ok([401,403].includes(anonymous.response.status),"anonymous upload should be rejected, got "+anonymous.response.status);
-  const playerDenied=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(playerSession),"Content-Type":"application/json"},body});
+  const playerDenied=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(playerSession),"Content-Type":"application/json"},body});
   assert.equal(playerDenied.response.status,403,"player upload should be rejected");
-  const otherDenied=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(otherSession),"Content-Type":"application/json"},body});
+  const otherDenied=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(otherSession),"Content-Type":"application/json"},body});
   assert.equal(otherDenied.response.status,403,"non-owner developer must be denied access to game");
-  const invalid=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},body:JSON.stringify({filename:"../bad.zip",size:1})});
+  const invalid=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},body:JSON.stringify({filename:"../bad.zip",size:1})});
   assert.equal(invalid.response.status,400,"unsafe filename should be rejected");
 
   const archive=zip();
-  const intent=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},body:JSON.stringify({filename:"game9k-e2e.zip",size:archive.length})});
+  const intent=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},body:JSON.stringify({filename:"game9k-e2e.zip",size:archive.length})});
   assert.equal(intent.response.status,200,"owner upload intent: "+JSON.stringify(intent.data));
   versionId=intent.data.versionId;
   const put=await fetch(intent.data.uploadUrl,{method:"PUT",headers:{"Content-Type":"application/zip"},body:archive,redirect:"error"});
   assert.ok(put.ok,"MinIO presigned PUT failed: "+put.status+" "+await put.text());
 
   const complete=web+"/api/studio/versions/"+versionId+"/complete";
-  const finish=()=>request(complete,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(ownerSession)}});
+  const finish=()=>request(complete,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession)}});
   const first=await finish();
   assert.equal(first.response.status,200,"completion failed: "+JSON.stringify(first.data));
   assert.equal(first.data.status,"uploaded");
