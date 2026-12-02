@@ -209,7 +209,7 @@ try {
   const malwareId=await uploadArchiveAndComplete(zip([{name:"index.html",body:eicar}]));
   await assertQuarantinedWithoutPreview(malwareId,"EICAR malware fixture");
   storageClient.destroy(); storageClient=undefined;
-  console.log(JSON.stringify({event:"game9k_upload_http_e2e_passed",checks:["Supabase Auth sessions","anonymous/player/non-owner authorization","upload intent","MinIO presigned ZIP PUT","R2-compatible HEAD verification","PostgreSQL idempotent finalization"],gameId,versionId,sha256:createHash("sha256").update(archive).digest("hex")}));
+  console.log(JSON.stringify({event:"game9k_upload_http_e2e_passed",checks:["Supabase Auth sessions","upload authorization and ownership","MinIO presigned ZIP PUT","idempotent completion","real ZIP worker with ClamAV","preview token and isolated preview handler","missing-index, traversal and EICAR fail-closed quarantine"],gameId,versionId,sha256:createHash("sha256").update(archive).digest("hex")}));
 } finally {
   if (storageClient) storageClient.destroy();
   for (const id of [versionId,...extraVersionIds].filter(Boolean)) await rest("DELETE","game_versions",undefined,"?id=eq."+id).catch(()=>{});
