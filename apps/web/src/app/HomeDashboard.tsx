@@ -232,7 +232,7 @@ export default function HomeDashboard({
           {loyalty.quests.length ? <div className="dashboard-quest-list">{loyalty.quests.map((quest) => { const definition = quest.quest_definitions; const target = Math.max(1, definition?.target ?? 1); const progress = Math.min(quest.progress, target); return <article key={quest.quest_id}><div><b>{definition?.title ?? "Daily quest"}</b><p>{definition?.description ?? "Hoàn thành hoạt động trên GAME9K."}</p></div><span>+{quest.reward_xp} XP</span><div className="dashboard-xp-track"><span style={{ width: Math.round(progress / target * 100) + "%" }} /></div><small>{progress} / {target} · {quest.completed_at ? "Hoàn thành" : "Đang thực hiện"}</small></article>; })}</div> : <p className="dashboard-notice">Nhiệm vụ hằng ngày sẽ xuất hiện khi tài khoản có hoạt động đủ điều kiện.</p>}
           <div className="dashboard-section-heading"><div><p className="dashboard-eyebrow">ACHIEVEMENTS</p><h2>Badge collection</h2></div></div>
           {loyalty.badges.length ? <div className="dashboard-badge-grid">{loyalty.badges.slice(0, 8).map((badge, index) => <article key={badge.awarded_at + index}><span>✦</span><b>{badge.badge_definitions?.title ?? "Achievement"}</b><small>{badge.badge_definitions?.description ?? "A GAME9K milestone."}</small></article>)}</div> : <p className="dashboard-notice">Chưa có badge. Hãy tham gia các game đã xuất bản để bắt đầu hành trình.</p>}
-        </div> : <p className="dashboard-notice">Không thể tải dữ liệu Loyalty.</p>}
+        </div> : <p className="dashboard-notice">Đang tải hồ sơ Loyalty…</p>}
       </section> : null}
 
       {activePage === "launchpad" ? <section className="dashboard-page">
