@@ -210,6 +210,6 @@ test("loyalty summary fails closed when XP aggregation errors or returns an inva
     const res = response();
     await handler(request({ method: "GET" }), res);
     assert.equal(res.statusCode, 503);
-    assert.deepEqual(res.payload, { error: "Loyalty summary is temporarily unavailable." });
+    assert.deepEqual(JSON.parse(JSON.stringify(res.payload)), { error: "Loyalty summary is temporarily unavailable." });
   }
 });
