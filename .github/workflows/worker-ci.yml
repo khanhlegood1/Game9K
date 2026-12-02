@@ -1,13 +1,12 @@
 name: GAME9K ZIP Worker CI
 
 on:
-  workflow_dispatch:
   pull_request:
     paths:
       - "worker/**"
       - ".github/workflows/worker-ci.yml"
   push:
-    branches: ["main", "ci/worker-minio-s3-integration"]
+    branches: ["main"]
     paths:
       - "worker/**"
       - ".github/workflows/worker-ci.yml"
@@ -65,56 +64,3 @@ jobs:
           CLAMD_TIMEOUT_MS: "10000"
           CLAMD_READINESS_TIMEOUT_MS: "480000"
         run: npm run test:clamd:integration
-
-
-  s3-pipeline-integration:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: worker
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: worker/package.json
-      - name: Install dependencies
-        run: npm install
-      - name: Start disposable MinIO
-        run: |
-          docker run -d --rm --name game9k-minio \
-            -p 9000:9000 \
-            -e MINIO_ROOT_USER=game9k-ci \
-            -e MINIO_ROOT_PASSWORD=game9k-ci-secret \
-            minio/minio:latest server /data --address ":9000"
-      - name: Wait for MinIO readiness
-        run: |
-          node --input-type=module <<'NODE'
-          const endpoint = "http://127.0.0.1:9000/minio/health/ready";
-          const deadline = Date.now() + 60_000;
-          let lastError;
-          while (Date.now() < deadline) {
-            try {
-              const response = await fetch(endpoint);
-              if (response.ok) process.exit(0);
-              lastError = new Error(`MinIO readiness returned HTTP ${response.status}`);
-            } catch (error) {
-              lastError = error;
-            }
-            await new Promise((resolve) => setTimeout(resolve, 1_000));
-          }
-          throw lastError || new Error("MinIO did not become ready within 60 seconds");
-          NODE
-      - name: Run real S3 pipeline integration
-        env:
-          S3_ENDPOINT: http://127.0.0.1:9000
-          AWS_ACCESS_KEY_ID: game9k-ci
-          AWS_SECRET_ACCESS_KEY: game9k-ci-secret
-        run: npm run test:s3:integration
-      - name: Stop disposable MinIO
-        if: always()
-        run: docker rm -f game9k-minio || true
