@@ -1,7 +1,7 @@
 # GAME9K — disposable upload-to-release E2E plan
 
 **Tracking issue:** [#167](https://github.com/khanhlegood1/Game9K/issues/167)  
-**Status:** Planned; implementation has not started.  
+**Status:** Phase A / upload-intent + completion HTTP harness implemented; CI validation pending. Worker orchestration, preview and release-gate E2E remain planned.  
 **Safety boundary:** Disposable local/CI services only. Never use the hosted `Game9K` Supabase project, production R2, production Vercel, or production Cloudflare resources.
 
 ## 1. Existing integration evidence
@@ -9,7 +9,7 @@
 | Boundary | Existing evidence | Still not proven |
 |---|---|---|
 | Database | Fresh PostgreSQL migration + pgTAP suites | HTTP Auth/PostgREST path in the same scenario |
-| Upload/release routes | Web/API route contract tests | Real authenticated HTTP requests with Supabase Auth |
+| Upload/release routes | Route contract tests + new real HTTP harness for upload intent/completion using disposable Supabase Auth, PostgREST, PostgreSQL and MinIO | Worker-driven state transition and end-to-end preview/review/publish/rollback |
 | Worker | Real PostgreSQL RPC/state + MinIO + ClamAV pipeline (PR #166) | Actual upload route enqueueing and full pipeline orchestration |
 | Preview Worker | Handler, authorization, security, range and player-runtime tests | API-issued preview token through the deployed Worker binding |
 | Release | Database and route/workflow tests for review gates, publish and rollback | One shared test identity/version/object traversing all components |
@@ -33,7 +33,12 @@ All services use generated test credentials and ephemeral volumes. CI cleanup mu
 
 ## 3. Execution phases
 
-### Phase A — identity and upload authorization
+### Phase A — identity and upload authorization (HTTP harness added)
+- `apps/web/scripts/upload-http-e2e.mjs` creates disposable Auth users, grants test roles, seeds a draft game, signs in through the real password-grant endpoint and calls the Next.js upload route over HTTP.
+- The harness asserts anonymous, player and non-owner developer denials, rejects an unsafe filename, obtains a presigned MinIO URL, uploads a valid ZIP, completes twice and checks the persisted PostgreSQL state.
+- `.github/workflows/upload-http-e2e.yml` starts a local Supabase stack and private MinIO buckets; all data is test-only and cleanup is explicit.
+- `R2_ALLOW_LOCAL_HTTP=true` permits HTTP only for loopback hosts and only when `NODE_ENV` is not `production`; production endpoints remain HTTPS-only.
+- CI has not yet reported a pass for this branch. The harness is not yet evidence of worker, preview or release-gate E2E.
 - Create disposable developer A, developer B, player and reviewer identities through the local Auth service.
 - Obtain real session tokens; call the upload-intent HTTP route.
 - Assert only developer A can create an upload for a game owned by A.
