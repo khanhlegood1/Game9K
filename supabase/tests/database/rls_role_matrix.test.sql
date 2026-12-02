@@ -7,7 +7,7 @@ select plan(29);
 
 -- Grant only the SQL privileges needed to exercise row-level policies. These grants
 -- are transaction-local and do not change application/hosted-project privileges.
-grant usage on schema public to anon, authenticated, service_role;
+grant usage on schema public, extensions to anon, authenticated, service_role;
 grant select on public.profiles, public.user_roles, public.games, public.game_versions,
   public.review_decisions, public.game_release_events to anon, authenticated, service_role;
 grant update on public.profiles to authenticated;
