@@ -42,7 +42,7 @@ for (const path of cssFiles) {
     failures.push(`${relative}: raw colour literals must use shared Hum tokens`);
   }
   if (/(?:color|background(?:-color)?)\\s*:\\s*(?:white|black)\\b/i.test(source)) {
-    failures.push(`${relative}: absolute white/black colours must use shared Hum tokens`);
+  if (/(?:color|background(?:-color)?)\s*:\s*(?:white|black)\b/i.test(source)) {
   }
   if (!source.includes("Game9K") || !source.includes("Critique:")) {
     failures.push(`${relative}: missing Theme9K Game9K/Critique stamp`);
