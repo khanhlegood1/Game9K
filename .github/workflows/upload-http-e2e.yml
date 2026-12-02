@@ -54,15 +54,20 @@ jobs:
             -e MINIO_ROOT_USER=game9k-ci -e MINIO_ROOT_PASSWORD=game9k-ci-secret \
             ghcr.io/coollabsio/minio:latest@sha256:4f75fd76598afa23919555d1363e1fb13c632d9bcd4ce8edcf21d3cca2ed0579 \
             server /data --console-address ":9001"
+          ready=false
           for attempt in $(seq 1 40); do
-            curl -fsS http://127.0.0.1:9000/minio/health/ready >/dev/null && break
+            if curl -fsS http://127.0.0.1:9000/minio/health/ready >/dev/null; then ready=true; break; fi
             sleep 1
           done
-          docker run --rm --network host --entrypoint /bin/sh minio/mc:latest -lc '
-            mc alias set local http://127.0.0.1:9000 game9k-ci game9k-ci-secret &&
-            mc mb --ignore-existing local/game9k-quarantine-e2e &&
-            mc mb --ignore-existing local/game9k-inspected-e2e
-          '
+          test "$ready" = true
+          docker run --rm --network host \
+            -e AWS_ACCESS_KEY_ID=game9k-ci \
+            -e AWS_SECRET_ACCESS_KEY=game9k-ci-secret \
+            amazon/aws-cli:2 s3 mb s3://game9k-quarantine-e2e --endpoint-url http://127.0.0.1:9000
+          docker run --rm --network host \
+            -e AWS_ACCESS_KEY_ID=game9k-ci \
+            -e AWS_SECRET_ACCESS_KEY=game9k-ci-secret \
+            amazon/aws-cli:2 s3 mb s3://game9k-inspected-e2e --endpoint-url http://127.0.0.1:9000
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
