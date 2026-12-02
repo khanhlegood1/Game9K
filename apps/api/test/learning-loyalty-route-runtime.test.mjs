@@ -13,13 +13,13 @@ const enrollmentId = "33333333-3333-4333-8333-333333333333";
 
 function loadHandler(relativePath, deps) {
   let source = readFileSync(resolve(apiRoot, relativePath), "utf8");
-  source = source.replace(/^import type .*?;\\s*/gm, "");
+  source = source.replace(/^import type .*?;\s*/gm, "");
   source = source.replace(
-    /import\\s+\\{([\\s\\S]*?)\\}\\s+from\\s+["'][^"']+["'];/,
+    /import\s+\{([\s\S]*?)\}\s+from\s+["'][^"']+["'];/,
     (_match, names) => `const {${names}} = globalThis.__deps;`
   );
   source = source.replace("export default async function handler", "async function handler");
-  source += "\\nglobalThis.__handler = handler;\\n";
+  source += "\nglobalThis.__handler = handler;\n";
   const compiled = stripTypeScriptTypes(source, { mode: "strip" });
   const context = { __deps: deps, console: { error() {} }, Date };
   vm.runInNewContext(compiled, context, { filename: relativePath });
