@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import ts from "typescript";
+import { stripTypeScriptTypes } from "node:module";
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../api");
 
@@ -15,9 +15,7 @@ function loadHandler(relativePath, deps) {
     /import\s+\{([\s\S]*?)\}\s+from\s+["'][^"']+["'];/,
     (_match, names) => `const {${names}} = globalThis.__deps;`
   );
-  const compiled = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-  }).outputText;
+  const compiled = stripTypeScriptTypes(source, { mode: "strip" });
   const module = { exports: {} };
   const context = { module, exports: module.exports, __deps: deps, console: { error() {} } };
   vm.runInNewContext(compiled, context, { filename: relativePath });
