@@ -33,14 +33,15 @@ export default async function HomePage() {
 
   try {
     const admin = createAdminClient();
-    const [gameResult, pathResult, programResult] = await Promise.all([
+    const [gameResult, pathResult, programResult, clockResult] = await Promise.all([
       admin.from("games").select("id,slug,title,short_description,category,age_rating,learning_objectives")
         .eq("status", "published").not("published_version_id", "is", null)
         .order("updated_at", { ascending: false }).limit(60),
       admin.from("learning_paths").select("id,slug,title,description,topic,level")
         .eq("status", "published").order("created_at", { ascending: false }).limit(40),
       admin.from("launchpad_programs").select("id,slug,title,summary")
-        .eq("status", "published").order("starts_at", { ascending: false }).limit(12)
+        .eq("status", "published").order("starts_at", { ascending: false }).limit(12),
+      admin.rpc("launchpad_server_time")
     ]);
 
     games = ((gameResult.data || []) as GameRow[]).map((game) => ({
@@ -71,7 +72,7 @@ export default async function HomePage() {
       ? await admin.from("launchpad_milestones").select("id,program_id,status,starts_at,ends_at")
         .in("program_id", programIds).in("status", ["open", "closed", "completed"])
       : { data: [] as MilestoneRow[] };
-    const now = Date.now();
+    const now = Date.parse(String(clockResult.data || ""));
     const milestones = (milestoneResult.data || []) as MilestoneRow[];
     launchpadPrograms = programs.map((program) => {
       const own = milestones.filter((milestone) => milestone.program_id === program.id);
