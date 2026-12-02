@@ -48,11 +48,29 @@ export async function POST(request: Request, context: { params: Promise<{ versio
       return NextResponse.json({ error: "Uploaded file is missing or its size does not match." }, { status: 422 });
     }
 
-    const { data: updated, error: updateError } = await admin.from("game_versions")
-      .update({ status: "uploaded", upload_completed_at: new Date().toISOString() })
-      .eq("id", versionId).eq("status", "upload_pending").select("id").maybeSingle();
-    if (updateError || !updated) return NextResponse.json({ error: "Could not finalize upload." }, { status: 409 });
-    return NextResponse.json({ ok: true, status: "uploaded", versionId });
+    // The row lock makes concurrent completion requests converge on one uploaded state.
+    const finalizeRpc = admin.rpc.bind(admin) as unknown as (
+      functionName: string,
+      args: { p_version_id: string }
+    ) => {
+      maybeSingle: () => Promise<{
+        data: { final_status: string; already_completed: boolean } | null;
+        error: { message: string } | null;
+      }>;
+    };
+    const { data: finalized, error: finalizeError } = await finalizeRpc(
+      "finalize_game_upload",
+      { p_version_id: versionId }
+    ).maybeSingle();
+    if (finalizeError || !finalized || finalized.final_status !== "uploaded") {
+      return NextResponse.json({ error: "Could not finalize upload." }, { status: 409 });
+    }
+    return NextResponse.json({
+      ok: true,
+      status: "uploaded",
+      versionId,
+      alreadyCompleted: finalized.already_completed
+    });
   } catch (error) {
     console.error("Upload completion error", error);
     return NextResponse.json({ error: "Could not verify the uploaded object." }, { status: 503 });
