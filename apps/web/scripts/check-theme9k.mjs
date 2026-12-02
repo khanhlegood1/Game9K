@@ -5,6 +5,7 @@ const app = resolve(process.cwd(), "src/app");
 const read = (path) => readFileSync(resolve(app, path), "utf8");
 const tokens = read("design-tokens.css");
 const material = read("hum-material.css");
+const globals = read("globals.css");
 const layout = read("layout.tsx");
 const cssFiles = [];
 function collectCss(directory) {
