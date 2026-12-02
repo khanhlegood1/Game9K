@@ -1,0 +1,113 @@
+name: GAME9K Upload HTTP E2E
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/web/src/app/api/studio/**"
+      - "apps/web/src/lib/r2/**"
+      - "apps/web/src/lib/supabase/**"
+      - "apps/web/scripts/upload-http-e2e.mjs"
+      - "supabase/**"
+      - ".github/workflows/upload-http-e2e.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/web/src/app/api/studio/**"
+      - "apps/web/src/lib/r2/**"
+      - "apps/web/src/lib/supabase/**"
+      - "apps/web/scripts/upload-http-e2e.mjs"
+      - "supabase/**"
+      - ".github/workflows/upload-http-e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  authenticated-upload-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable Supabase Auth, PostgREST and PostgreSQL
+        run: supabase start
+      - name: Apply repository migrations to the disposable local stack
+        run: supabase db reset --local
+      - name: Export local Supabase credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase status -o env > /tmp/game9k-supabase.env
+          source /tmp/game9k-supabase.env
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Start disposable MinIO and create private buckets
+        run: |
+          docker run -d --name game9k-e2e-minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=game9k-ci -e MINIO_ROOT_PASSWORD=game9k-ci-secret \
+            ghcr.io/coollabsio/minio:latest@sha256:4f75fd76598afa23919555d1363e1fb13c632d9bcd4ce8edcf21d3cca2ed0579 \
+            server /data --console-address ":9001"
+          ready=false
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:9000/minio/health/ready >/dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          if ! command -v aws >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y awscli
+          fi
+          export AWS_ACCESS_KEY_ID=game9k-ci
+          export AWS_SECRET_ACCESS_KEY=game9k-ci-secret
+          export AWS_DEFAULT_REGION=us-east-1
+          aws s3 mb s3://game9k-quarantine-e2e --endpoint-url http://127.0.0.1:9000
+          aws s3 mb s3://game9k-inspected-e2e --endpoint-url http://127.0.0.1:9000
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Web dependencies
+        working-directory: apps/web
+        run: npm install --no-audit --no-fund
+      - name: Start Next.js HTTP server
+        working-directory: apps/web
+        env:
+          R2_ACCOUNT_ID: local
+          R2_ENDPOINT: http://127.0.0.1:9000
+          R2_ALLOW_LOCAL_HTTP: "true"
+          R2_REGION: us-east-1
+          R2_ACCESS_KEY_ID: game9k-ci
+          R2_SECRET_ACCESS_KEY: game9k-ci-secret
+          R2_BUCKET_QUARANTINE: game9k-quarantine-e2e
+        run: |
+          npm run dev -- --hostname 127.0.0.1 > /tmp/game9k-web.log 2>&1 &
+          echo $! > /tmp/game9k-web.pid
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:3000/api/health >/dev/null && exit 0
+            sleep 2
+          done
+          cat /tmp/game9k-web.log
+          exit 1
+      - name: Exercise upload intent, authorization, MinIO PUT and completion
+        working-directory: apps/web
+        env:
+          GAME9K_E2E_WEB_URL: http://127.0.0.1:3000
+        run: node scripts/upload-http-e2e.mjs
+      - name: Print diagnostics on failure
+        if: failure()
+        run: |
+          cat /tmp/game9k-web.log || true
+          supabase status || true
+      - name: Stop disposable services
+        if: always()
+        run: |
+          if [ -f /tmp/game9k-web.pid ]; then kill "$(cat /tmp/game9k-web.pid)" || true; fi
+          docker rm -f game9k-e2e-minio || true
+          supabase stop || true
