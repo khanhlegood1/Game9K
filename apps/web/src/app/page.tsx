@@ -73,7 +73,8 @@ export default async function HomePage() {
       : { data: [] as MilestoneRow[] };
 
     // The dashboard's core catalog must not depend on the optional Launchpad clock RPC.
-    // Fall back to the server clock if the RPC is temporarily unavailable.
+    // This is a request-scoped Server Component; the fallback is intentionally evaluated per request.
+    // eslint-disable-next-line react-hooks/purity
     let now = Date.now();
     try {
       const clockResult = await admin.rpc("launchpad_server_time");
