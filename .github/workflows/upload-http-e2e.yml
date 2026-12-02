@@ -34,6 +34,8 @@ jobs:
           version: latest
       - name: Start disposable Supabase Auth, PostgREST and PostgreSQL
         run: supabase start
+      - name: Apply repository migrations to the disposable local stack
+        run: supabase db reset --local
       - name: Export local Supabase credentials
         shell: bash
         run: |
