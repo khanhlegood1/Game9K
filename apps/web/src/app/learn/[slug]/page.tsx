@@ -36,14 +36,13 @@ export default async function LearningPathPage({ params }: { params: Promise<{ s
  }
 
  return <main className="site-shell learn-shell">
-  <header className="topbar"><Link className="brand" href="/learn"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><nav><Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/learn/me">MY LEARNING</Link></nav><Link className="sign-in" href="/learn/me">DASHBOARD</Link></header>
+  <header className="topbar"><Link className="brand" href="/learn"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><nav><Link href="/games">Play</Link><Link href="/learn">Learn</Link><Link href="/learn/me">My Learning</Link></nav><Link className="sign-in" href="/learn/me">Dashboard</Link></header>
   <section className="learn-path-hero">
-   <p className="eyebrow">CURRICULUM PATH · {path.topic.toUpperCase()}</p>
-   <div className="learn-path-heading"><div><span className="learn-level">{path.level.replace("-"," ")}</span><h1>{path.title}</h1><p>{path.description}</p></div><div className="learn-path-count"><strong>{validSteps.length.toString().padStart(2,"0")}</strong><span>LEARNING STEPS</span></div></div>
-   {user ? <EnrollButton pathId={path.id} enrolled={Boolean(enrollment)} /> : <Link className="button primary" href="/login">Sign in to start this path →</Link>}
-   {enrollment?.status==="completed" ? <p className="learn-complete-banner">✓ Path completed — every curriculum step has a qualifying play session.</p> : null}
+   <div className="learn-path-heading"><div><span className="learn-level">{path.level.replace("-"," ")}</span><h1>{path.title}</h1><p>{path.description}</p></div><div className="learn-path-count"><strong>{validSteps.length.toString().padStart(2,"0")}</strong><span>Learning Steps</span></div></div>
+   {user ? <EnrollButton pathId={path.id} enrolled={Boolean(enrollment)} /> : <Link className="button primary" href="/login">Sign in to start this path</Link>}
+   {enrollment?.status==="completed" ? <p className="learn-complete-banner">✓ Path completed, every curriculum step has a qualifying play session.</p> : null}
   </section>
-  <section className="learn-steps-section"><div className="learn-section-title"><div><p className="eyebrow">THE CURRICULUM</p><h2>Your learning journey</h2></div><span>{completedIds.size} / {validSteps.length} completed</span></div>
+  <section className="learn-steps-section"><div className="learn-section-title"><div><h2>Your learning journey</h2></div><span>{completedIds.size} / {validSteps.length} completed</span></div>
    <div className="learn-step-list">
     {validSteps.map((step,index) => {
      const game = Array.isArray(step.games) ? step.games[0] : step.games;
@@ -51,7 +50,7 @@ export default async function LearningPathPage({ params }: { params: Promise<{ s
      return <article className={"learn-step-card"+(complete?" is-complete":"")} key={step.id}>
       <div className="learn-step-number">{complete?"✓":String(index+1).padStart(2,"0")}</div>
       <div className="learn-step-copy"><div className="learn-step-meta"><span>STEP {index+1}</span><span>{Math.ceil(step.minimum_active_seconds/60)} MIN VALIDATED PLAY</span></div><h3>{step.title}</h3><p>{step.objective}</p><small>Game: {game.title}</small></div>
-      <Link className="button secondary learn-step-action" href={"/games/"+game.slug+"/play"}>{complete?"Play again":"Play game"} →</Link>
+      <Link className="button secondary learn-step-action" href={"/games/"+game.slug+"/play"}>{complete?"Play again":"Play game"}</Link>
      </article>;
     })}
    </div>

@@ -27,13 +27,13 @@ export default async function EditCurriculumPage({params,searchParams}:{params:P
  const gameMap=new Map((games||[]).map((game)=>[game.id,game]));
  const stepWarnings=stepItems.filter((step)=>!gameMap.has(step.game_id)).length;
  return <main className="site-shell admin-curriculum-shell">
-  <header className="topbar"><Link className="brand" href="/admin/curriculum"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><Link className="button secondary" href="/admin/curriculum">← All paths</Link></header>
-  <section className="studio-heading"><p className="eyebrow">CURRICULUM · {path.status.toUpperCase()}</p><h1>{path.title}</h1><p className="muted-copy">/{path.slug} · Manage ordered game steps and publication.</p></section>
+  <header className="topbar"><Link className="brand" href="/admin/curriculum"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><Link className="button secondary" href="/admin/curriculum">← All paths</Link></header>
+  <section className="studio-heading"><h1>{path.title}</h1><p className="muted-copy">/{path.slug} · Manage ordered game steps and publication.</p></section>
   {query.saved?<p className="notice success">Draft saved successfully.</p>:null}
   {query.published?<p className="notice success">Learning path published.</p>:null}
   {query.error?<p className="notice error">Could not complete this action ({query.error}). Check slug uniqueness, step details and published game status.</p>:null}
   {path.status==="draft"?<><CurriculumEditor path={path} games={games||[]} steps={stepItems.filter((step)=>gameMap.has(step.game_id))}/>{stepWarnings?<p className="notice">Some previously linked games are no longer published. Replace those steps before saving.</p>:null}
-   <section className="admin-publish-panel"><div><p className="eyebrow">PUBLICATION GATE</p><h2>Ready to publish?</h2><p>Publishing makes this path visible on LEARN. Every step must link to a currently published game. Published paths become immutable.</p></div><form action={publishLearningPath}><input type="hidden" name="path_id" value={path.id}/><button className="button primary" type="submit" disabled={!stepItems.length||stepWarnings>0}>Publish learning path →</button></form></section>
-  </>:<section className="admin-published-panel"><span className="status-pill status-published">PUBLISHED · READ ONLY</span><h2>This curriculum is live.</h2><p>Published curriculum is immutable so learner progress remains tied to a stable sequence. Create a new draft if you need a revised version.</p><Link className="button primary" href={"/learn/"+path.slug}>View public path →</Link></section>}
+   <section className="admin-publish-panel"><div><h2>Ready to publish?</h2><p>Publishing makes this path visible on LEARN. Every step must link to a currently published game. Published paths become immutable.</p></div><form action={publishLearningPath}><input type="hidden" name="path_id" value={path.id}/><button className="button primary" type="submit" disabled={!stepItems.length||stepWarnings>0}>Publish learning path</button></form></section>
+  </>:<section className="admin-published-panel"><span className="status-pill status-published">Published · Read Only</span><h2>This curriculum is live.</h2><p>Published curriculum is immutable so learner progress remains tied to a stable sequence. Create a new draft if you need a revised version.</p><Link className="button primary" href={"/learn/"+path.slug}>View public path</Link></section>}
  </main>;
 }
