@@ -326,6 +326,7 @@ export default function HomeDashboard({
               const next = language === "vi" ? "en" : "vi";
               setLanguage(next);
               try { window.localStorage.setItem("game9k-language", next); } catch { /* session-only fallback */ }
+              window.dispatchEvent(new CustomEvent("game9k-language-change", { detail: next }));
             }}
           >
             <span className={language === "vi" ? "is-selected" : ""}>VI</span>

@@ -4,6 +4,7 @@ import "./admin/curriculum/admin-curriculum.css";
 import "./admin/knowledge/knowledge.css";
 import "./fonts.css";
 import "./globals.css";
+import SiteLanguageSync from "./SiteLanguageSync";
 
 export const metadata: Metadata = {
   title: "GAME9K — Learn through Play",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="vi">
-      <body>{children}</body>
+      <body><SiteLanguageSync />{children}</body>
     </html>
   );
 }
