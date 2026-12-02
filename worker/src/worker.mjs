@@ -82,7 +82,7 @@ const stopHeartbeat = startWorkerHeartbeat(
         event: "worker_heartbeat_failed",
         workerId: workerInstanceId,
         code: error.code || "unknown"
-      }) + "\\n");
+      }) + "\n");
     }
   }
 );
@@ -93,14 +93,14 @@ async function main() {
   do {
     const result = await worker.runOnce();
     if (result.status === "preview_ready") {
-      process.stdout.write(JSON.stringify({ event: "inspection_passed", versionId: result.versionId }) + "\\n");
+      process.stdout.write(JSON.stringify({ event: "inspection_passed", versionId: result.versionId }) + "\n");
     } else if (result.status === "quarantined") {
       process.stdout.write(JSON.stringify({
         event: "inspection_rejected",
         versionId: result.versionId,
         reason: result.reason,
         ...(result.cleanupErrors?.length ? { cleanupErrors: result.cleanupErrors } : {})
-      }) + "\\n");
+      }) + "\n");
     } else if (result.status === "retry_scheduled") {
       process.stdout.write(JSON.stringify({
         event: "inspection_retry_scheduled",
@@ -108,7 +108,7 @@ async function main() {
         reason: result.reason,
         retryAt: result.retryAt,
         retryDelaySeconds: result.retryDelaySeconds
-      }) + "\\n");
+      }) + "\n");
     } else if (!once) {
       await new Promise((resolve) => setTimeout(resolve, pollInterval));
     }
@@ -117,7 +117,7 @@ async function main() {
 
 main()
   .catch((error) => {
-    process.stderr.write("GAME9K inspection worker failed: " + (error instanceof Error ? error.message : "unknown") + "\\n");
+    process.stderr.write("GAME9K inspection worker failed: " + (error instanceof Error ? error.message : "unknown") + "\n");
     process.exitCode = 1;
   })
   .finally(async () => {
