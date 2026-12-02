@@ -111,8 +111,8 @@ async function main() {
   } while (!once);
 }
 
-main().catch((error) => {
+main().catch(async (error) => {
   process.stderr.write("GAME9K inspection worker failed: " + (error instanceof Error ? error.message : "unknown") + "\n");
-  stopHeartbeat();
+  await stopHeartbeat();
   process.exitCode = 1;
 });
