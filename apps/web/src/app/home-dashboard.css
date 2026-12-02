@@ -5,13 +5,13 @@
 .dashboard-topbar{height:80px;display:flex;align-items:center;gap:30px;border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in oklab,var(--color-ink) 90%,transparent);backdrop-filter:blur(18px);z-index:30}
 .dashboard-nav{display:flex;align-items:center;gap:5px;flex:1}
 .dashboard-nav button{border:0;background:transparent;color:var(--color-muted);padding:11px 14px;border-radius:11px;font-size:12px;font-weight:850;letter-spacing:.04em;cursor:pointer}
-.dashboard-nav button:hover,.dashboard-nav button.is-active{color:white;background:color-mix(in oklab,var(--color-paper) 6.3%,transparent)}
+.dashboard-nav button:hover,.dashboard-nav button.is-active{color:var(--color-card);background:color-mix(in oklab,var(--color-paper) 6.3%,transparent)}
 .dashboard-nav button.is-active{box-shadow:inset 0 -2px var(--mint)}
 .dashboard-userbar{display:flex;align-items:center;gap:11px;margin-left:auto}
 .dashboard-user-name{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--color-paper);font-size:11px;font-weight:800}
 .dashboard-avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,var(--color-accent),var(--color-kraft));color:var(--color-kraft);font-weight:950;text-decoration:none}
 .dashboard-signin{padding:9px 13px;border:1px solid var(--line);border-radius:10px;color:var(--color-paper);text-decoration:none;font-size:11px;font-weight:850}
-.dashboard-mobile-menu{display:none;border:1px solid var(--line);background:color-mix(in oklab,var(--color-paper) 5.1%,transparent);color:white;border-radius:10px;padding:8px 11px;font-size:18px}
+.dashboard-mobile-menu{display:none;border:1px solid var(--line);background:color-mix(in oklab,var(--color-paper) 5.1%,transparent);color:var(--color-card);border-radius:10px;padding:8px 11px;font-size:18px}
 .dashboard-page{padding:34px 0 70px;animation:dashboard-appear .25s ease}
 @keyframes dashboard-appear{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
 .dashboard-eyebrow{margin:0;color:var(--mint);font-size:10px;font-weight:900;letter-spacing:.17em;text-transform:uppercase}
@@ -25,7 +25,7 @@
 .dashboard-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 17px;border:1px solid transparent;border-radius:12px;font-size:12px;font-weight:900;text-decoration:none;cursor:pointer;transition:transform .18s,filter .18s}
 .dashboard-button:hover{transform:translateY(-2px);filter:brightness(1.08)}
 .dashboard-button.primary{background:var(--mint);color:var(--color-ink);box-shadow:0 8px 24px color-mix(in oklab,var(--color-mint) 18.8%,transparent)}
-.dashboard-button.secondary{background:color-mix(in oklab,var(--color-paper) 6.3%,transparent);border-color:color-mix(in oklab,var(--color-paper) 13.3%,transparent);color:white}
+.dashboard-button.secondary{background:color-mix(in oklab,var(--color-paper) 6.3%,transparent);border-color:color-mix(in oklab,var(--color-paper) 13.3%,transparent);color:var(--color-card)}
 .dashboard-hero-art{position:relative;display:grid;place-items:center;min-height:330px}
 .dashboard-orbit{position:relative;width:min(340px,80%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 44%,var(--color-mint) 0 6%,var(--color-sugar) 7% 17%,var(--color-sugar) 18% 34%,var(--color-accent-2) 35% 57%,var(--color-accent-2) 58%);box-shadow:0 0 80px color-mix(in oklab,var(--color-sugar) 21.6%,transparent),inset 0 0 40px color-mix(in oklab,var(--color-ink) 53.3%,transparent);transform:rotate(-12deg)}
 .dashboard-orbit:before,.dashboard-orbit:after{content:"";position:absolute;border:1px solid color-mix(in oklab,var(--color-mint) 40%,transparent);border-radius:50%;inset:-25px;transform:rotate(32deg) scaleY(.43)}
@@ -45,7 +45,7 @@
 .dashboard-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0 17px}
 .dashboard-filters button{padding:8px 12px;border:1px solid var(--line);border-radius:30px;background:color-mix(in oklab,var(--color-paper) 2.7%,transparent);color:var(--color-muted);font-size:10px;font-weight:850;text-transform:capitalize;cursor:pointer}
 .dashboard-filters button.is-active{background:color-mix(in oklab,var(--color-mint) 11%,transparent);color:var(--color-mint);border-color:color-mix(in oklab,var(--color-mint) 33.3%,transparent)}
-.dashboard-filters input{flex:1;min-width:190px;padding:9px 13px;border:1px solid var(--line);border-radius:12px;outline:none;background:var(--color-ink);color:white;font:inherit;font-size:12px}
+.dashboard-filters input{flex:1;min-width:190px;padding:9px 13px;border:1px solid var(--line);border-radius:12px;outline:none;background:var(--color-ink);color:var(--color-card);font:inherit;font-size:12px}
 .dashboard-filters input:focus{border-color:color-mix(in oklab,var(--color-mint) 53.3%,transparent)}
 .dashboard-game-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
 .dashboard-game-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:var(--text);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
@@ -84,8 +84,8 @@
 .dashboard-path-art{height:135px;position:relative;display:grid;place-items:center;overflow:hidden}
 .dashboard-path-art:before,.dashboard-path-art:after{content:"";position:absolute;width:190px;height:80px;border:1px solid color-mix(in oklab,var(--color-paper) 18.8%,transparent);border-radius:50%;transform:rotate(-28deg)}
 .dashboard-path-art>span{position:absolute;top:12px;left:14px;color:var(--color-paper);font-size:9px;font-weight:900;letter-spacing:.12em}
-.dashboard-path-art>b{z-index:1;color:white;font-size:54px;text-shadow:0 10px 25px color-mix(in oklab,var(--color-ink) 46.7%,transparent)}
-.dashboard-path-art>small{position:absolute;right:12px;bottom:10px;color:white;font-size:9px;font-weight:900}
+.dashboard-path-art>b{z-index:1;color:var(--color-card);font-size:54px;text-shadow:0 10px 25px color-mix(in oklab,var(--color-ink) 46.7%,transparent)}
+.dashboard-path-art>small{position:absolute;right:12px;bottom:10px;color:var(--color-card);font-size:9px;font-weight:900}
 .dashboard-path-card>div:last-child{padding:17px}
 .dashboard-path-level{color:var(--mint);font-size:9px;font-weight:900;letter-spacing:.12em}
 .dashboard-path-card h2{margin:7px 0;font-size:18px}
