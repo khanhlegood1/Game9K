@@ -59,10 +59,10 @@ select is((select count(*)::integer from public.game_versions), 2, 'player reads
 select is((select count(*)::integer from public.review_decisions), 0, 'player cannot read private review decisions');
 update public.profiles set display_name = 'Player Updated'
 where id = '51000000-0000-0000-0000-000000000002';
+reset role;
 select is((select display_name from public.profiles
   where id = '51000000-0000-0000-0000-000000000002'),
   'Matrix Developer', 'player cannot update another user profile');
-reset role;
 
 -- Developer: role membership does not widen table RLS; owner scope still applies.
 set local role authenticated;
