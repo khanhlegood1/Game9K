@@ -3,12 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node src/worker.mjs",
     "reconcile:r2": "node src/r2-reconcile.mjs",
     "test": "node --test",
-    "test:clamd:integration": "node scripts/clamd-integration.mjs"
+    "test:clamd:integration": "node scripts/clamd-integration.mjs",
+    "test:minio:integration": "node scripts/minio-pipeline-integration.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.900.0",
