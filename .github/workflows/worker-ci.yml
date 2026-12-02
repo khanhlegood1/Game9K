@@ -1,12 +1,13 @@
 name: GAME9K ZIP Worker CI
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "worker/**"
       - ".github/workflows/worker-ci.yml"
   push:
-    branches: ["main"]
+    branches: ["main", "ci/worker-minio-s3-integration"]
     paths:
       - "worker/**"
       - ".github/workflows/worker-ci.yml"
