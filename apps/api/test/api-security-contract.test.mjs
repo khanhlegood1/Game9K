@@ -16,8 +16,6 @@ const protectedRoutes = [
   "play/sessions/[sessionId]/heartbeat.ts",
   "learning-paths/[pathId]/enroll.ts",
   "admin/worker/audit.ts",
-  "admin/worker/versions/[versionId]/retry.ts",
-  "admin/worker/versions/[versionId]/requeue.ts"
 ];
 
 function indexOfOrFail(text, pattern, label) {
@@ -36,6 +34,16 @@ for (const route of protectedRoutes) {
     assert.ok(identity < privileged, "identity must be resolved before privileged operations");
   });
 }
+
+test("retry and requeue route wrappers delegate to the shared guarded handler", () => {
+  for (const route of [
+    "admin/worker/versions/[versionId]/retry.ts",
+    "admin/worker/versions/[versionId]/requeue.ts"
+  ]) {
+    const text = source(route);
+    assert.match(text, /handleInspectionAction\(req,\s*res,/);
+  }
+});
 
 test("worker admin actions require an admin role before invoking privileged RPC", () => {
   const text = source("_lib/worker-admin.ts");
