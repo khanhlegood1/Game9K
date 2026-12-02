@@ -44,6 +44,8 @@ jobs:
           path: .theme9k
       - name: Run upstream Theme9K Floor gates
         run: node ../../.theme9k/skills/hallmark/scripts/sloplint.mjs src/app --tier floor --scope app --genre playful --json
+      - name: Release route security contracts
+        run: npm run test:release-contracts
       - name: Type check
         run: npm run typecheck
       - name: Lint
