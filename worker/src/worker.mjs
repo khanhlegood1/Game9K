@@ -34,7 +34,7 @@ const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE
   auth: { autoRefreshToken: false, persistSession: false }
 });
 const s3 = new S3Client({
-  region: "auto",
+  region: process.env.R2_REGION || "auto",
   endpoint,
   credentials: {
     accessKeyId: requiredEnv("R2_ACCESS_KEY_ID"),
