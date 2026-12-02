@@ -28,8 +28,8 @@ export default async function MyLearningPage() {
  for (const item of allSteps || []) totalByPath.set(item.path_id,(totalByPath.get(item.path_id)||0)+1);
 
  return <main className="site-shell learn-shell">
-  <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><nav><Link href="/games">PLAY</Link><Link href="/learn">LEARN</Link><Link href="/loyalty">LOYALTY</Link></nav><Link className="sign-in" href="/learn">EXPLORE PATHS</Link></header>
-  <section className="studio-heading learn-heading"><p className="eyebrow">PLAYER PROFILE · LEARNING</p><h1>My learning <span className="mint">journey.</span></h1><p className="muted-copy">Pick up where you left off. Your progress is based on validated game sessions.</p></section>
+  <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><nav><Link href="/games">Play</Link><Link href="/learn">Learn</Link><Link href="/loyalty">Loyalty</Link></nav><Link className="sign-in" href="/learn">Explore Paths</Link></header>
+  <section className="studio-heading learn-heading"><h1>My learning <span className="mint">journey.</span></h1><p className="muted-copy">Pick up where you left off. Your progress is based on validated game sessions.</p></section>
   <section className="my-learning-list">
    {rows.length ? rows.map((row) => {
     const path = Array.isArray(row.learning_paths) ? row.learning_paths[0] : row.learning_paths;
@@ -41,9 +41,9 @@ export default async function MyLearningPage() {
      <div className="my-learning-card-top"><div><span className="learn-level">{path.topic} · {path.level.replace("-"," ")}</span><h2>{path.title}</h2></div><span className={"status-pill "+(row.status==="completed"?"status-published":"status-draft")}>{row.status}</span></div>
      <p>{path.description}</p>
      <div className="learn-progress-label"><span>{done} of {total} steps</span><strong>{percent}%</strong></div><div className="learn-progress-track"><span style={{width:percent+"%"}} /></div>
-     <Link className="button secondary" href={"/learn/"+path.slug}>{row.status==="completed"?"Review path":"Continue learning"} →</Link>
+     <Link className="button secondary" href={"/learn/"+path.slug}>{row.status==="completed"?"Review path":"Continue learning"}</Link>
     </article>;
-   }) : <section className="learn-empty"><span className="arena-mark">K1</span><h2>Your learning journey starts here.</h2><p>Enroll in a learning path to track your progress across curated games.</p><Link className="button primary" href="/learn">Explore learning paths →</Link></section>}
+   }) : <section className="learn-empty"><span className="arena-mark">K1</span><h2>Your learning journey starts here.</h2><p>Enroll in a learning path to track your progress across curated games.</p><Link className="button primary" href="/learn">Explore learning paths</Link></section>}
   </section>
  </main>;
 }

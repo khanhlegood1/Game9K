@@ -18,12 +18,11 @@ export default async function GamesPage() {
   }));
   return <main className="site-shell games-shell">
     <header className="topbar">
-      <Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
-      <nav aria-label="Game navigation"><Link href="/games">PLAY</Link><Link href="/arena">ARENA</Link><Link href="/kinship">KINSHIP</Link><Link href="/loyalty">LOYALTY</Link><Link href="/studio">STUDIO</Link></nav>
-      <Link className="sign-in" href="/">HOME</Link>
+      <Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link>
+      <nav aria-label="Game navigation"><Link href="/games">Play</Link><Link href="/arena">Arena</Link><Link href="/kinship">Kinship</Link><Link href="/loyalty">Loyalty</Link><Link href="/studio">Studio</Link></nav>
+      <Link className="sign-in" href="/">Home</Link>
     </header>
     <section className="studio-heading games-heading">
-      <p className="eyebrow">THE GAME9K ARCADE</p>
       <h1>Find your next <span className="mint">level.</span></h1>
       <p className="muted-copy">Play curated browser games. Learn by doing. Build your progress as you go.</p>
     </section>
