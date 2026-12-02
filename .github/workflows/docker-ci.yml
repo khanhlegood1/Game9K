@@ -104,6 +104,9 @@ jobs:
       - name: Run worker unit tests
         working-directory: worker
         run: npm test
+      - name: Verify disposable ClamAV daemon readiness and malware verdicts
+        working-directory: worker
+        run: npm run test:clamd:integration
       - name: Exercise MinIO storage and real ClamAV through worker pipeline
         working-directory: worker
         run: npm run test:s3:integration
