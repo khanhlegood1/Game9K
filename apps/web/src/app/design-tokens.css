@@ -20,3 +20,12 @@
   /* Compatibility aliases for the existing route stylesheets. */
   --bg:var(--color-paper);--panel:var(--color-card);--line:var(--color-rule);--text:var(--color-ink);--muted:var(--color-muted);--mint:var(--color-mint-deep);--blue:var(--color-accent-2);
 }
+
+html,body{overflow-x:clip}
+html{scroll-behavior:smooth;background:var(--color-paper)}
+body{margin:0;background-color:var(--color-paper);background-image:var(--grain),var(--fibre);color:var(--color-ink);font-family:var(--font-body);font-size:16px;line-height:1.55;font-synthesis:none}
+::selection{background:var(--color-accent);color:var(--color-ink)}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--color-focus)!important;outline-offset:3px}
+:where(h1,h2,h3,h4){color:var(--color-ink);font-family:var(--font-display);font-weight:600;letter-spacing:-.035em;text-wrap:balance}
+h1 span,h2 span,h3 span{color:inherit}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
