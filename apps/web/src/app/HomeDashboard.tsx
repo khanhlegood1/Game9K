@@ -89,6 +89,26 @@ function streakFrom(activity: LoyaltySummary["activity"]) {
   return streak;
 }
 
+function GameCard({ game, index }: { game: Game; index: number }) {
+  const style = categoryFor(game.category);
+  return (
+    <Link className="dashboard-game-card" href={"/games/" + game.slug}>
+      <div className={"dashboard-poster poster-" + style.className}>
+        <span className="dashboard-poster-label">{style.label}</span>
+        <span className="dashboard-poster-symbol">{style.icon}</span>
+        <span className="dashboard-poster-rank">GAME9K SELECT · {String(index + 1).padStart(2, "0")}</span>
+      </div>
+      <div className="dashboard-card-body">
+        <h3>{game.title}</h3>
+        <p>{game.description || "Trò chơi giáo dục được tuyển chọn bởi GAME9K."}</p>
+        <div className="dashboard-card-meta"><span>{game.ageRating || "Mọi lứa tuổi"}</span><span>{game.category}</span></div>
+        {game.objectives.length ? <div className="dashboard-objectives">{game.objectives.slice(0, 2).map((item) => <span key={item}>{item}</span>)}</div> : null}
+        <span className="dashboard-card-link">Khám phá game <b>→</b></span>
+      </div>
+    </Link>
+  );
+}
+
 export default function HomeDashboard({
   games,
   learningPaths,
@@ -149,26 +169,6 @@ export default function HomeDashboard({
     setMobileOpen(false);
     window.history.replaceState(null, "", "#" + page);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function GameCard({ game, index }: { game: Game; index: number }) {
-    const style = categoryFor(game.category);
-    return (
-      <Link className="dashboard-game-card" href={"/games/" + game.slug}>
-        <div className={"dashboard-poster poster-" + style.className}>
-          <span className="dashboard-poster-label">{style.label}</span>
-          <span className="dashboard-poster-symbol">{style.icon}</span>
-          <span className="dashboard-poster-rank">GAME9K SELECT · {String(index + 1).padStart(2, "0")}</span>
-        </div>
-        <div className="dashboard-card-body">
-          <h3>{game.title}</h3>
-          <p>{game.description || "Trò chơi giáo dục được tuyển chọn bởi GAME9K."}</p>
-          <div className="dashboard-card-meta"><span>{game.ageRating || "Mọi lứa tuổi"}</span><span>{game.category}</span></div>
-          {game.objectives.length ? <div className="dashboard-objectives">{game.objectives.slice(0, 2).map((item) => <span key={item}>{item}</span>)}</div> : null}
-          <span className="dashboard-card-link">Khám phá game <b>→</b></span>
-        </div>
-      </Link>
-    );
   }
 
   return (
