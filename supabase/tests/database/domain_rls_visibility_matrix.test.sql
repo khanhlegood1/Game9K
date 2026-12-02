@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(36);
+select plan(52);
 
 grant usage on schema public, extensions to anon, authenticated, service_role;
 grant select on all tables in schema public to anon, authenticated, service_role;
@@ -148,6 +148,32 @@ select is((select count(*)::integer from public.learning_circle_members),0,'play
 select is((select count(*)::integer from public.learning_circle_challenge_progress),0,'non-member cannot read circle challenge progress');
 select is((select count(*)::integer from public.creator_projects),2,'player B sees public project and own draft');
 select is((select count(*)::integer from public.launchpad_contributions),1,'player B reads only own Launchpad evidence');
+reset role;
+
+-- Reviewer: review privileges do not bypass player-owned domain data policies.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','61000000-0000-0000-0000-000000000003',true);
+select is((select count(*)::integer from public.learning_path_enrollments),0,'reviewer cannot read another player learning enrollment');
+select is((select count(*)::integer from public.learning_step_completions),0,'reviewer cannot read another player learning completion');
+select is((select count(*)::integer from public.learning_circle_members),0,'reviewer cannot read another player circle membership');
+select is((select count(*)::integer from public.learning_circle_challenge_progress),0,'reviewer cannot read circle progress without membership');
+select is((select count(*)::integer from public.creator_projects),1,'reviewer sees public creator projects but not private drafts');
+select is((select count(*)::integer from public.launchpad_contributions),0,'reviewer cannot read another player Launchpad evidence');
+select is((select count(*)::integer from public.play_sessions),0,'reviewer cannot read server-only play telemetry');
+select is((select count(*)::integer from public.creator_project_feedback),1,'reviewer sees public feedback on published projects');
+reset role;
+
+-- Admin: admin role is not a browser-side RLS bypass; privileged data remains server-only.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','61000000-0000-0000-0000-000000000004',true);
+select is((select count(*)::integer from public.learning_path_enrollments),0,'admin client cannot read another player learning enrollment');
+select is((select count(*)::integer from public.learning_step_completions),0,'admin client cannot read another player learning completion');
+select is((select count(*)::integer from public.learning_circle_members),0,'admin client cannot read another player circle membership');
+select is((select count(*)::integer from public.learning_circle_challenge_progress),0,'admin client cannot read circle progress without membership');
+select is((select count(*)::integer from public.creator_projects),1,'admin client sees public creator projects but not private drafts');
+select is((select count(*)::integer from public.launchpad_contributions),0,'admin client cannot read another player Launchpad evidence');
+select is((select count(*)::integer from public.play_sessions),0,'admin client cannot read server-only play telemetry');
+select is((select count(*)::integer from public.creator_project_feedback),1,'admin client sees public feedback on published projects');
 reset role;
 
 -- Trusted worker/service role intentionally sees server-side telemetry and all evidence.
