@@ -12,7 +12,7 @@ on:
       - ".dockerignore"
       - ".github/workflows/docker-ci.yml"
   push:
-    branches: ["main", "ci/worker-minio-s3-integration"]
+    branches: ["main", "ci/worker-minio-s3-integration", "test/**"]
     paths:
       - "apps/web/**"
       - "web/**"
