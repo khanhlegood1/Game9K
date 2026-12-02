@@ -11,7 +11,7 @@ on:
       - ".dockerignore"
       - ".github/workflows/docker-ci.yml"
   push:
-    branches: ["main"]
+    branches: ["main", "ci/worker-minio-s3-integration"]
     paths:
       - "apps/web/**"
       - "web/**"
@@ -85,8 +85,9 @@ jobs:
       - name: Install worker dependencies
         working-directory: worker
         run: npm install --no-audit --no-fund
+      # Pin the public amd64 image digest so CI does not depend on a floating tag.
       - name: Start disposable MinIO S3
-        run: docker run -d --name game9k-minio -p 9000:9000 -e MINIO_ROOT_USER=game9k-ci -e MINIO_ROOT_PASSWORD=game9k-ci-secret ghcr.io/projekt-manager-org/minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2 server /data --console-address ":9001"
+        run: docker run -d --name game9k-minio -p 9000:9000 -e MINIO_ROOT_USER=game9k-ci -e MINIO_ROOT_PASSWORD=game9k-ci-secret ghcr.io/coollabsio/minio:latest@sha256:4f75fd76598afa23919555d1363e1fb13c632d9bcd4ce8edcf21d3cca2ed0579 server /data --console-address ":9001"
       - name: Wait for MinIO readiness
         run: |
           node --input-type=module -e 'for (let i = 0; i < 40; i++) { try { const r = await fetch("http://127.0.0.1:9000/minio/health/ready"); if (r.ok) process.exit(0); } catch {} await new Promise((resolve) => setTimeout(resolve, 1500)); } throw new Error("MinIO did not become ready");'
