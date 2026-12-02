@@ -87,7 +87,7 @@ try {
   const playerDenied=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(playerSession),"Content-Type":"application/json"},body});
   assert.equal(playerDenied.response.status,403,"player upload should be rejected");
   const otherDenied=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(otherSession),"Content-Type":"application/json"},body});
-  assert.equal(otherDenied.response.status,404,"non-owner developer must not access game");
+  assert.equal(otherDenied.response.status,403,"non-owner developer must be denied access to game");
   const invalid=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},body:JSON.stringify({filename:"../bad.zip",size:1})});
   assert.equal(invalid.response.status,400,"unsafe filename should be rejected");
 
