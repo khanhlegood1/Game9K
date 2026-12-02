@@ -113,6 +113,10 @@ try {
   assert.equal(intent.response.status,200,"owner upload intent: "+JSON.stringify(intent.data));
   versionId=intent.data.versionId;
   const completeUrl=web+"/api/studio/versions/"+versionId+"/complete";
+  const anonymousComplete=await request(completeUrl,{method:"POST",headers:{Origin:"http://localhost:3000"}});
+  assert.ok([401,403].includes(anonymousComplete.response.status),"anonymous caller must not complete an upload");
+  const playerComplete=await request(completeUrl,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(playerSession)}});
+  assert.equal(playerComplete.response.status,403,"player must not complete developer uploads");
   const nonOwnerComplete=await request(completeUrl,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(otherSession)}});
   assert.equal(nonOwnerComplete.response.status,403,"non-owner developer must not complete another developer upload");
   const reviewerComplete=await request(completeUrl,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(technicalReviewerSession)}});
