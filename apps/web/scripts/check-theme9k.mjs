@@ -38,8 +38,14 @@ if (/\.eyebrow\s*\{[^}]*letter-spacing\s*:\s*\.1[0-9]+em/i.test(globals)) failur
 for (const path of cssFiles) {
   const source = readFileSync(path, "utf8");
   const relative = path.slice(app.length + 1);
+  if (/#(?:[0-9a-f]{3,8})\b|\b(?:rgba?|hsla?)\s*\(/i.test(source)) {
+    failures.push(relative + ": raw colour literals must use shared Hum tokens");
+  }
+  if (/(?:color|background(?:-color)?)\s*:\s*(?:white|black)\b/i.test(source)) {
+    failures.push(relative + ": absolute white/black colours must use shared Hum tokens");
+  }
   if (!source.includes("Game9K") || !source.includes("Critique:")) {
-    failures.push(`${relative}: missing Theme9K Game9K/Critique stamp`);
+    failures.push(relative + ": missing Theme9K Game9K/Critique stamp");
   }
 }
 if (failures.length) {
