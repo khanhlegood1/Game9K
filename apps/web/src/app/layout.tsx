@@ -3,6 +3,7 @@ import "./globals.css";
 import "./learn/learning.css";
 import "./admin/curriculum/admin-curriculum.css";
 import "./admin/knowledge/knowledge.css";
+import "./fonts.css";
 
 export const metadata: Metadata = {
   title: "GAME9K — Learn through Play",
