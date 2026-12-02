@@ -1,0 +1,29 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const app = resolve(process.cwd(), "src/app");
+const read = (path) => readFileSync(resolve(app, path), "utf8");
+const tokens = read("design-tokens.css");
+const material = read("hum-material.css");
+const layout = read("layout.tsx");
+const requiredTokens = [
+  "--color-paper:", "--color-ink:", "--color-accent:", "--color-accent-2:",
+  "--color-accent-3:", "--color-mint:", "--color-focus:", "--font-display:",
+  "--font-body:", "--radius-card:", "--shadow-card:", "--grain:", "--fibre:"
+];
+const failures = [];
+for (const token of requiredTokens) {
+  if (!tokens.includes(token)) failures.push(`missing Hum token ${token}`);
+}
+if (!tokens.includes("html,body{overflow-x:clip}")) failures.push("missing horizontal overflow guard on html and body");
+if (!tokens.includes(":focus-visible")) failures.push("missing visible keyboard focus rule");
+if (!tokens.includes("prefers-reduced-motion:reduce")) failures.push("missing reduced-motion fallback");
+if (!layout.includes('import "./design-tokens.css";')) failures.push("shared design tokens are not loaded by the root layout");
+if (!layout.includes('import "./globals.css";')) failures.push("global stylesheet import is missing");
+if (/transition\s*:\s*all\b/i.test(tokens + material)) failures.push("transition: all is forbidden");
+if (failures.length) {
+  console.error("Theme9K design guardrails: FAIL");
+  for (const failure of failures) console.error(`- ${failure}`);
+  process.exit(1);
+}
+console.log("Theme9K design guardrails: PASS (shared Hum tokens, keyboard focus, reduced motion, overflow, and motion safety)");
