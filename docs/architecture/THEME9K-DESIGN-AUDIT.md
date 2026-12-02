@@ -16,7 +16,7 @@ Reference system: [Theme9K](https://github.com/khanhlegood2/Theme9K), especially
 
 ## Remaining compliance work
 
-The current repository still contains legacy literal colours, gradients and typography declarations in older route stylesheets, including `globals.css`, `home-dashboard.css` and learning/operations styles. This PR does not mass-rewrite those selectors because they overlap with route-specific styling and require rendered regression checks.
+The legacy dark colour-scheme declaration has been removed from the global root so the Hum light palette is authoritative. The Studio process hero, mark and pipeline surfaces now use shared Hum colour, radius and shadow tokens instead of local hex literals. Other older route stylesheets still contain literal colours, gradients and typography declarations; they remain separate remediation work because selectors overlap and need rendered regression checks.
 
 The following Theme9K checks remain unverified or incomplete:
 
