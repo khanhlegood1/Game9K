@@ -9,15 +9,16 @@ const host = process.env.CLAMD_HOST || "127.0.0.1";
 const port = Number(process.env.CLAMD_PORT || 3310);
 const timeoutMs = Number(process.env.CLAMD_TIMEOUT_MS || 10_000);
 const readinessTimeoutMs = Number(process.env.CLAMD_READINESS_TIMEOUT_MS || 8 * 60_000);
-const eicar = "X5O!P%@AP[4\\\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
+const cleanContent = "Game9K ClamAV integration clean fixture.";
+const eicar = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
 const root = await mkdtemp(path.join(tmpdir(), "game9k-clamd-integration-"));
 
 try {
-  await writeFile(path.join(root, "clean.txt"), "Game9K ClamAV integration clean fixture.\\n");
+  await writeFile(path.join(root, "clean.txt"), cleanContent);
   await writeFile(path.join(root, "eicar.txt"), eicar);
 
   const scan = createClamdScanner({ host, port, timeoutMs });
-  const cleanManifest = [{ path: "clean.txt", size: 43 }];
+  const cleanManifest = [{ path: "clean.txt", size: Buffer.byteLength(cleanContent) }];
   const deadline = Date.now() + readinessTimeoutMs;
   let cleanResult;
   let lastError;
