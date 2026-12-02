@@ -82,6 +82,7 @@ jobs:
           R2_ACCOUNT_ID: local
           R2_ENDPOINT: http://127.0.0.1:9000
           R2_ALLOW_LOCAL_HTTP: "true"
+          R2_REGION: us-east-1
           R2_ACCESS_KEY_ID: game9k-ci
           R2_SECRET_ACCESS_KEY: game9k-ci-secret
           R2_BUCKET_QUARANTINE: game9k-quarantine-e2e
