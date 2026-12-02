@@ -4,6 +4,7 @@ import { rm } from "node:fs/promises";
 import { S3Client, CreateBucketCommand, PutObjectCommand, GetObjectCommand, DeleteBucketCommand, DeleteObjectsCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { createInspectionWorker } from "../src/worker-core.mjs";
 import { DEFAULT_LIMITS } from "../src/archive-policy.mjs";
+import { createClamdScanner } from "../src/clamd-scanner.mjs";
 
 function crc32(buffer) {
   let crc = 0xffffffff;
@@ -120,13 +121,18 @@ try {
   }));
 
   const supabase = fakeSupabase(versionId, archive);
+  const malwareScanner = createClamdScanner({
+    host: process.env.CLAMD_HOST || "127.0.0.1",
+    port: Number(process.env.CLAMD_PORT || 3310),
+    timeoutMs: Number(process.env.CLAMD_TIMEOUT_MS || 10_000)
+  });
   const worker = createInspectionWorker({
     supabase,
     s3: client,
     quarantineBucket,
     inspectedBucket,
     limits: { ...DEFAULT_LIMITS, maxArchiveBytes: 1024 * 1024 },
-    malwareScanner: async ({ manifest }) => ({ status: "clean", scannedFiles: manifest.length })
+    malwareScanner
   });
   const result = await worker.runOnce();
   assert.deepEqual(result, { status: "preview_ready", versionId });
@@ -168,7 +174,7 @@ try {
     quarantineBucket,
     inspectedBucket,
     limits: { ...DEFAULT_LIMITS, maxArchiveBytes: 1024 * 1024 },
-    malwareScanner: async ({ manifest }) => ({ status: "clean", scannedFiles: manifest.length })
+    malwareScanner
   });
   const rejected = await rejectedWorker.runOnce();
 

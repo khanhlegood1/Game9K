@@ -8,6 +8,7 @@ import { rename, writeFile } from "node:fs/promises";
 export function startWorkerHeartbeat(filePath, intervalMs = 15_000, onBeat) {
   let pendingWrite = Promise.resolve();
   let callbackInFlight = false;
+  let pendingCallback = Promise.resolve();
   const beat = () => {
     pendingWrite = pendingWrite
       .then(async () => {
@@ -21,7 +22,7 @@ export function startWorkerHeartbeat(filePath, intervalMs = 15_000, onBeat) {
 
     if (typeof onBeat === "function" && !callbackInFlight) {
       callbackInFlight = true;
-      Promise.resolve()
+      pendingCallback = Promise.resolve()
         .then(() => onBeat())
         .catch(() => {
           // Remote telemetry is best-effort and must not crash the worker.
@@ -33,5 +34,8 @@ export function startWorkerHeartbeat(filePath, intervalMs = 15_000, onBeat) {
   beat();
   const timer = setInterval(beat, intervalMs);
   timer.unref();
-  return () => clearInterval(timer);
+  return async () => {
+    clearInterval(timer);
+    await Promise.all([pendingWrite, pendingCallback]);
+  };
 }

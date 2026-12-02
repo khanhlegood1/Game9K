@@ -71,7 +71,17 @@ jobs:
 
   worker-s3-integration:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      clamav:
+        image: clamav/clamav:stable
+        ports:
+          - 3310:3310
     env:
+      CLAMD_HOST: 127.0.0.1
+      CLAMD_PORT: "3310"
+      CLAMD_TIMEOUT_MS: "10000"
+      CLAMD_READINESS_TIMEOUT_MS: "480000"
       S3_ENDPOINT: http://127.0.0.1:9000
       AWS_ACCESS_KEY_ID: game9k-ci
       AWS_SECRET_ACCESS_KEY: game9k-ci-secret
@@ -94,7 +104,10 @@ jobs:
       - name: Run worker unit tests
         working-directory: worker
         run: npm test
-      - name: Exercise S3-compatible storage through worker pipeline
+      - name: Verify disposable ClamAV daemon readiness and malware verdicts
+        working-directory: worker
+        run: npm run test:clamd:integration
+      - name: Exercise MinIO storage and real ClamAV through worker pipeline
         working-directory: worker
         run: npm run test:s3:integration
       - name: Stop disposable MinIO
