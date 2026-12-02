@@ -17,6 +17,7 @@ on:
       - "apps/web/**"
       - "web/**"
       - "worker/**"
+      - "supabase/**"
       - "docker-compose.yml"
       - ".dockerignore"
       - ".github/workflows/docker-ci.yml"
