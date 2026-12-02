@@ -40,9 +40,12 @@ select is((select allowed from hourly_quota), false,
 select is((select reason from hourly_quota), 'hourly_upload_limit',
   'hourly quota returns a stable reason code');
 
+insert into auth.users(id, raw_user_meta_data)
+values ('47000000-0000-0000-0000-000000000002', '{"display_name":"Pending quota test"}');
+
 insert into public.games(id, owner_id, slug, title, status)
 values ('48000000-0000-0000-0000-000000000001',
-  '47000000-0000-0000-0000-000000000001',
+  '47000000-0000-0000-0000-000000000002',
   'quota-pending-game', 'Quota Pending Game', 'draft');
 insert into public.game_versions(
   game_id, version_number, status, original_object_key, upload_expires_at
@@ -52,7 +55,7 @@ select '48000000-0000-0000-0000-000000000001', n, 'upload_pending',
 from generate_series(1, 5) n;
 
 create temporary table pending_quota as
-select * from public.consume_game_upload_quota('47000000-0000-0000-0000-000000000001');
+select * from public.consume_game_upload_quota('47000000-0000-0000-0000-000000000002');
 select is((select allowed from pending_quota), false,
   'five unexpired pending uploads block another upload intent');
 select is((select reason from pending_quota), 'pending_upload_limit',
