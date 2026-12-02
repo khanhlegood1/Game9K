@@ -69,3 +69,5 @@ jobs:
         run: npm install
       - name: Type check
         run: npm run typecheck
+
+# Keep the pinned upstream Floor gate versioned with the repository CI definition.
