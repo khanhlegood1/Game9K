@@ -349,7 +349,7 @@ export default function HomeDashboard({
             <div className="dashboard-orbit"><span /></div>
             <div className="dashboard-float-card float-one"><b>Kỹ năng tư duy</b><small>Logic · K1 Know</small></div>
             <div className="dashboard-float-card float-two"><b>Học qua trải nghiệm</b><small>Curated game sessions</small></div>
-            <div className="dashboard-float-card float-three"><b>Tiến bộ mỗi ngày</b><small>Know · Kinship · Kreate</small></div>
+            <div className="dashboard-float-card float-three"><b>Tiến bộ mỗi ngày</b><small>Know, Kinship and Kreate</small></div>
           </div>
         </div>
 
@@ -374,7 +374,7 @@ export default function HomeDashboard({
         {learningPaths.length ? <div className="dashboard-path-grid">{learningPaths.map((path, index) => {
           const style = categoryFor(path.topic);
           return <Link className="dashboard-path-card" href={"/learn/" + path.slug} key={path.id}><div className={"dashboard-path-art poster-" + style.className}><span>{path.topic.toUpperCase()}</span><b>{String(index + 1).padStart(2, "0")}</b><small>{path.steps} STEPS</small></div><div><span className="dashboard-path-level">{path.level.replaceAll("-", " ")}</span><h2>{path.title}</h2><p>{path.description}</p><span className="dashboard-card-link">Bắt đầu hành trình <b></b></span></div></Link>;
-        })}</div> : <div className="dashboard-empty"><b>K1</b><h3>Lộ trình đang được chuẩn bị</h3><p>Các learning path đã xuất bản sẽ xuất hiện tại đây.</p><Link href="/games" className="dashboard-button secondary">Khám phá game</Link></div>}
+        })}</div> : <div className="dashboard-empty"><h3>Lộ trình đang được chuẩn bị</h3><p>Các learning path đã xuất bản sẽ xuất hiện tại đây.</p><Link href="/games" className="dashboard-button secondary">Khám phá game</Link></div>}
         <div className="dashboard-bottom-cta"><div><h2>Theo dõi tiến độ của bạn.</h2><p>Xem các lộ trình đã đăng ký và những bước tiếp theo.</p></div><Link className="dashboard-button primary" href="/learn/me">My learning</Link></div>
       </section> : null}
 
@@ -393,7 +393,7 @@ export default function HomeDashboard({
       {activePage === "launchpad" ? <section className="dashboard-page">
         <div className="dashboard-page-heading"><h1>Build the <span>next level.</span></h1><p>Khám phá chương trình phát triển game gắn với phiên bản cụ thể, deliverables và milestone có thể kiểm chứng.</p><Link className="dashboard-button secondary" href="/launchpad">Mở Launchpad</Link></div>
         <div className="dashboard-stats"><article><strong>{launchpadPrograms.length}</strong><span>Published programs</span></article><article><strong>{launchpadPrograms.reduce((sum, program) => sum + program.milestones, 0)}</strong><span>Milestones</span></article><article><strong>{launchpadPrograms.reduce((sum, program) => sum + program.openMilestones, 0)}</strong><span>Đang nhận đóng góp</span></article><article><strong>Version-based</strong><span>Review & evidence</span></article></div>
-        {launchpadPrograms.length ? <div className="dashboard-program-grid">{launchpadPrograms.map((program, index) => <article key={program.id}><div className={"dashboard-program-art program-art-" + (index % 3)}><span>ROUND {String(index + 1).padStart(2, "0")}</span><b>9K</b></div><div className="dashboard-program-body"><span className="dashboard-pill">{program.openMilestones} MILESTONES OPEN</span><h2>{program.title}</h2><p>{program.summary}</p><small>{program.milestones} milestones · version-bound delivery</small><Link href="/launchpad" className="dashboard-card-link">Xem chương trình <b></b></Link></div></article>)}</div> : <div className="dashboard-empty"><b>K3</b><h3>Chưa có chương trình được xuất bản</h3><p>Launchpad sẽ hiển thị các chương trình và milestone sau khi được đội ngũ GAME9K công bố.</p></div>}
+        {launchpadPrograms.length ? <div className="dashboard-program-grid">{launchpadPrograms.map((program, index) => <article key={program.id}><div className={"dashboard-program-art program-art-" + (index % 3)}><span>ROUND {String(index + 1).padStart(2, "0")}</span><b>9K</b></div><div className="dashboard-program-body"><span className="dashboard-pill">{program.openMilestones} Milestones open</span><h2>{program.title}</h2><p>{program.summary}</p><small>{program.milestones} milestones · version-bound delivery</small><Link href="/launchpad" className="dashboard-card-link">Xem chương trình <b></b></Link></div></article>)}</div> : <div className="dashboard-empty"><h3>Chưa có chương trình được xuất bản</h3><p>Launchpad sẽ hiển thị các chương trình và milestone sau khi được đội ngũ GAME9K công bố.</p></div>}
         <p className="dashboard-disclaimer">Launchpad hiện ghi nhận milestone, bằng chứng đóng góp và quy trình đánh giá. Không có ví lưu ký, phát hành token, cam kết lợi nhuận hoặc thanh toán trong MVP.</p>
       </section> : null}
 
