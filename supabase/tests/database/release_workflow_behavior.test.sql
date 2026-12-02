@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(19);
+select plan(18);
 
 insert into auth.users(id, raw_user_meta_data)
 values
