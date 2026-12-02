@@ -33,7 +33,7 @@ export default function CurriculumEditor({path,games,steps}:{path:Path;games:Gam
    <label>Difficulty<select name="level" defaultValue={path.level}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="all-levels">All levels</option></select></label>
   </div>
   <label>Path description<textarea name="description" required minLength={10} maxLength={2000} rows={4} defaultValue={path.description}/></label>
-  <div className="admin-steps-header"><div><p className="eyebrow">CURRICULUM BUILDER</p><h2>Learning steps <span>{items.length}/30</span></h2></div><button type="button" className="button secondary" onClick={add} disabled={!available.length||items.length>=30}>＋ Add game step</button></div>
+  <div className="admin-steps-header"><div><h2>Learning steps <span>{items.length}/30</span></h2></div><button type="button" className="button secondary" onClick={add} disabled={!available.length||items.length>=30}>＋ Add game step</button></div>
   {items.length===0?<p className="admin-no-steps">Add at least one published game to this learning path.</p>:null}
   <div className="admin-step-editor-list">
    {items.map((step,index)=><section className="admin-step-editor" key={step.game_id}>
@@ -44,6 +44,6 @@ export default function CurriculumEditor({path,games,steps}:{path:Path;games:Gam
     <label>Minimum validated play time<select value={step.minimum_active_seconds} onChange={(event)=>update(index,{minimum_active_seconds:Number(event.target.value)})}><option value={60}>1 minute</option><option value={120}>2 minutes</option><option value={180}>3 minutes</option><option value={300}>5 minutes</option><option value={600}>10 minutes</option><option value={900}>15 minutes</option><option value={1800}>30 minutes</option></select></label>
    </section>)}
   </div>
-  <div className="admin-editor-footer"><p>Only published games can be added. Published paths become read-only; create a new draft to issue a revised curriculum.</p><button className="button primary" type="submit" disabled={!items.length||items.some((item)=>!item.game_id||item.title.trim().length<3||item.objective.trim().length<5)}>Save draft →</button></div>
+  <div className="admin-editor-footer"><p>Only published games can be added. Published paths become read-only; create a new draft to issue a revised curriculum.</p><button className="button primary" type="submit" disabled={!items.length||items.some((item)=>!item.game_id||item.title.trim().length<3||item.objective.trim().length<5)}>Save draft</button></div>
  </form>;
 }

@@ -11,5 +11,5 @@ export default function WorkerOpsAutoRefresh() {
     return () => clearInterval(timer);
   }, [router]);
 
-  return <span className="worker-ops-auto-refresh">AUTO-REFRESH · 30 SEC</span>;
+  return <span className="worker-ops-auto-refresh">Auto-Refresh · 30 Sec</span>;
 }

@@ -46,8 +46,8 @@ export default async function EditGamePage({ params, searchParams }: {
 
   return (
     <main className="site-shell studio-shell">
-      <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><Link className="button secondary" href="/studio/games">All games</Link></header>
-      <section className="studio-heading"><p className="eyebrow">GAME RECORD · DRAFT MANAGEMENT</p><div className="studio-heading-row"><div><h1>{game.title}</h1><p className="muted-copy">/{game.slug} · Updated {new Date(game.updated_at).toLocaleString("vi-VN")}</p></div><span className={"status-pill status-" + game.status}>{game.status.replace("_", " ")}</span></div></section>
+      <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><Link className="button secondary" href="/studio/games">All games</Link></header>
+      <section className="studio-heading"><div className="studio-heading-row"><div><h1>{game.title}</h1><p className="muted-copy">/{game.slug} · Updated {new Date(game.updated_at).toLocaleString("vi-VN")}</p></div><span className={"status-pill status-" + game.status}>{game.status.replace("_", " ")}</span></div></section>
       {query.saved || query.created ? <p className="notice success">Game draft saved.</p> : null}
       {query.error && errors[query.error] ? <p className="notice error">{errors[query.error]}</p> : null}
       {game.status !== "draft" && game.status !== "rejected" ? <p className="notice">This record is read-only while its review or publication state is active.</p> : <form action={updateGame} className="studio-form">
@@ -61,10 +61,9 @@ export default async function EditGamePage({ params, searchParams }: {
           <label>Age rating<select name="age_rating" defaultValue={game.age_rating}><option value="all">All ages</option><option value="3+">3+</option><option value="6+">6+</option><option value="9+">9+</option><option value="12+">12+</option><option value="16+">16+</option></select></label>
         </div>
         <label>Learning objectives <span className="muted-copy">(one per line, up to 10)</span><textarea name="learning_objectives" rows={4} defaultValue={objectives} /></label>
-        <div className="form-actions"><Link className="button secondary" href="/studio/games">Cancel</Link><button className="button primary" type="submit">Save changes →</button></div>
+        <div className="form-actions"><Link className="button secondary" href="/studio/games">Cancel</Link><button className="button primary" type="submit">Save changes</button></div>
       </form>}
       <section className="version-placeholder">
-        <p className="eyebrow">BUILD VERSIONS</p>
         <h2>Uploaded versions</h2>
         {!versions?.length ? <p className="muted-copy">No build versions yet.</p> : (
           <div className="version-list">
@@ -92,11 +91,10 @@ export default async function EditGamePage({ params, searchParams }: {
       </section>
       <ReleaseHistoryTimeline events={releaseEvents || []} versionNumbers={versionNumbers} />
       <section className="version-placeholder arena-studio-panel">
-        <p className="eyebrow">PLAYTEST ARENA</p>
         <h2>Compare two builds</h2>
         <p className="muted-copy">Invite players to test two inspected versions in randomized order and vote once.</p>
         <ArenaBattleCreator gameId={game.id} versions={(versions || []).filter((version) => ["preview_ready", "approved", "published", "superseded"].includes(version.status)).map((version) => ({ id: version.id, version_number: version.version_number, status: version.status }))} />
-        <Link className="button secondary" href={"/arena/games/" + game.id}>View community rankings →</Link>
+        <Link className="button secondary" href={"/arena/games/" + game.id}>View community rankings</Link>
         <ArenaBattleManager gameId={game.id} />
       </section>
       <GameBuildUploader gameId={game.id} disabled={game.status !== "draft" && game.status !== "rejected" && game.status !== "published"} />

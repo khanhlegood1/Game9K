@@ -27,7 +27,7 @@ export default function GameCatalog({ games }: { games: CatalogGame[] }) {
       <div className="catalog-art"><span>{String(index + 1).padStart(2, "0")}</span><strong>{game.category.slice(0, 1).toUpperCase()}</strong><small>{game.category}</small></div>
       <div className="catalog-card-content"><div className="catalog-card-meta"><span>{game.category}</span><span>{game.ageRating}</span></div><h2>{game.title}</h2><p>{game.shortDescription || "A curated GAME9K browser game."}</p>
         {game.learningObjectives.length > 0 ? <div className="objective-tags">{game.learningObjectives.slice(0, 2).map((objective) => <span key={objective}>{objective}</span>)}</div> : null}
-        <Link className="button primary" href={"/games/" + game.slug}>View game <span>→</span></Link>
+        <Link className="button primary" href={"/games/" + game.slug}>View game </Link>
       </div>
     </article>)}</div> : <div className="catalog-empty"><span className="empty-mark">9K</span><h2>No games found</h2><p>Try another keyword or category. New reviewed games will appear here.</p></div>}
   </section>;

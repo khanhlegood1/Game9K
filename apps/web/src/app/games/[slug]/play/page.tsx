@@ -36,8 +36,8 @@ export default async function GamePlayPage({ params }: { params: Promise<{ slug:
     if (data?.[0]?.session_id) sessionId = data[0].session_id;
   }
   return <main className="site-shell game-player-shell">
-    <header className="topbar"><Link className="brand" href="/games"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><div className="game-player-header"><Link href={"/games/" + game.slug}>Game info</Link><Link href="/games">All games</Link><Link href="/loyalty">My progress</Link></div></header>
-    <div className="game-player-title"><div><p className="eyebrow">NOW PLAYING · VERSION {version.version_number}</p><h1>{game.title}</h1></div><span className="status-pill status-published">LIVE BUILD</span></div>
+    <header className="topbar"><Link className="brand" href="/games"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><div className="game-player-header"><Link href={"/games/" + game.slug}>Game info</Link><Link href="/games">All games</Link><Link href="/loyalty">My progress</Link></div></header>
+    <div className="game-player-title"><div><h1>{game.title}</h1></div><span className="status-pill status-published">Live Build</span></div>
     <GamePlayer src={playUrl} sessionId={sessionId} />
   </main>;
 }

@@ -6,7 +6,7 @@ import { saveKnowledgeNode,publishKnowledgeNode,mapGameKnowledge,mapStepKnowledg
 export const dynamic="force-dynamic";
 type SearchParams=Promise<Record<string,string|undefined>>;
 type LearningStepOption={id:string;title:string;learning_paths:{title:string;status:string}|null};
-const labels:Record<string,string>={domain:"DOMAIN",concept:"CONCEPT",skill:"SKILL",objective:"OBJECTIVE"};
+const labels:Record<string,string>={domain:"Domain",concept:"Concept",skill:"Skill",objective:"Objective"};
 export default async function AdminKnowledgePage({searchParams}:{searchParams:SearchParams}) {
  const params=await searchParams;
  const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser();
@@ -29,12 +29,12 @@ export default async function AdminKnowledgePage({searchParams}:{searchParams:Se
  const gameOptions=games||[];
  const stepOptions=(steps||[]) as unknown as LearningStepOption[];
  return <main className="site-shell admin-curriculum-shell admin-knowledge-shell">
-  <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><nav><Link href="/studio">STUDIO</Link><Link href="/admin/curriculum">CURRICULUM</Link><Link href="/learn">LEARN</Link></nav><span className="admin-top-label">ADMIN · K1 KNOW</span></header>
-  <section className="studio-heading"><p className="eyebrow">K1 KNOW · KNOWLEDGE OPERATIONS</p><h1>Knowledge <span className="mint">Studio.</span></h1><p className="muted-copy">Build a governed learning taxonomy from subject domains to measurable objectives, then connect objectives to published games and curriculum steps.</p><div className="studio-actions"><Link className="button secondary" href="/admin/curriculum">Curriculum Studio</Link><Link className="button secondary" href="/learn">Public LEARN</Link></div></section>
+  <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><nav><Link href="/studio">Studio</Link><Link href="/admin/curriculum">Curriculum</Link><Link href="/learn">Learn</Link></nav><span className="admin-top-label">Admin · K1 Know</span></header>
+  <section className="studio-heading"><h1>Knowledge <span className="mint">Studio.</span></h1><p className="muted-copy">Build a governed learning taxonomy from subject domains to measurable objectives, then connect objectives to published games and curriculum steps.</p><div className="studio-actions"><Link className="button secondary" href="/admin/curriculum">Curriculum Studio</Link><Link className="button secondary" href="/learn">Public LEARN</Link></div></section>
   {params.error&&<p className="knowledge-notice error">Action failed ({params.error}). Check required fields, parent status, and published game/path requirements.</p>}
   {(params.saved||params.published||params.mapped)&&<p className="knowledge-notice">Knowledge framework updated successfully.</p>}
-  <section className="knowledge-stats"><div><span>TAXONOMY NODES</span><strong>{all.length}</strong></div><div><span>PUBLISHED OBJECTIVES</span><strong>{objectiveNodes.length}</strong></div><div><span>GAME MAPPINGS</span><strong>{gameMaps?.length||0}</strong></div><div><span>STEP MAPPINGS</span><strong>{stepMaps?.length||0}</strong></div></section>
-  <section className="knowledge-panel"><div className="knowledge-panel-head"><div><p className="eyebrow">AUTHORING</p><h2>Create taxonomy node</h2></div><span>Domain → Concept → Skill → Objective</span></div>
+  <section className="knowledge-stats"><div><span>Taxonomy Nodes</span><strong>{all.length}</strong></div><div><span>Published Objectives</span><strong>{objectiveNodes.length}</strong></div><div><span>Game Mappings</span><strong>{gameMaps?.length||0}</strong></div><div><span>Step Mappings</span><strong>{stepMaps?.length||0}</strong></div></section>
+  <section className="knowledge-panel"><div className="knowledge-panel-head"><div><h2>Create taxonomy node</h2></div><span>Domain Concept Skill Objective</span></div>
    <form action={saveKnowledgeNode} className="knowledge-form">
     <div className="knowledge-form-grid">
      <label>Node type<select name="node_type" defaultValue="domain"><option value="domain">Domain</option><option value="concept">Concept</option><option value="skill">Skill</option><option value="objective">Objective</option></select></label>
@@ -48,7 +48,7 @@ export default async function AdminKnowledgePage({searchParams}:{searchParams:Se
     </div><button className="button primary" type="submit">Save draft node</button><p className="knowledge-help">Choose a parent of the immediately preceding type. Objective nodes require measurable criteria. Publishing is a separate action.</p>
    </form>
   </section>
-  <section className="knowledge-tree"><div className="knowledge-panel-head"><div><p className="eyebrow">TAXONOMY</p><h2>Knowledge hierarchy</h2></div><span>{all.length} nodes</span></div>
+  <section className="knowledge-tree"><div className="knowledge-panel-head"><div><h2>Knowledge hierarchy</h2></div><span>{all.length} nodes</span></div>
    {all.filter((n)=>n.node_type==="domain").map((domain)=><div className="knowledge-domain" key={domain.id}><div className="knowledge-node-row"><div><span className="knowledge-type">{labels[domain.node_type]}</span><strong>{domain.title}</strong><small>/{domain.slug}</small></div><div><span className={"status-pill status-"+domain.status}>{domain.status}</span>{domain.status==="draft"&&<form action={publishKnowledgeNode}><input type="hidden" name="node_id" value={domain.id}/><button className="knowledge-publish" type="submit">Publish</button></form>}</div></div>
     {(children.get(domain.id)||[]).map((concept)=><div className="knowledge-branch" key={concept.id}><div className="knowledge-node-row"><div><span className="knowledge-type">{labels[concept.node_type]}</span><strong>{concept.title}</strong><small>/{concept.slug}</small></div><div><span className={"status-pill status-"+concept.status}>{concept.status}</span>{concept.status==="draft"&&<form action={publishKnowledgeNode}><input type="hidden" name="node_id" value={concept.id}/><button className="knowledge-publish" type="submit">Publish</button></form>}</div></div>
      {(children.get(concept.id)||[]).map((skill)=><div className="knowledge-branch" key={skill.id}><div className="knowledge-node-row"><div><span className="knowledge-type">{labels[skill.node_type]}</span><strong>{skill.title}</strong><small>/{skill.slug}</small></div><div><span className={"status-pill status-"+skill.status}>{skill.status}</span>{skill.status==="draft"&&<form action={publishKnowledgeNode}><input type="hidden" name="node_id" value={skill.id}/><button className="knowledge-publish" type="submit">Publish</button></form>}</div></div>
@@ -59,10 +59,10 @@ export default async function AdminKnowledgePage({searchParams}:{searchParams:Se
    {!all.length&&<div className="admin-no-steps">No knowledge nodes yet. Create the first Domain above.</div>}
   </section>
   <section className="knowledge-mapping-grid">
-   <div className="knowledge-panel"><div className="knowledge-panel-head"><div><p className="eyebrow">GAME → OBJECTIVE</p><h2>Map published game</h2></div></div>
+   <div className="knowledge-panel"><div className="knowledge-panel-head"><div><h2>Map published game</h2></div></div>
     {objectiveNodes.length&&gameOptions.length?<form action={mapGameKnowledge} className="knowledge-form"><label>Published game<select name="game_id" required>{gameOptions.map((g)=><option key={g.id} value={g.id}>{g.title||g.slug}</option>)}</select></label><label>Published objective<select name="node_id" required>{objectiveNodes.map((n)=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label><div className="knowledge-form-grid"><label>Mapping strength (1–5)<select name="mapping_strength" defaultValue="3">{[1,2,3,4,5].map((n)=><option key={n} value={n}>{n}</option>)}</select></label><label>Evidence note<input name="evidence_note" required minLength={5} maxLength={500} placeholder="Which game mechanic supports this objective?"/></label></div><button className="button primary" type="submit">Save game mapping</button></form>:<p className="knowledge-help">Publish at least one game and one Objective to create mappings.</p>}
    </div>
-   <div className="knowledge-panel"><div className="knowledge-panel-head"><div><p className="eyebrow">CURRICULUM STEP → OBJECTIVE</p><h2>Map draft step</h2></div></div>
+   <div className="knowledge-panel"><div className="knowledge-panel-head"><div><h2>Map draft step</h2></div></div>
     {objectiveNodes.length&&stepOptions.length?<form action={mapStepKnowledge} className="knowledge-form"><label>Draft learning step<select name="step_id" required>{stepOptions.map((s)=><option key={s.id} value={s.id}>{s.learning_paths?.title||"Draft path"} · {s.title}</option>)}</select></label><label>Published objective<select name="node_id" required>{objectiveNodes.map((n)=><option key={n.id} value={n.id}>{n.title}</option>)}</select></label><label>Relation<select name="relation" defaultValue="primary"><option value="primary">Primary objective</option><option value="supporting">Supporting objective</option></select></label><button className="button primary" type="submit">Save step mapping</button></form>:<p className="knowledge-help">Create a draft learning path and publish at least one Objective before mapping.</p>}
    </div>
   </section>

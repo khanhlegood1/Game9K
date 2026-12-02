@@ -18,8 +18,8 @@ export default async function ArenaBattlePage({ params }: { params: Promise<{ ba
   const { data: game } = await admin.from("games").select("title,slug").eq("id", battle.game_id).maybeSingle();
   if (!game) notFound();
   return <main className="site-shell studio-shell arena-shell">
-    <header className="topbar"><Link className="brand" href="/arena"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><Link className="button secondary" href="/arena">Back to Arena</Link></header>
-    <section className="studio-heading"><p className="eyebrow">PLAYTEST ARENA · {game.slug}</p><h1>{game.title}</h1><p className="muted-copy">Two builds, randomized order, one private vote.</p></section>
+    <header className="topbar"><Link className="brand" href="/arena"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><Link className="button secondary" href="/arena">Back to Arena</Link></header>
+    <section className="studio-heading"><h1>{game.title}</h1><p className="muted-copy">Two builds, randomized order, one private vote.</p></section>
     <ArenaBattleClient battleId={battle.id} />
   </main>;
 }

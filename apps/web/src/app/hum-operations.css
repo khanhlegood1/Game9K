@@ -36,7 +36,7 @@
 .admin-path-row h3,.admin-list-heading h2,.knowledge-panel-head h2,.worker-ops-panel-head h2{color:var(--color-ink);font-family:var(--font-display)}
 .admin-curriculum-form label,.knowledge-form label,.launchpad-review-form label{color:var(--color-ink-2)}
 .admin-curriculum-form input,.admin-curriculum-form select,.admin-curriculum-form textarea,.knowledge-form input,.knowledge-form select,.knowledge-form textarea,.launchpad-review-form textarea,.worker-ops-action-form input{border:1px solid var(--color-rule);border-radius:var(--radius-input);background:var(--color-fringe);background-image:var(--grain);color:var(--color-ink);padding:11px 13px}
-.admin-curriculum-form input:focus,.admin-curriculum-form select:focus,.admin-curriculum-form textarea:focus,.knowledge-form input:focus,.knowledge-form select:focus,.knowledge-form textarea:focus,.launchpad-review-form textarea:focus,.worker-ops-action-form input:focus{border-color:var(--color-focus);outline:3px solid oklch(50% .17 250 / .14);outline-offset:1px}
+.admin-curriculum-form input:focus,.admin-curriculum-form select:focus,.admin-curriculum-form textarea:focus,.knowledge-form input:focus,.knowledge-form select:focus,.knowledge-form textarea:focus,.launchpad-review-form textarea:focus,.worker-ops-action-form input:focus{border-color:var(--color-focus);outline:2px solid var(--color-focus);outline-offset:2px;outline:3px solid color-mix(in oklab,var(--color-focus) 14%,transparent);outline-offset:1px}
 .admin-step-editor{background:var(--color-paper-2);padding:16px}.admin-step-editor-top>strong,.knowledge-publish,.launchpad-admin-milestone summary{color:var(--color-mint-deep)}
 .admin-step-editor-top button{border:1px solid var(--color-rule);border-radius:9px;background:var(--color-card);color:var(--color-ink)}
 .admin-publish-panel,.admin-published-panel{border:1px solid var(--color-edge);border-radius:var(--radius-card);background:var(--grain),var(--fibre),var(--color-paper-2);color:var(--color-ink)}
@@ -44,8 +44,8 @@
 .knowledge-node-row strong,.worker-ops-table td strong,.worker-ops-notes h3{color:var(--color-ink)}
 .knowledge-tree .knowledge-domain,.knowledge-tree .knowledge-branch,.worker-ops-table th,.worker-ops-table td{border-color:var(--color-rule)}
 .worker-ops-table th{color:var(--color-muted);font-size:11px;letter-spacing:0;text-transform:none}
-.worker-ops-alert-critical{border-color:oklch(75% .1 22);background:oklch(95% .035 22);color:oklch(40% .15 22)}
-.worker-ops-alert-ok,.worker-ops-notice-success{border-color:oklch(80% .1 150);background:oklch(95% .035 150);color:var(--color-mint-deep)}
+.worker-ops-alert-critical{border-color:color-mix(in oklab,var(--color-accent-3) 65%,transparent);background:color-mix(in oklab,var(--color-accent-3) 8%,var(--color-card));color:var(--color-accent-3)}
+.worker-ops-alert-ok,.worker-ops-notice-success{border-color:color-mix(in oklab,var(--color-mint) 65%,transparent);background:color-mix(in oklab,var(--color-mint) 8%,var(--color-card));color:var(--color-mint-deep)}
 .worker-ops-action-button{border:1px solid var(--color-edge);background:var(--color-accent);color:var(--color-ink)}
 .worker-ops-worker{border-color:var(--color-rule);border-radius:var(--radius-stock);background:var(--color-paper-2)}.worker-ops-worker strong{color:var(--color-ink)}
 @media(max-width:760px){.arena-battle-grid,.arena-vote-grid{grid-template-columns:1fr}.arena-stage-heading,.arena-versus{align-items:flex-start;flex-wrap:wrap}.arena-ranking-row{grid-template-columns:auto minmax(0,1fr)}.arena-ranking-row>:last-child{grid-column:2}}
