@@ -7,7 +7,9 @@ on:
       - "supabase/**"
       - ".github/workflows/database-ci.yml"
   push:
-    branches: ["main"]
+    branches:
+      - "main"
+      - "test/public-function-execute-privilege-matrix"
     paths:
       - "supabase/**"
       - ".github/workflows/database-ci.yml"
@@ -60,15 +62,15 @@ jobs:
           for test_file in supabase/tests/database/*.test.sql; do
             echo "::group::Test $test_file"
             output="$(docker exec -i "$PG_CONTAINER" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d game9k_test < "$test_file" 2>&1)" || {
-              printf '%s\n' "$output"
+              printf '%s\\n' "$output"
               exit 1
             }
-            printf '%s\n' "$output"
-            if printf '%s\n' "$output" | grep -Eq '^not ok [0-9]+'; then
+            printf '%s\\n' "$output"
+            if printf '%s\\n' "$output" | grep -Eq '^not ok [0-9]+'; then
               echo "pgTAP assertions failed in $test_file"
               exit 1
             fi
             echo "::endgroup::"
           done
 
-# Keep pull-request database validation available for manual dispatch and synchronize events.
+# Keep the security regression matrix runnable on its feature branch as well as PRs and main.
