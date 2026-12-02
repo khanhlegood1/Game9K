@@ -14,7 +14,7 @@
 .dashboard-mobile-menu{display:none;border:1px solid var(--line);background:color-mix(in oklab,var(--color-paper) 5.1%,transparent);color:var(--color-card);border-radius:10px;padding:8px 11px;font-size:18px}
 .dashboard-page{padding:34px 0 70px;animation:dashboard-appear .25s ease}
 @keyframes dashboard-appear{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
-.dashboard-eyebrow{margin:0;color:var(--mint);font-size:10px;font-weight:900;letter-spacing:.17em;text-transform:uppercase}
+.dashboard-eyebrow{margin:0;color:var(--mint);font-size:10px;font-weight:900;letter-spacing:0;text-transform:none}
 .dashboard-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.12fr .88fr;min-height:365px;border:1px solid color-mix(in oklab,var(--color-paper) 7.5%,transparent);border-radius:27px;background:linear-gradient(105deg,var(--color-accent-2) 0%,var(--color-accent-2) 45%,var(--color-accent-2) 100%);box-shadow:0 20px 60px color-mix(in oklab,var(--color-ink) 33.3%,transparent)}
 .dashboard-hero:before{content:"";position:absolute;width:470px;height:470px;border-radius:50%;background:radial-gradient(circle,color-mix(in oklab,var(--color-sugar) 33.3%,transparent),transparent 68%);right:9%;top:-40%;pointer-events:none}
 .dashboard-hero-copy{position:relative;z-index:2;align-self:center;padding:42px 48px}
@@ -83,11 +83,11 @@
 .dashboard-path-card:hover{transform:translateY(-3px);border-color:color-mix(in oklab,var(--color-mint) 40%,transparent)}
 .dashboard-path-art{height:135px;position:relative;display:grid;place-items:center;overflow:hidden}
 .dashboard-path-art:before,.dashboard-path-art:after{content:"";position:absolute;width:190px;height:80px;border:1px solid color-mix(in oklab,var(--color-paper) 18.8%,transparent);border-radius:50%;transform:rotate(-28deg)}
-.dashboard-path-art>span{position:absolute;top:12px;left:14px;color:var(--color-paper);font-size:9px;font-weight:900;letter-spacing:.12em}
+.dashboard-path-art>span{position:absolute;top:12px;left:14px;color:var(--color-paper);font-size:9px;font-weight:900;letter-spacing:0}
 .dashboard-path-art>b{z-index:1;color:var(--color-card);font-size:54px;text-shadow:0 10px 25px color-mix(in oklab,var(--color-ink) 46.7%,transparent)}
 .dashboard-path-art>small{position:absolute;right:12px;bottom:10px;color:var(--color-card);font-size:9px;font-weight:900}
 .dashboard-path-card>div:last-child{padding:17px}
-.dashboard-path-level{color:var(--mint);font-size:9px;font-weight:900;letter-spacing:.12em}
+.dashboard-path-level{color:var(--mint);font-size:9px;font-weight:900;letter-spacing:0}
 .dashboard-path-card h2{margin:7px 0;font-size:18px}
 .dashboard-path-card p{min-height:48px;color:var(--muted);font-size:11px;line-height:1.6}
 .dashboard-loyalty{display:grid;gap:10px}
@@ -113,7 +113,7 @@
 .dashboard-program-art{height:120px;position:relative;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,color-mix(in oklab,var(--color-mint) 33.3%,transparent),var(--color-accent-2) 60%,var(--color-ink))}
 .dashboard-program-art.program-art-1{background:radial-gradient(circle at 50% 40%,color-mix(in oklab,var(--color-accent-2) 40%,transparent),var(--color-accent-2) 60%,var(--color-ink))}
 .dashboard-program-art.program-art-2{background:radial-gradient(circle at 50% 40%,color-mix(in oklab,var(--color-kraft) 40%,transparent),var(--color-kraft) 60%,var(--color-ink))}
-.dashboard-program-art span{position:absolute;top:12px;left:13px;color:color-mix(in oklab,var(--color-paper) 78.8%,transparent);font-size:9px;font-weight:900;letter-spacing:.12em}
+.dashboard-program-art span{position:absolute;top:12px;left:13px;color:color-mix(in oklab,var(--color-paper) 78.8%,transparent);font-size:9px;font-weight:900;letter-spacing:0}
 .dashboard-program-art b{font-size:45px;color:color-mix(in oklab,var(--color-paper) 85.1%,transparent);text-shadow:0 8px 25px color-mix(in oklab,var(--color-ink) 53.3%,transparent)}
 .dashboard-program-body{padding:16px}.dashboard-program-body h2{margin:9px 0 5px;font-size:17px}.dashboard-program-body p{min-height:48px;color:var(--muted);font-size:11px}.dashboard-program-body>small{display:block;color:var(--color-paper);font-size:9px}
 .dashboard-disclaimer{margin-top:28px;color:var(--muted);font-size:10px;line-height:1.7}
