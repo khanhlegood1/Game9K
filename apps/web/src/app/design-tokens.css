@@ -1,0 +1,22 @@
+/* Game9K / Theme9K Hum tokens v1.0.0 | source of truth for the shared visual system */
+/* Critique: centralize the approved Hum palette, typography, surface and motion primitives without changing route behavior. */
+:root{
+  color-scheme:light;
+  --color-paper:oklch(97% .012 95);--color-paper-2:oklch(94.5% .018 95);--color-paper-3:oklch(91% .022 95);
+  --color-ink:oklch(20% .014 255);--color-ink-2:oklch(29% .014 255);--color-muted:oklch(47% .014 255);--color-rule:oklch(87% .016 95);
+  --color-accent:oklch(87% .175 96);--color-accent-deep:oklch(72% .16 92);--color-accent-ink:oklch(20% .014 255);
+  --color-accent-2:oklch(50% .17 250);--color-accent-3:oklch(70% .2 22);
+  --color-mint:oklch(82% .15 152);--color-mint-deep:oklch(48% .12 155);--color-focus:oklch(50% .17 250);
+  --color-card:oklch(98.8% .007 95);--color-edge:oklch(83% .04 88);--color-fringe:oklch(99.2% .006 95);
+  --color-kraft:oklch(63% .085 62);--color-sand:oklch(77% .1 76);--color-sugar:oklch(89% .035 236);
+  --color-hill-1:oklch(94.5% .03 118);--color-hill-2:oklch(91.5% .045 135);--color-leaf:oklch(64% .15 150);
+  --font-display:"Chillax",ui-rounded,ui-sans-serif,system-ui,sans-serif;--font-body:var(--font-display);
+  --radius-card:24px;--radius-stock:16px;--radius-input:14px;--radius-pill:999px;
+  --shadow-card:0 1px 2px oklch(20% .014 255 / .06),0 12px 28px -14px oklch(20% .014 255 / .22);
+  --shadow-paper:drop-shadow(0 0 .6px oklch(20% .014 255 / .32)) drop-shadow(1.5px 2.5px 1.5px oklch(20% .014 255 / .1)) drop-shadow(6px 14px 16px oklch(20% .014 255 / .13));
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);--ease-snap:cubic-bezier(.22,1,.36,1);
+  --grain:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
+  --fibre:url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.025 .8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.07'/%3E%3C/svg%3E");
+  /* Compatibility aliases for the existing route stylesheets. */
+  --bg:var(--color-paper);--panel:var(--color-card);--line:var(--color-rule);--text:var(--color-ink);--muted:var(--color-muted);--mint:var(--color-mint-deep);--blue:var(--color-accent-2);
+}
