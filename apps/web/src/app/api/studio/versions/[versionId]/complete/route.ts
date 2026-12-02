@@ -49,9 +49,19 @@ export async function POST(request: Request, context: { params: Promise<{ versio
     }
 
     // The row lock makes concurrent completion requests converge on one uploaded state.
-    const { data: finalized, error: finalizeError } = await admin.rpc("finalize_game_upload", {
-      p_version_id: versionId
-    }).returns<{ final_status: string; already_completed: boolean }>().maybeSingle();
+    const finalizeRpc = admin.rpc.bind(admin) as unknown as (
+      functionName: string,
+      args: { p_version_id: string }
+    ) => {
+      maybeSingle: () => Promise<{
+        data: { final_status: string; already_completed: boolean } | null;
+        error: { message: string } | null;
+      }>;
+    };
+    const { data: finalized, error: finalizeError } = await finalizeRpc(
+      "finalize_game_upload",
+      { p_version_id: versionId }
+    ).maybeSingle();
     if (finalizeError || !finalized || finalized.final_status !== "uploaded") {
       return NextResponse.json({ error: "Could not finalize upload." }, { status: 409 });
     }
