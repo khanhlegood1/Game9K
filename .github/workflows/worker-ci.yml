@@ -38,3 +38,29 @@ jobs:
           done
       - name: Run worker unit and policy tests
         run: npm test
+
+  clamd-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      clamav:
+        image: clamav/clamav:stable
+        ports:
+          - 3310:3310
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify real ClamAV daemon behavior
+        env:
+          CLAMD_HOST: 127.0.0.1
+          CLAMD_PORT: "3310"
+          CLAMD_TIMEOUT_MS: "10000"
+          CLAMD_READINESS_TIMEOUT_MS: "480000"
+        run: npm run test:clamd:integration
