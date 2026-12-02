@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "apps/api/**"
+      - "worker/**"
+      - "runtime/preview-worker/**"
       - "apps/web/src/app/api/studio/**"
       - "apps/web/src/lib/r2/**"
       - "apps/web/src/lib/supabase/**"
@@ -13,6 +16,9 @@ on:
   push:
     branches: ["main"]
     paths:
+      - "apps/api/**"
+      - "worker/**"
+      - "runtime/preview-worker/**"
       - "apps/web/src/app/api/studio/**"
       - "apps/web/src/lib/r2/**"
       - "apps/web/src/lib/supabase/**"
@@ -26,7 +32,12 @@ permissions:
 jobs:
   authenticated-upload-http:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    services:
+      clamav:
+        image: clamav/clamav:stable
+        ports:
+          - 3310:3310
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
@@ -73,6 +84,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install ZIP worker dependencies
+        working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: Verify disposable ClamAV daemon readiness and EICAR verdict
+        working-directory: worker
+        env:
+          CLAMD_HOST: 127.0.0.1
+          CLAMD_PORT: "3310"
+          CLAMD_TIMEOUT_MS: "120000"
+          CLAMD_READINESS_TIMEOUT_MS: "480000"
+        run: npm run test:clamd:integration
       - name: Install Web dependencies
         working-directory: apps/web
         run: npm install --no-audit --no-fund
@@ -86,6 +108,10 @@ jobs:
           R2_ACCESS_KEY_ID: game9k-ci
           R2_SECRET_ACCESS_KEY: game9k-ci-secret
           R2_BUCKET_QUARANTINE: game9k-quarantine-e2e
+          R2_BUCKET_INSPECTED: game9k-inspected-e2e
+          PREVIEW_SIGNING_SECRET: game9k-disposable-preview-secret-32-bytes-minimum
+          PREVIEW_BASE_DOMAIN: game9k-preview.example
+          APP_BASE_DOMAIN: game9k.example
         run: |
           npm run dev -- --hostname 127.0.0.1 > /tmp/game9k-web.log 2>&1 &
           echo $! > /tmp/game9k-web.pid
@@ -95,10 +121,21 @@ jobs:
           done
           cat /tmp/game9k-web.log
           exit 1
-      - name: Exercise upload intent, authorization, MinIO PUT and completion
+      - name: Exercise upload, ZIP worker, preview authorization and fail-closed fixtures
         working-directory: apps/web
         env:
           GAME9K_E2E_WEB_URL: http://127.0.0.1:3000
+          R2_ENDPOINT: http://127.0.0.1:9000
+          R2_REGION: us-east-1
+          R2_ALLOW_LOCAL_HTTP: "true"
+          R2_ACCOUNT_ID: local
+          R2_ACCESS_KEY_ID: game9k-ci
+          R2_SECRET_ACCESS_KEY: game9k-ci-secret
+          R2_BUCKET_QUARANTINE: game9k-quarantine-e2e
+          R2_BUCKET_INSPECTED: game9k-inspected-e2e
+          CLAMD_HOST: 127.0.0.1
+          CLAMD_PORT: "3310"
+          CLAMD_TIMEOUT_MS: "120000"
         run: node scripts/upload-http-e2e.mjs
       - name: Print diagnostics on failure
         if: failure()
