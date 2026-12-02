@@ -43,10 +43,11 @@ begin
   end if;
 
   select count(*) into v_pending_count
-  from public.game_versions
-  where game_versions.owner_id = p_owner_id
-    and game_versions.status = 'upload_pending'
-    and game_versions.upload_expires_at > now();
+  from public.game_versions gv
+  join public.games g on g.id = gv.game_id
+  where g.owner_id = p_owner_id
+    and gv.status = 'upload_pending'
+    and gv.upload_expires_at > now();
 
   if v_pending_count >= 5 then
     return query select false, 'pending_upload_limit'::text, 900;
