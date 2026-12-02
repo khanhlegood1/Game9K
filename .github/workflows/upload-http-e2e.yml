@@ -73,9 +73,6 @@ jobs:
       - name: Start Next.js HTTP server
         working-directory: apps/web
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ env.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
           R2_ACCOUNT_ID: local
           R2_ENDPOINT: http://127.0.0.1:9000
           R2_ALLOW_LOCAL_HTTP: "true"
@@ -94,9 +91,6 @@ jobs:
       - name: Exercise upload intent, authorization, MinIO PUT and completion
         working-directory: apps/web
         env:
-          SUPABASE_URL: ${{ env.SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
           GAME9K_E2E_WEB_URL: http://127.0.0.1:3000
         run: node scripts/upload-http-e2e.mjs
       - name: Print diagnostics on failure
