@@ -181,43 +181,43 @@
 @media(prefers-reduced-motion:reduce){.dashboard-page{animation:none}.dashboard-button,.dashboard-game-card{transition:none}}
 
 
-/* Studio process: high-contrast Hum paper cards */
+/* Studio process: Hum paper surfaces use shared Theme9K tokens */
 .dashboard-studio-hero{
-  border:1px solid #d8d1c2;
-  border-radius:24px;
-  background-color:#fffdf7;
-  background-image:linear-gradient(115deg,#fffdf7 0%,#f5f0df 68%,#eef2e8 100%);
-  box-shadow:0 2px 4px #18212b0d,0 14px 32px -18px #18212b38;
-  color:#18212b;
+  border:1px solid var(--color-rule);
+  border-radius:var(--radius-card);
+  background-color:var(--color-card);
+  background-image:linear-gradient(115deg,var(--color-card) 0%,var(--color-paper-2) 68%,var(--color-hill-1) 100%);
+  box-shadow:var(--shadow-card);
+  color:var(--color-ink);
 }
-.dashboard-studio-hero h2{color:#18212b;font-size:clamp(24px,3vw,32px);line-height:1.2}
-.dashboard-studio-hero p{color:#354252;font-size:14px;line-height:1.7}
+.dashboard-studio-hero h2{color:var(--color-ink);font-size:clamp(24px,3vw,32px);line-height:1.2}
+.dashboard-studio-hero p{color:var(--color-ink-2);font-size:14px;line-height:1.7}
 .dashboard-studio-hero .dashboard-pill{
-  background:#f4e7a9;
-  border:1px solid #d6bd62;
-  color:#332b12;
+  background:var(--color-accent);
+  border:1px solid var(--color-accent-deep);
+  color:var(--color-ink);
   font-size:11px;
   font-weight:700;
   letter-spacing:.035em;
 }
 .dashboard-studio-mark{
-  border:1px solid #d6bd62;
-  border-radius:24px;
-  background:radial-gradient(circle at 35% 30%,#fff4bd,#e9d783 72%);
-  box-shadow:0 5px 0 #c5ad5d;
-  color:#18212b;
+  border:1px solid var(--color-accent-deep);
+  border-radius:var(--radius-card);
+  background:radial-gradient(circle at 35% 30%,var(--color-accent),var(--color-accent-deep) 72%);
+  box-shadow:0 5px 0 var(--color-accent-deep);
+  color:var(--color-ink);
   font-family:var(--font-display);
 }
 .dashboard-pipeline>div{
-  border:1px solid #d8d1c2;
-  border-radius:16px;
-  background-color:#fffdf7;
-  background-image:linear-gradient(145deg,#fffdf7,#f5f0e5);
-  box-shadow:0 2px 4px #18212b0a,0 9px 20px -16px #18212b40;
-  color:#18212b;
+  border:1px solid var(--color-rule);
+  border-radius:var(--radius-stock);
+  background-color:var(--color-card);
+  background-image:linear-gradient(145deg,var(--color-card),var(--color-paper-2));
+  box-shadow:var(--shadow-card);
+  color:var(--color-ink);
 }
-.dashboard-pipeline span{color:#315b3d;font-size:12px;font-weight:700}
-.dashboard-pipeline b{color:#18212b;font-size:13px;font-weight:650;line-height:1.5}
+.dashboard-pipeline span{color:var(--color-mint-deep);font-size:12px;font-weight:700}
+.dashboard-pipeline b{color:var(--color-ink);font-size:13px;font-weight:650;line-height:1.5}
 @media(max-width:760px){
   .dashboard-studio-hero{align-items:flex-start;padding:20px;gap:16px}
   .dashboard-studio-mark{width:64px;height:64px;border-radius:18px;font-size:23px}
