@@ -73,7 +73,9 @@ function database({ roles = [{ role: "admin" }], roleError = null, rpcError = nu
 
 function deps({ user = { id: "11111111-1111-4111-8111-111111111111" }, dbState = {} } = {}) {
   const state = database(dbState);
-  const calls = state.calls;\n  calls.currentUser = 0;\n  calls.admin = 0;
+  const calls = state.calls;
+  calls.currentUser = 0;
+  calls.admin = 0;
   return {
     calls,
     deps: {
