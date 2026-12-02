@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import "./globals.css";
 import "./learn/learning.css";
 import "./admin/curriculum/admin-curriculum.css";
 import "./admin/knowledge/knowledge.css";
 import "./fonts.css";
-import "./hum-material.css";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "GAME9K — Learn through Play",
