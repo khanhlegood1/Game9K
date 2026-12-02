@@ -73,7 +73,7 @@ function database({ roles = [{ role: "admin" }], roleError = null, rpcError = nu
 
 function deps({ user = { id: "11111111-1111-4111-8111-111111111111" }, dbState = {} } = {}) {
   const state = database(dbState);
-  const calls = { currentUser: 0, admin: 0, ...state.calls };
+  const calls = state.calls;\n  calls.currentUser = 0;\n  calls.admin = 0;
   return {
     calls,
     deps: {
@@ -188,7 +188,7 @@ test("worker audit route returns bounded, filtered events for an administrator",
   await handler(request({ method: "GET", query: { limit: "25", versionId } }), res);
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.payload.events, events);
-  assert.equal(setup.calls.tables.includes("worker_admin_audit_events"), true);
+  assert.equal(setup.calls.limit, 25);
   assert.deepEqual(JSON.parse(JSON.stringify(setup.calls.filters)), [
     ["user_id", "11111111-1111-4111-8111-111111111111"],
     ["game_version_id", versionId]
