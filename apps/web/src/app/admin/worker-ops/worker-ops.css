@@ -58,7 +58,7 @@
 .worker-ops-worker-dot.is-online{background:var(--color-mint-deep);box-shadow:0 0 0 4px color-mix(in oklab,var(--color-mint-deep) 10%,transparent)}
 .worker-ops-worker-dot.is-stale{background:var(--color-accent-3);box-shadow:0 0 0 4px color-mix(in oklab,var(--color-accent-3) 10%,transparent)}
 
-.worker-ops-auto-refresh{margin-left:auto;color:var(--color-muted);font-size:.62rem;letter-spacing:.08em;white-space:nowrap}
+.worker-ops-auto-refresh{margin-left:auto;color:var(--color-muted);font-size:.62rem;letter-spacing:0;white-space:nowrap}
 
 .worker-ops-malware-panel{margin:1rem 0}
 .worker-ops-malware-counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem}
