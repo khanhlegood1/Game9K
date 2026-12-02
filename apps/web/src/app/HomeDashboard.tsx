@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Game = {
   id: string;
@@ -126,7 +126,7 @@ export default function HomeDashboard({
   const [search, setSearch] = useState("");
   const [loyalty, setLoyalty] = useState<LoyaltySummary | null>(null);
   const [loyaltyError, setLoyaltyError] = useState("");
-  const [loyaltyLoading, setLoyaltyLoading] = useState(false);
+  const loyaltyRequestInFlight = useRef(false);
 
   useEffect(() => {
     const syncHash = () => {
@@ -139,20 +139,18 @@ export default function HomeDashboard({
   }, []);
 
   useEffect(() => {
-    if (activePage !== "loyalty" || !viewer.authenticated || loyalty) return;
-    let active = true;
-    setLoyaltyLoading(true);
+    if (activePage !== "loyalty" || !viewer.authenticated || loyalty || loyaltyRequestInFlight.current) return;
+    loyaltyRequestInFlight.current = true;
     fetch("/api/loyalty/me", { cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Không thể tải dữ liệu Loyalty.");
-        if (active) setLoyalty(payload as LoyaltySummary);
+        setLoyalty(payload as LoyaltySummary);
       })
       .catch((error: unknown) => {
-        if (active) setLoyaltyError(error instanceof Error ? error.message : "Không thể tải dữ liệu Loyalty.");
+        setLoyaltyError(error instanceof Error ? error.message : "Không thể tải dữ liệu Loyalty.");
       })
-      .finally(() => { if (active) setLoyaltyLoading(false); });
-    return () => { active = false; };
+      .finally(() => { loyaltyRequestInFlight.current = false; });
   }, [activePage, viewer.authenticated, loyalty]);
 
   const categories = useMemo(
@@ -227,7 +225,7 @@ export default function HomeDashboard({
 
       {activePage === "loyalty" ? <section className="dashboard-page">
         <div className="dashboard-page-heading"><p className="dashboard-eyebrow">K2 · KINSHIP / PLAYER JOURNEY</p><h1>Mỗi ngày một <span>tiến bộ.</span></h1><p>XP, nhiệm vụ và thành tích được ghi nhận từ hoạt động hợp lệ trên GAME9K.</p></div>
-        {!viewer.authenticated ? <div className="dashboard-empty"><b>✦</b><h3>Đăng nhập để xem hồ sơ</h3><p>Tiến trình, XP, streak và badge được gắn với tài khoản người chơi của bạn.</p><Link className="dashboard-button primary" href="/login">Đăng nhập GAME9K →</Link></div> : loyaltyLoading ? <p className="dashboard-notice">Đang tải hồ sơ Loyalty…</p> : loyaltyError ? <p className="dashboard-notice is-error">{loyaltyError}</p> : loyalty ? <div className="dashboard-loyalty">
+        {!viewer.authenticated ? <div className="dashboard-empty"><b>✦</b><h3>Đăng nhập để xem hồ sơ</h3><p>Tiến trình, XP, streak và badge được gắn với tài khoản người chơi của bạn.</p><Link className="dashboard-button primary" href="/login">Đăng nhập GAME9K →</Link></div> : loyaltyError ? <p className="dashboard-notice is-error">{loyaltyError}</p> : loyalty ? <div className="dashboard-loyalty">
           <div className="dashboard-level-card"><div className="dashboard-level-main"><div className="dashboard-level-icon">K{Math.min(loyalty.level, 9)}</div><div><span className="dashboard-pill">LEVEL {loyalty.level}</span><h2>{loyalty.displayName}</h2><p>{loyalty.xp.toLocaleString("en-US")} total XP</p></div></div><div className="dashboard-xp-track"><span style={{ width: loyalty.xpIntoLevel + "%" }} /></div><small><span>{loyalty.xpIntoLevel} / 100 XP</span><span>{loyalty.xpToNextLevel} XP để lên cấp</span></small></div>
           <div className="dashboard-stats loyalty-stats"><article><strong>{loyalty.xp.toLocaleString("en-US")}</strong><span>Total XP</span></article><article><strong>{streakFrom(loyalty.activity)}</strong><span>Ngày streak</span></article><article><strong>{loyalty.badges.length}</strong><span>Badges</span></article><article><strong>{loyalty.activity.reduce((sum, item) => sum + item.sessions_completed, 0)}</strong><span>Play sessions</span></article></div>
           <div className="dashboard-section-heading"><div><p className="dashboard-eyebrow">TODAY</p><h2>Daily quests</h2></div><Link className="dashboard-text-link" href="/loyalty">Chi tiết Loyalty →</Link></div>
