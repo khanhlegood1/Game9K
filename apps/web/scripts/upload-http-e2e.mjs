@@ -285,6 +285,7 @@ try {
   console.log(JSON.stringify({event:"game9k_upload_release_http_e2e_passed",checks:["Supabase Auth sessions","upload authorization and ownership","MinIO presigned ZIP PUT","idempotent completion","real ZIP worker with ClamAV","preview token and isolated preview handler","missing-index, traversal and EICAR fail-closed quarantine","reviewer RBAC and creator self-review denial","three mandatory review gates","publish blocked before approval","atomic publish pointer update","second release and rollback","immutable original SHA-256 across rollback"],gameId,versionId,sha256:createHash("sha256").update(archive).digest("hex")}));
 } finally {
   if (storageClient) storageClient.destroy();
+  if (gameId) await rest("PATCH","games",{published_version_id:null,status:"draft"},"?id=eq."+gameId).catch(()=>{});
   for (const id of [versionId,...extraVersionIds].filter(Boolean)) await rest("DELETE","game_versions",undefined,"?id=eq."+id).catch(()=>{});
   if (gameId) await rest("DELETE","games",undefined,"?id=eq."+gameId).catch(()=>{});
   for (const id of users) await request(base+"/auth/v1/admin/users/"+id,{method:"DELETE",headers:authHeaders(service)}).catch(()=>{});
