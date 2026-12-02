@@ -1,1 +1,3 @@
+/* Game9K / Hallmark Hum v2.0.0 | theme: Hum | scope: fonts */
+/* Critique: keep this stylesheet scoped to fonts; use shared Hum tokens for colour, type and surfaces, and preserve accessible responsive behaviour. */
 @import url("https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap");
