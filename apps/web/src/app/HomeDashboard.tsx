@@ -59,6 +59,88 @@ const pages: { id: PageKey; label: string }[] = [
   { id: "studio", label: "STUDIO" }
 ];
 
+const viToEn: Record<string, string> = {
+  "Đăng nhập ↗": "Sign in ↗",
+  "Chơi để khám phá.": "Play to explore.",
+  "Học để bứt phá.": "Learn to go further.",
+  "Khám phá những trò chơi được tuyển chọn để rèn tư duy, khoa học, ngôn ngữ và khả năng sáng tạo. Mỗi lượt chơi là một bước tiến mới.": "Discover curated games that build reasoning, science, language and creativity. Every session is a step forward.",
+  "Khám phá lộ trình ↗": "Explore learning paths ↗",
+  "Mở thư viện game": "Explore game library",
+  "Kỹ năng tư duy": "Critical thinking",
+  "Học qua trải nghiệm": "Learn by experience",
+  "Tiến bộ mỗi ngày": "Make progress every day",
+  "Game đã xuất bản": "Published games",
+  "Lĩnh vực học tập": "Learning categories",
+  "Khám phá thư viện GAME9K": "Explore the GAME9K library",
+  "Chỉ hiển thị game đã qua quy trình duyệt và có phiên bản live.": "Only reviewed games with a live version are shown.",
+  "Tất cả game →": "All games →",
+  "Tất cả": "All",
+  "⌕  Tìm game, kỹ năng...": "⌕  Search games or skills...",
+  "Tìm game": "Search games",
+  "Chưa có game phù hợp": "No matching games yet",
+  "Hãy thử từ khóa hoặc lĩnh vực khác. Game mới sẽ xuất hiện sau khi được duyệt.": "Try another keyword or category. New games appear after review.",
+  "Học theo lộ trình, không chỉ chơi ngẫu nhiên.": "Learn with a path, not at random.",
+  "Chọn mục tiêu học tập và phát triển kỹ năng qua từng bước.": "Set a learning goal and build skills one step at a time.",
+  "Xem learning paths →": "View learning paths →",
+  "Learning paths.": "Learning paths.",
+  "Không chỉ chơi nhiều game hơn. Hãy xây dựng một hành trình có mục tiêu, từ kiến thức nền tảng đến kỹ năng ứng dụng.": "Go beyond playing more games. Follow a purposeful journey from foundational knowledge to practical skills.",
+  "Lộ trình đang được chuẩn bị": "Learning paths are being prepared",
+  "Các learning path đã xuất bản sẽ xuất hiện tại đây.": "Published learning paths will appear here.",
+  "Khám phá game": "Explore games",
+  "Theo dõi tiến độ của bạn.": "Track your progress.",
+  "Xem các lộ trình đã đăng ký và những bước tiếp theo.": "See your enrolled paths and what comes next.",
+  "My learning →": "My learning →",
+  "Mỗi ngày một": "A little progress",
+  "tiến bộ.": "every day.",
+  "XP, nhiệm vụ và thành tích được ghi nhận từ hoạt động hợp lệ trên GAME9K.": "XP, quests and achievements are earned through eligible activity on GAME9K.",
+  "Đăng nhập để xem hồ sơ": "Sign in to view your profile",
+  "Tiến trình, XP, streak và badge được gắn với tài khoản người chơi của bạn.": "Your progress, XP, streaks and badges are linked to your player account.",
+  "Đăng nhập GAME9K →": "Sign in to GAME9K →",
+  "Ngày streak": "Day streak",
+  "Chi tiết Loyalty →": "Loyalty details →",
+  "Hoàn thành hoạt động trên GAME9K.": "Complete activities on GAME9K.",
+  "Hoàn thành": "Completed",
+  "Đang thực hiện": "In progress",
+  "Nhiệm vụ hằng ngày sẽ xuất hiện khi tài khoản có hoạt động đủ điều kiện.": "Daily quests appear when your account has eligible activity.",
+  "Chưa có badge. Hãy tham gia các game đã xuất bản để bắt đầu hành trình.": "No badges yet. Play published games to start your journey.",
+  "Đang tải hồ sơ Loyalty…": "Loading your Loyalty profile…",
+  "Build the": "Build the",
+  "next level.": "next level.",
+  "Khám phá chương trình phát triển game gắn với phiên bản cụ thể, deliverables và milestone có thể kiểm chứng.": "Explore game development programs with version-specific deliverables and verifiable milestones.",
+  "Mở Launchpad →": "Open Launchpad →",
+  "Đang nhận đóng góp": "Open for contributions",
+  "Chưa có chương trình được xuất bản": "No published programs yet",
+  "Launchpad sẽ hiển thị các chương trình và milestone sau khi được đội ngũ GAME9K công bố.": "Launchpad programs and milestones will appear here when published by the GAME9K team.",
+  "Xem chương trình": "View program",
+  "Launchpad hiện ghi nhận milestone, bằng chứng đóng góp và quy trình đánh giá. Không có ví lưu ký, phát hành token, cam kết lợi nhuận hoặc thanh toán trong MVP.": "Launchpad currently tracks milestones, contribution evidence and review workflows. The MVP does not include custodial wallets, token issuance, profit promises or payments.",
+  "Developer": "Developer",
+  "Studio.": "Studio.",
+  "Quản lý game, upload build, kiểm tra chất lượng, nhận feedback và phát hành phiên bản theo quy trình review.": "Manage games, upload builds, run quality checks, receive feedback and release versions through review.",
+  "Build safely. Release with trust.": "Build safely. Release with trust.",
+  "Mỗi bản build được lưu thành phiên bản riêng. Bản live không bị ghi đè trong khi version mới đang được kiểm tra.": "Every build is stored as a separate version. The live build stays untouched while a new version is being reviewed.",
+  "Upload ZIP vào quarantine": "Upload ZIP to quarantine",
+  "Technical validation & malware scan": "Technical validation & malware scan",
+  "Isolated preview & content review": "Isolated preview & content review",
+  "Community playtest & feedback": "Community playtest & feedback",
+  "Approve and publish version": "Approve and publish version",
+  "Sẵn sàng quản lý game của bạn?": "Ready to manage your games?",
+  "Developer tools chỉ khả dụng với tài khoản đã được phê duyệt.": "Developer tools are available to approved accounts only.",
+  "Mở Developer Studio →": "Open Developer Studio →",
+  "Toán học": "Math",
+  "Khoa học": "Science",
+  "Ngôn ngữ": "Language",
+  "Tư duy": "Logic",
+  "Lịch sử": "History",
+  "Sáng tạo": "Creativity",
+  "Lập trình": "Coding",
+  "Không gian": "Space",
+  "Mọi lứa tuổi": "All ages",
+  "Trò chơi giáo dục được tuyển chọn bởi GAME9K.": "An educational game curated by GAME9K.",
+  "Lộ trình đang được chuẩn bị": "Learning paths are being prepared",
+  "Hồ sơ người chơi": "Player profile",
+  "Mở menu": "Open menu"
+};
+
 const categoryStyles: Record<string, { className: string; icon: string; label: string }> = {
   math: { className: "math", icon: "M", label: "Toán học" },
   mathematics: { className: "math", icon: "M", label: "Toán học" },
@@ -121,6 +203,7 @@ export default function HomeDashboard({
   viewer: { authenticated: boolean; name: string };
 }) {
   const [activePage, setActivePage] = useState<PageKey>("play");
+  const [language, setLanguage] = useState<"vi" | "en">("vi");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
@@ -137,6 +220,47 @@ export default function HomeDashboard({
     window.addEventListener("hashchange", syncHash);
     return () => window.removeEventListener("hashchange", syncHash);
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("game9k-language");
+      if (saved === "vi" || saved === "en") setLanguage(saved);
+    } catch {
+      // Language selection still works for this session when storage is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    const root = document.querySelector(".dashboard-shell");
+    if (!root) return;
+    document.documentElement.lang = language;
+    const dictionary = language === "en"
+      ? viToEn
+      : Object.fromEntries(Object.entries(viToEn).map(([vi, en]) => [en, vi]));
+    const translate = () => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (!parent || parent.closest("[data-no-translate]")) continue;
+        const value = node.nodeValue ?? "";
+        const trimmed = value.trim();
+        const replacement = dictionary[trimmed];
+        if (replacement) node.nodeValue = value.replace(trimmed, replacement);
+      }
+      root.querySelectorAll<HTMLElement>("input[placeholder], [aria-label], [title]").forEach((element) => {
+        if (element.closest("[data-no-translate]")) return;
+        for (const attribute of ["placeholder", "aria-label", "title"] as const) {
+          const value = element.getAttribute(attribute);
+          if (value && dictionary[value]) element.setAttribute(attribute, dictionary[value]);
+        }
+      });
+    };
+    translate();
+    const observer = new MutationObserver(translate);
+    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title"] });
+    return () => observer.disconnect();
+  }, [language]);
 
   useEffect(() => {
     if (activePage !== "loyalty" || !viewer.authenticated || loyalty || loyaltyRequestInFlight.current) return;
@@ -178,6 +302,21 @@ export default function HomeDashboard({
           {pages.map((page) => <button type="button" key={page.id} className={activePage === page.id ? "is-active" : ""} onClick={() => navigate(page.id)}>{page.label}</button>)}
         </nav>
         <div className="dashboard-userbar">
+          <button
+            className="dashboard-language-toggle"
+            type="button"
+            data-no-translate
+            aria-label={language === "vi" ? "Switch to English" : "Chuyển sang Tiếng Việt"}
+            onClick={() => {
+              const next = language === "vi" ? "en" : "vi";
+              setLanguage(next);
+              try { window.localStorage.setItem("game9k-language", next); } catch { /* session-only fallback */ }
+            }}
+          >
+            <span className={language === "vi" ? "is-selected" : ""}>VI</span>
+            <span aria-hidden="true">/</span>
+            <span className={language === "en" ? "is-selected" : ""}>EN</span>
+          </button>
           {viewer.authenticated ? <><span className="dashboard-user-name">{viewer.name}</span><Link className="dashboard-avatar" href="/loyalty" aria-label="Hồ sơ người chơi">{viewer.name.slice(0, 1).toUpperCase()}</Link></> : <Link className="dashboard-signin" href="/login">Đăng nhập ↗</Link>}
         </div>
       </header>
