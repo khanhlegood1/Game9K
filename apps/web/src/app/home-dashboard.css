@@ -46,7 +46,7 @@
 .dashboard-filters button{padding:8px 12px;border:1px solid var(--line);border-radius:30px;background:color-mix(in oklab,var(--color-paper) 2.7%,transparent);color:var(--color-muted);font-size:10px;font-weight:850;text-transform:capitalize;cursor:pointer}
 .dashboard-filters button.is-active{background:color-mix(in oklab,var(--color-mint) 11%,transparent);color:var(--color-mint);border-color:color-mix(in oklab,var(--color-mint) 33.3%,transparent)}
 .dashboard-filters input{flex:1;min-width:190px;padding:9px 13px;border:1px solid var(--line);border-radius:12px;outline:none;background:var(--color-ink);color:var(--color-card);font:inherit;font-size:12px}
-.dashboard-filters input:focus{border-color:color-mix(in oklab,var(--color-mint) 53.3%,transparent)}
+.dashboard-filters input:focus{border-color:color-mix(in oklab,var(--color-mint) 53.3%,transparent)outline:2px solid var(--color-focus);outline-offset:2px;}
 .dashboard-game-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
 .dashboard-game-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:var(--text);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
 .dashboard-game-card:hover{transform:translateY(-4px);border-color:color-mix(in oklab,var(--color-paper) 20.8%,transparent);box-shadow:0 18px 38px color-mix(in oklab,var(--color-ink) 26.7%,transparent)}
@@ -155,7 +155,7 @@
 .dashboard-filters{gap:9px}.dashboard-filters button{padding:9px 14px;border:1px solid var(--color-rule);border-radius:999px;background:var(--color-card);color:var(--color-muted);font-size:13px;font-weight:500;text-transform:none}
 .dashboard-filters button.is-active{background:var(--color-ink);color:var(--color-card);border-color:var(--color-ink)}
 .dashboard-filters input{min-height:46px;border-color:var(--color-rule);border-radius:14px;background:var(--color-card);color:var(--color-ink);font-size:14px}
-.dashboard-filters input:focus{border-color:var(--color-accent-2);outline:3px solid color-mix(in oklab,var(--color-focus) 14%,transparent)}
+.dashboard-filters input:focus{border-color:var(--color-accent-2);outline:3px solid color-mix(in oklab,var(--color-focus) 14%,transparent)outline:2px solid var(--color-focus);outline-offset:2px;}
 .dashboard-game-grid{gap:18px}.dashboard-game-card{border:1px solid var(--color-rule);border-radius:22px;background:var(--color-card);box-shadow:var(--shadow-card);transition:translate .18s ease,border-color .18s ease}
 .dashboard-game-card:hover{transform:none;translate:0 -4px;border-color:var(--color-accent-2);box-shadow:var(--shadow-card)}
 .dashboard-poster{height:160px;background:var(--color-paper-2)}.dashboard-poster:before,.dashboard-poster:after{border-color:var(--color-edge)}
