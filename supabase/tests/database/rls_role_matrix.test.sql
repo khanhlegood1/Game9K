@@ -35,7 +35,7 @@ insert into public.game_versions(id, game_id, version_number, status, original_o
   ('53000000-0000-0000-0000-000000000001',
    '52000000-0000-0000-0000-000000000001', 1, 'published', 'matrix/public.zip', '{"malware_scan":"clean"}'),
   ('53000000-0000-0000-0000-000000000002',
-   '52000000-0000-0000-0000-000000000002', 1, 'uploaded', 'matrix/draft.zip');
+   '52000000-0000-0000-0000-000000000002', 1, 'uploaded', 'matrix/draft.zip', '{}'::jsonb);
 
 update public.games
 set published_version_id = '53000000-0000-0000-0000-000000000001'
