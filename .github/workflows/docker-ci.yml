@@ -1,6 +1,7 @@
 name: GAME9K Docker CI
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/web/**"
