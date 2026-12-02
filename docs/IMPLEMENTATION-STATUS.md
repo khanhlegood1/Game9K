@@ -34,6 +34,7 @@ Production worker configuration now requires ClamAV (`clamd`) and fails closed i
 - Ordered Supabase SQL migrations through K4.
 - pgTAP database suites, including Launchpad authorization and end-to-end workflow coverage.
 - GitHub Actions workflows for web, ZIP worker, preview runtime, database migrations/tests, Docker image builds and the root static Pages site.
+- PostgreSQL-backed worker integration using disposable PostgreSQL 15, MinIO and ClamAV in Docker CI (PR #166).
 
 ## Not yet verified or not implemented
 - Hosted Supabase project `Game9K` is active and has 29 migrations applied through the clean-malware release gate. Auth configuration, frontend/worker credentials and live app connectivity are not yet verified.
@@ -46,6 +47,8 @@ Production worker configuration now requires ClamAV (`clamd`) and fails closed i
 - Launchpad payments, custody, investments, token rewards, escrow, refunds and profit-sharing are intentionally out of scope.
 
 ## Validation evidence
-Use GitHub Actions run history as the source of truth for each commit. Database CI applies migrations to a fresh PostgreSQL test database and runs pgTAP; this is not equivalent to applying migrations to the hosted Supabase project. Docker CI builds images but does not deploy them. A successful Pages workflow validates only the static prototype deployment.
+Use GitHub Actions run history as the source of truth for each commit. Database CI applies migrations to a fresh PostgreSQL test database and runs pgTAP; this is not equivalent to applying migrations to the hosted Supabase project. Docker CI builds images but does not deploy them. PR #166 passed the exact-head Docker CI PostgreSQL migration bootstrap, MinIO + ClamAV worker pipeline, ZIP worker tests, Compose validation and both image builds. Vercel's separate status was rate-limited and is not counted as a code test. A successful Pages workflow validates only the static prototype deployment.
+
+The next acceptance milestone is tracked in [issue #167](https://github.com/khanhlegood1/Game9K/issues/167) and specified in [Upload-to-Release E2E Plan](UPLOAD-TO-RELEASE-E2E.md). It must use disposable local/CI services and actual authenticated HTTP requests; it must not be described as production deployment verification.
 
 Before production release, run the checks and manual acceptance scenarios in [Deployment Readiness](DEPLOYMENT-READINESS.md) and [Acceptance Checklist](ACCEPTANCE-CHECKLIST.md).
