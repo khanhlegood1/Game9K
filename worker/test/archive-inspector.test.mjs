@@ -23,7 +23,7 @@ function makeZip(entries) {
     const data = Buffer.from(item.data ?? "", "utf8");
     const method = item.method ?? 8;
     const compressed = method === 0 ? data : deflateRawSync(data);
-    const checksum = crc32(data);
+    const checksum = item.crc32 ?? crc32(data);
     const flags = item.flags ?? 0;
     const unixMode = item.unixMode ?? (item.name.endsWith("/") ? 0o040755 : 0o100644);
     const local = Buffer.alloc(30);
@@ -131,5 +131,61 @@ test("rejects a high compression-ratio archive", async (t) => {
   await assert.rejects(
     withArchive(t, [{ name: "index.html", data: "A".repeat(8192) }], { limits: { maxCompressionRatio: 2 } }),
     /compression_ratio_limit_exceeded/
+  );
+});
+
+test("rejects duplicate normalized paths in one ZIP", async (t) => {
+  await assert.rejects(
+    withArchive(t, [
+      { name: "index.html", data: "<html></html>" },
+      { name: "assets/App.js", data: "one" },
+      { name: "assets/app.js", data: "two" }
+    ]),
+    /duplicate_normalized_path/
+  );
+});
+
+test("enforces entry-count limits, including directory entries", async (t) => {
+  await assert.rejects(
+    withArchive(t, [
+      { name: "index.html", data: "<html></html>" },
+      { name: "assets/", data: "" }
+    ], { limits: { maxEntries: 1 } }),
+    /entry_count_limit_exceeded/
+  );
+});
+
+test("enforces total extracted byte limits across files", async (t) => {
+  await assert.rejects(
+    withArchive(t, [
+      { name: "index.html", data: "12345" },
+      { name: "assets/data.txt", data: "67890" }
+    ], { limits: { maxExtractedBytes: 9 } }),
+    /total_extracted_size_limit_exceeded/
+  );
+});
+
+test("enforces the per-file uncompressed size limit", async (t) => {
+  await assert.rejects(
+    withArchive(t, [{ name: "index.html", data: "12345" }], { limits: { maxFileBytes: 4 } }),
+    /file_size_limit_exceeded/
+  );
+});
+
+test("rejects unsupported compression methods", async (t) => {
+  await assert.rejects(
+    withArchive(t, [{ name: "index.html", data: "<html></html>", method: 99 }]),
+    /unsupported_compression_method/
+  );
+});
+
+test("rejects entries with a mismatched CRC32 checksum", async (t) => {
+  await assert.rejects(
+    withArchive(t, [{
+      name: "index.html",
+      data: "<html></html>",
+      crc32: (crc32(Buffer.from("<html></html>")) ^ 0xffffffff) >>> 0
+    }]),
+    /entry_crc_mismatch/
   );
 });
