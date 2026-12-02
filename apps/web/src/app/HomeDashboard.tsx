@@ -302,10 +302,19 @@ export default function HomeDashboard({
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link className="brand" href="/" aria-label="GAME9K trang chủ"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
+        <Link className="brand" href="/" aria-label={language === "vi" ? "GAME9K trang chủ" : "GAME9K home"}><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
         <button className="dashboard-mobile-menu" type="button" aria-label="Mở menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}>☰</button>
-        <nav className={mobileOpen ? "dashboard-nav is-open" : "dashboard-nav"} aria-label="Điều hướng chính">
-          {pages.map((page) => <button type="button" key={page.id} className={activePage === page.id ? "is-active" : ""} onClick={() => navigate(page.id)}>{page.label}</button>)}
+        <nav className={mobileOpen ? "dashboard-nav is-open" : "dashboard-nav"} aria-label={language === "vi" ? "Điều hướng chính" : "Main navigation"}>
+          {pages.map((page) => {
+            const viLabels: Record<PageKey, string> = {
+              play: "CHƠI",
+              learn: "HỌC",
+              loyalty: "THÀNH TÍCH",
+              launchpad: "BỆ PHÓNG",
+              studio: "NHÀ SÁNG TẠO"
+            };
+            return <button type="button" key={page.id} className={activePage === page.id ? "is-active" : ""} onClick={() => navigate(page.id)}>{language === "vi" ? viLabels[page.id] : page.label}</button>;
+          })}
         </nav>
         <div className="dashboard-userbar">
           <button
