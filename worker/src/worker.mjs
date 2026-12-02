@@ -23,8 +23,12 @@ function positiveInteger(name, fallback) {
 const accountId = requiredEnv("R2_ACCOUNT_ID");
 const endpoint = process.env.R2_ENDPOINT || "https://" + accountId + ".r2.cloudflarestorage.com";
 const endpointUrl = new URL(endpoint);
-if (endpointUrl.protocol !== "https:" || endpointUrl.username || endpointUrl.password || endpointUrl.pathname !== "/") {
-  throw new Error("R2_ENDPOINT must be a trusted HTTPS origin without a path.");
+const localHttpAllowed = process.env.R2_ALLOW_LOCAL_HTTP === "true"
+  && process.env.NODE_ENV !== "production"
+  && ["localhost", "127.0.0.1", "[::1]"].includes(endpointUrl.hostname);
+if ((endpointUrl.protocol !== "https:" && !(endpointUrl.protocol === "http:" && localHttpAllowed))
+  || endpointUrl.username || endpointUrl.password || endpointUrl.pathname !== "/") {
+  throw new Error("R2_ENDPOINT must be HTTPS; HTTP is allowed only for an explicitly enabled loopback test endpoint.");
 }
 const supabase = createClient(requiredEnv("SUPABASE_URL"), requiredEnv("SUPABASE_SERVICE_ROLE_KEY"), {
   auth: { autoRefreshToken: false, persistSession: false }
@@ -78,7 +82,7 @@ const stopHeartbeat = startWorkerHeartbeat(
         event: "worker_heartbeat_failed",
         workerId: workerInstanceId,
         code: error.code || "unknown"
-      }) + "\n");
+      }) + "\\n");
     }
   }
 );
@@ -89,14 +93,14 @@ async function main() {
   do {
     const result = await worker.runOnce();
     if (result.status === "preview_ready") {
-      process.stdout.write(JSON.stringify({ event: "inspection_passed", versionId: result.versionId }) + "\n");
+      process.stdout.write(JSON.stringify({ event: "inspection_passed", versionId: result.versionId }) + "\\n");
     } else if (result.status === "quarantined") {
       process.stdout.write(JSON.stringify({
         event: "inspection_rejected",
         versionId: result.versionId,
         reason: result.reason,
         ...(result.cleanupErrors?.length ? { cleanupErrors: result.cleanupErrors } : {})
-      }) + "\n");
+      }) + "\\n");
     } else if (result.status === "retry_scheduled") {
       process.stdout.write(JSON.stringify({
         event: "inspection_retry_scheduled",
@@ -104,15 +108,19 @@ async function main() {
         reason: result.reason,
         retryAt: result.retryAt,
         retryDelaySeconds: result.retryDelaySeconds
-      }) + "\n");
+      }) + "\\n");
     } else if (!once) {
       await new Promise((resolve) => setTimeout(resolve, pollInterval));
     }
   } while (!once);
 }
 
-main().catch(async (error) => {
-  process.stderr.write("GAME9K inspection worker failed: " + (error instanceof Error ? error.message : "unknown") + "\n");
-  await stopHeartbeat();
-  process.exitCode = 1;
-});
+main()
+  .catch((error) => {
+    process.stderr.write("GAME9K inspection worker failed: " + (error instanceof Error ? error.message : "unknown") + "\\n");
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await stopHeartbeat();
+    s3.destroy();
+  });
