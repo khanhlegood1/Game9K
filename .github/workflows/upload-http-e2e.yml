@@ -14,7 +14,7 @@ on:
       - "supabase/**"
       - ".github/workflows/upload-http-e2e.yml"
   push:
-    branches: ["main"]
+    branches: ["main", "test/**"]
     paths:
       - "apps/api/**"
       - "worker/**"
