@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { rm } from "node:fs/promises";
-import { S3Client, CreateBucketCommand, PutObjectCommand, GetObjectCommand, DeleteBucketCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { S3Client, CreateBucketCommand, PutObjectCommand, GetObjectCommand, DeleteBucketCommand, DeleteObjectsCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { createInspectionWorker } from "../src/worker-core.mjs";
 import { DEFAULT_LIMITS } from "../src/archive-policy.mjs";
 
@@ -54,13 +54,13 @@ function makeZip(entries) {
   return Buffer.concat([localData, directory, end]);
 }
 
-function fakeSupabase(versionId) {
+function fakeSupabase(versionId, uploadArchive, objectKey = "quarantine/build.zip") {
   const state = { update: null, renewals: 0 };
   return {
     state,
     async rpc(name, args) {
       if (name === "claim_next_upload_for_inspection") {
-        return { data: [{ version_id: versionId, game_id: "123e4567-e89b-42d3-a456-426614174000", original_object_key: "quarantine/build.zip", upload_expected_size_bytes: archive.length, scan_lease_token: "ci-lease", scan_attempts: 1 }], error: null };
+        return { data: [{ version_id: versionId, game_id: "123e4567-e89b-42d3-a456-426614174000", original_object_key: objectKey, upload_expected_size_bytes: uploadArchive.length, scan_lease_token: "ci-lease", scan_attempts: 1 }], error: null };
       }
       if (name === "renew_upload_inspection_lease") {
         assert.equal(args.p_version_id, versionId);
@@ -115,7 +115,7 @@ try {
     ContentType: "application/zip"
   }));
 
-  const supabase = fakeSupabase(versionId);
+  const supabase = fakeSupabase(versionId, archive);
   const worker = createInspectionWorker({
     supabase,
     s3: client,
@@ -141,6 +141,49 @@ try {
   }
 
   console.log("MinIO worker pipeline integration passed: quarantine download -> ZIP inspection -> clean scan -> immutable inspected objects -> preview_ready state.");
+
+  const rejectedVersionId = "123e4567-e89b-42d3-a456-426614174002";
+  const rejectedArchive = makeZip([
+    { name: "nested/index.html", body: "<!doctype html><title>nested only</title>" }
+  ]);
+  await client.send(new PutObjectCommand({
+    Bucket: quarantineBucket,
+    Key: "quarantine/invalid-build.zip",
+    Body: rejectedArchive,
+    ContentType: "application/zip"
+  }));
+
+  const rejectedSupabase = fakeSupabase(
+    rejectedVersionId,
+    rejectedArchive,
+    "quarantine/invalid-build.zip"
+  );
+  const rejectedWorker = createInspectionWorker({
+    supabase: rejectedSupabase,
+    s3: client,
+    quarantineBucket,
+    inspectedBucket,
+    limits: { ...DEFAULT_LIMITS, maxArchiveBytes: 1024 * 1024 },
+    malwareScanner: async ({ manifest }) => ({ status: "clean", scannedFiles: manifest.length })
+  });
+  const rejected = await rejectedWorker.runOnce();
+
+  assert.equal(rejected.status, "quarantined");
+  assert.match(rejected.reason, /root_index_html_missing/);
+  assert.equal(rejectedSupabase.state.update.status, "quarantined");
+  assert.equal(rejectedSupabase.state.update.scan_report.status, "rejected");
+
+  const inspectedObjects = await client.send(new ListObjectsV2Command({
+    Bucket: inspectedBucket,
+    Prefix: "games/" + gameId + "/versions/" + rejectedVersionId + "/"
+  }));
+  assert.equal(
+    inspectedObjects.Contents?.length ?? 0,
+    0,
+    "invalid archives must never be promoted into inspected preview storage"
+  );
+
+  console.log("MinIO rejection integration passed: invalid ZIP remains quarantined and creates no inspected preview objects.");
 } finally {
   for (const Bucket of [quarantineBucket, inspectedBucket]) {
     try {
