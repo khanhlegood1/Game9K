@@ -49,6 +49,10 @@ try {
   const unavailableScanner = createClamdScanner({ host: "127.0.0.1", port: 1, timeoutMs: 1_000 });
   await assert.rejects(
     unavailableScanner({ tempRoot: root, manifest: cleanManifest }),
+    (error) => {
+      assert.ok(["ECONNREFUSED", "ETIMEDOUT"].includes(error.code));
+      return true;
+    },
     "an unavailable scanner must fail closed"
   );
 
