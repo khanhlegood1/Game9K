@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const app = resolve(process.cwd(), "src/app");
@@ -6,6 +6,15 @@ const read = (path) => readFileSync(resolve(app, path), "utf8");
 const tokens = read("design-tokens.css");
 const material = read("hum-material.css");
 const layout = read("layout.tsx");
+const cssFiles = [];
+function collectCss(directory) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = resolve(directory, entry.name);
+    if (entry.isDirectory()) collectCss(path);
+    else if (entry.isFile() && entry.name.endsWith(".css")) cssFiles.push(path);
+  }
+}
+collectCss(app);
 const requiredTokens = [
   "--color-paper:", "--color-ink:", "--color-accent:", "--color-accent-2:",
   "--color-accent-3:", "--color-mint:", "--color-focus:", "--font-display:",
@@ -26,4 +35,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`- ${failure}`);
   process.exit(1);
 }
-console.log("Theme9K design guardrails: PASS (shared Hum tokens, keyboard focus, reduced motion, overflow, and motion safety)");
+console.log(`Theme9K design guardrails: PASS (${cssFiles.length} stamped CSS files; shared Hum tokens, keyboard focus, reduced motion, overflow, and motion safety)`);
