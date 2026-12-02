@@ -15,7 +15,7 @@
 .worker-ops-panel-head h2{font-size:1.65rem;margin:.25rem 0 0}
 .worker-ops-table-wrap{overflow-x:auto}
 .worker-ops-table{width:100%;border-collapse:collapse;text-align:left;font-size:.78rem;min-width:950px}
-.worker-ops-table th{font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;color:var(--color-muted);font-weight:600}
+.worker-ops-table th{font-size:.65rem;letter-spacing:.08em;text-transform:none;color:var(--color-muted);font-weight:600}
 .worker-ops-table th,.worker-ops-table td{padding:.9rem .7rem;border-bottom:1px solid color-mix(in oklab,var(--color-ink) 8%,transparent);vertical-align:top}
 .worker-ops-table td:first-child{min-width:180px}
 .worker-ops-table td strong,.worker-ops-table td small{display:block}
