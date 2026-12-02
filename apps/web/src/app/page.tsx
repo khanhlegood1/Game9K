@@ -72,16 +72,15 @@ export default async function HomePage() {
         .in("program_id", programIds).in("status", ["open", "closed", "completed"])
       : { data: [] as MilestoneRow[] };
 
-    // The dashboard's core catalog must not depend on the optional Launchpad clock RPC.
-    // Fall back to the server clock if the RPC is temporarily unavailable.
-    let now = Date.now();
+    // Launchpad's live-window badge is optional; never block the public catalog on its clock RPC.
+    let now: number | null = null;
     try {
       const clockResult = await admin.rpc("launchpad_server_time");
       const serverTime = Date.parse(String(clockResult.data || ""));
       if (!clockResult.error && Number.isFinite(serverTime)) now = serverTime;
-      else console.warn("GAME9K Launchpad clock unavailable; using application server time");
+      else console.warn("GAME9K Launchpad clock unavailable; hiding time-sensitive open counts");
     } catch (error) {
-      console.warn("GAME9K Launchpad clock request failed; using application server time", error);
+      console.warn("GAME9K Launchpad clock request failed; hiding time-sensitive open counts", error);
     }
 
     const milestones = (milestoneResult.data || []) as MilestoneRow[];
@@ -91,7 +90,7 @@ export default async function HomePage() {
         id: program.id, slug: program.slug, title: program.title,
         summary: program.summary || "",
         milestones: own.length,
-        openMilestones: own.filter((milestone) =>
+        openMilestones: now === null ? 0 : own.filter((milestone) =>
           milestone.status === "open" && Date.parse(milestone.starts_at) <= now && Date.parse(milestone.ends_at) >= now
         ).length
       };
