@@ -1,7 +1,7 @@
 # GAME9K — disposable upload-to-release E2E plan
 
 **Tracking issue:** [#167](https://github.com/khanhlegood1/Game9K/issues/167)  
-**Status:** Phase A is merged. Phase B/C orchestration is being added on `test/upload-to-release-e2e`; review-gate, publish and rollback coverage remains the next slice.  
+**Status:** Upload → ZIP worker/ClamAV → preview authorization and fail-closed fixture E2E passed on `main` (commit `ed616ed`). This branch extends the same disposable HTTP scenario through review gates, publish and rollback; CI must pass before merge.  
 **Safety boundary:** Disposable local/CI services only. Never use the hosted `Game9K` Supabase project, production R2, production Vercel, or production Cloudflare resources.
 
 ## 1. Existing integration evidence
@@ -9,8 +9,8 @@
 | Boundary | Existing evidence | Still not proven |
 |---|---|---|
 | Database | Fresh PostgreSQL migration + pgTAP suites | HTTP Auth/PostgREST path in the same scenario |
-| Upload/release routes | Route contract tests + new real HTTP harness for upload intent/completion using disposable Supabase Auth, PostgREST, PostgreSQL and MinIO | Worker-driven state transition and end-to-end preview/review/publish/rollback |
-| Worker | Real upload HTTP route → PostgreSQL → MinIO → actual worker + ClamAV; clean and rejected fixtures | Review-gate/publish/rollback orchestration |
+| Upload/release routes | Real HTTP harness traverses upload intent/completion, worker inspection, preview token and Preview Worker using disposable Supabase Auth, PostgreSQL, MinIO and ClamAV | Same identity/version traversing review gates, publish and rollback (this branch) |
+| Worker | Real upload HTTP route → PostgreSQL → MinIO → actual worker + ClamAV; clean and rejected fixtures | No production Worker deployment verification |
 | Preview Worker | API-issued preview token exercised through the actual Worker handler with a disposable MinIO-backed R2 binding adapter | Cloudflare deployment/binding verification; no production Worker is invoked |
 | Release | Database and route/workflow tests for review gates, publish and rollback | One shared test identity/version/object traversing all components |
 
@@ -38,7 +38,7 @@ All services use generated test credentials and ephemeral volumes. CI cleanup mu
 - The harness asserts anonymous, player and non-owner developer denials, rejects an unsafe filename, obtains a presigned MinIO URL, uploads a valid ZIP, completes twice and checks the persisted PostgreSQL state.
 - `.github/workflows/upload-http-e2e.yml` starts a local Supabase stack and private MinIO buckets; all data is test-only and cleanup is explicit.
 - `R2_ALLOW_LOCAL_HTTP=true` permits HTTP only for loopback hosts and only when `NODE_ENV` is not `production`; production endpoints remain HTTPS-only.
-- CI has not yet reported a pass for this branch. The harness is not yet evidence of worker, preview or release-gate E2E.
+- This phase is covered by the passing main-branch Upload HTTP E2E run `46970217224` (commit `ed616ed`); it does not establish production deployment readiness.
 - Create disposable developer A, developer B, player and reviewer identities through the local Auth service.
 - Obtain real session tokens; call the upload-intent HTTP route.
 - Assert only developer A can create an upload for a game owned by A.
@@ -60,7 +60,13 @@ All services use generated test credentials and ephemeral volumes. CI cleanup mu
 - Assert response headers enforce the configured CSP, nosniff and no credential leakage.
 - Assert only inspected objects are readable; quarantine keys are never exposed.
 
-### Phase D — review, publish and rollback
+### Phase D — review, publish and rollback (this branch)
+- Use the same owner, reviewer and version IDs created by the HTTP upload/worker flow.
+- Assert publish returns conflict before review and creator self-review is rejected by the database RPC.
+- Submit through the real HTTP route, then approve technical, safety and learning-quality gates through the authenticated reviewer route.
+- Publish version 1, upload and inspect version 2, repeat all gates, publish version 2, then rollback to version 1.
+- Verify live pointers and version states after each transition, and verify both original SHA-256 values remain unchanged.
+- Verify player review attempts are denied and reviewer identity is separate from the game owner.
 - Submit the inspected version for review.
 - Exercise technical, content/safety and learning-quality decisions with distinct authorized reviewers.
 - Assert creator self-review and incomplete-gate publication are rejected.
@@ -86,8 +92,9 @@ All services use generated test credentials and ephemeral volumes. CI cleanup mu
 - [ ] Valid upload reaches `preview_ready` through actual route + worker + PostgreSQL + MinIO + ClamAV.
 - [ ] Unsafe and malware fixtures fail closed and never reach inspected preview storage.
 - [ ] Preview authorization is exercised end-to-end with token expiry and scope failures.
-- [ ] Three distinct review gates are required before publication.
-- [ ] Publish and rollback preserve immutable object hashes and audit state.
+- [ ] Three distinct review gates are required before publication through authenticated HTTP routes.
+- [ ] Creator self-review and player review attempts are rejected.
+- [ ] Publish and rollback update the live pointer atomically and preserve immutable object hashes and audit state.
 - [ ] All services and test data are disposable and cleaned up after success or failure.
 - [ ] CI output clearly states the tested boundary and does not imply production deployment verification.
 
