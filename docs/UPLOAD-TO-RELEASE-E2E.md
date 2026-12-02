@@ -1,7 +1,7 @@
 # GAME9K — disposable upload-to-release E2E plan
 
 **Tracking issue:** [#167](https://github.com/khanhlegood1/Game9K/issues/167)  
-**Status:** Phases A–C are merged and pass disposable CI. Phase D review/publish/rollback orchestration is implemented on `test/upload-review-publish-rollback-e2e`; CI validation is pending.  
+**Status:** Phases A–C are merged and pass disposable CI. Phase D now includes reviewer identity, gate, publish, rollback, immutable-byte and audit assertions on `test/upload-review-publish-rollback-e2e`; CI validation is pending.  
 **Safety boundary:** Disposable local/CI services only. Never use the hosted `Game9K` Supabase project, production R2, production Vercel, or production Cloudflare resources.
 
 ## 1. Existing integration evidence
