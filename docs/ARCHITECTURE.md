@@ -41,3 +41,14 @@ The current schema models a funding round's exact target version, deliverables, 
 5. Wire public catalog and player profile to Supabase data.
 6. Add admin role management, audit trail UI, moderation, and incident workflows.
 7. Only then implement Launchpad payment model after legal and provider review.
+
+## C4 architecture diagrams
+
+The architecture is documented in four C4 levels under [docs/architecture/C4](./architecture/C4/README.md):
+
+- [C1 — System Context](./architecture/C4/C1-context.md)
+- [C2 — Containers](./architecture/C4/C2-containers.md)
+- [C3 — Components](./architecture/C4/C3-components.md)
+- [C4 — Code and critical flows](./architecture/C4/C4-code-and-flows.md)
+
+These diagrams distinguish repository implementation from infrastructure that still requires production provisioning and verification.
