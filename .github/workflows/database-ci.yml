@@ -70,3 +70,5 @@ jobs:
             fi
             echo "::endgroup::"
           done
+
+# Keep pull-request database validation available for manual dispatch and synchronize events.
