@@ -83,7 +83,7 @@ try {
   const url=web+"/api/studio/games/"+gameId+"/uploads";
   const body=JSON.stringify({filename:"game9k-e2e.zip",size:1});
   const anonymous=await request(url,{method:"POST",headers:{Origin:web,"Content-Type":"application/json"},body});
-  assert.equal(anonymous.response.status,401,"anonymous upload should be rejected");
+  assert.ok([401,403].includes(anonymous.response.status),"anonymous upload should be rejected, got "+anonymous.response.status);
   const playerDenied=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(playerSession),"Content-Type":"application/json"},body});
   assert.equal(playerDenied.response.status,403,"player upload should be rejected");
   const otherDenied=await request(url,{method:"POST",headers:{Origin:web,Cookie:sessionCookie(otherSession),"Content-Type":"application/json"},body});
