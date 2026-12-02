@@ -16,7 +16,7 @@ This Cloudflare Worker serves inspected HTML5 files from a private R2 bucket on 
 - Changing the relevant version, game publication pointer or battle state revokes subsequent requests. Expired capabilities are rejected independently of database state.
 - The Worker reads only the configured private inspected R2 bucket. No public bucket URL is exposed.
 - Only GET and HEAD are accepted. Paths are decoded once and traversal, backslashes, control characters and malformed encodings are rejected.
-- Responses use a restrictive CSP, no-store caching, no-referrer and disabled sensitive browser permissions.
+- Responses use a restrictive CSP with `sandbox allow-scripts` only, no-store caching, no-referrer and disabled sensitive browser permissions. The CSP and iframe both withhold same-origin, pointer-lock, top-navigation, popups, downloads and forms.
 - The Studio iframe is sandboxed on a different origin. The Worker requires `APP_BASE_DOMAIN` and rejects preview domains equal to, or nested under/above, that configured application domain.
 
 **Production requirement:** set `APP_BASE_DOMAIN` to the application's registrable domain and `PREVIEW_BASE_DOMAIN` to a separately owned registrable domain before serving untrusted public uploads. The operator must provide the actual registrable domain; the code intentionally does not guess public-suffix boundaries. A sibling subdomain is cross-origin but not cross-site. For development on the current sibling subdomain, verify that auth/session cookies are host-only and that no sensitive cookie uses `Domain=game9k.com` or `.game9k.com`. Check actual cookie attributes in browser developer tools. The preview must not receive or be able to set application-domain session cookies.
