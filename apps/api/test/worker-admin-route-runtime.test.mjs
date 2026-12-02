@@ -23,7 +23,7 @@ function loadHandler(relativePath, deps) {
     exportName === "handleInspectionAction" ? "async function handleInspectionAction" : "async function handler"
   );
   source += `\nglobalThis.__moduleExports = { ${exportName === "handler" ? "default: handler" : "handleInspectionAction"} };\n`;
-  const compiled = stripTypeScriptTypes(source, { mode: "strip" });
+  const compiled = stripTypeScriptTypes(source, { mode: "strip" }).replace(/^\\s*export\\s*\\{\\s*\\};?\\s*$/gm, "");
   const context = { __deps: deps, console: { error() {} } };
   vm.runInNewContext(compiled, context, { filename: relativePath });
   return context.__moduleExports;
