@@ -222,12 +222,18 @@ export default function HomeDashboard({
   }, []);
 
   useEffect(() => {
+    let frame = 0;
     try {
       const saved = window.localStorage.getItem("game9k-language");
-      if (saved === "vi" || saved === "en") setLanguage(saved);
+      if (saved === "vi" || saved === "en") {
+        frame = window.requestAnimationFrame(() => setLanguage(saved));
+      }
     } catch {
       // Language selection still works for this session when storage is unavailable.
     }
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   useEffect(() => {
