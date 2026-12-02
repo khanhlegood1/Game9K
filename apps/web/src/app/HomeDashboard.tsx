@@ -136,7 +136,6 @@ const viToEn: Record<string, string> = {
   "Không gian": "Space",
   "Mọi lứa tuổi": "All ages",
   "Trò chơi giáo dục được tuyển chọn bởi GAME9K.": "An educational game curated by GAME9K.",
-  "Khám phá game": "Explore game",
   "Lộ trình đang được chuẩn bị": "Learning paths are being prepared",
   "Hồ sơ người chơi": "Player profile",
   "Mở menu": "Open menu"
