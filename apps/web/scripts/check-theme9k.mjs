@@ -44,6 +44,13 @@ for (const path of cssFiles) {
   if (/(?:color|background(?:-color)?)\s*:\s*(?:white|black)\b/i.test(source)) {
     failures.push(relative + ": absolute white/black colours must use shared Hum tokens");
   }
+  const hasTrackedUppercaseLabel = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].some((match) =>
+    /text-transform\s*:\s*uppercase/i.test(match[2]) &&
+    /letter-spacing\s*:\s*(?:\.0[5-9]\d*|\.1\d+)em/i.test(match[2])
+  );
+  if (hasTrackedUppercaseLabel) {
+    failures.push(relative + ": uppercase tracked labels violate Theme9K typography gate");
+  }
   if (!source.includes("Game9K") || !source.includes("Critique:")) {
     failures.push(relative + ": missing Theme9K Game9K/Critique stamp");
   }
