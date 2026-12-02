@@ -10,8 +10,8 @@
 |---|---|---|
 | Database | Fresh PostgreSQL migration + pgTAP suites | HTTP Auth/PostgREST path in the same scenario |
 | Upload/release routes | Route contract tests + new real HTTP harness for upload intent/completion using disposable Supabase Auth, PostgREST, PostgreSQL and MinIO | Worker-driven state transition and end-to-end preview/review/publish/rollback |
-| Worker | Real PostgreSQL RPC/state + MinIO + ClamAV pipeline (PR #166) | Actual upload route enqueueing and full pipeline orchestration |
-| Preview Worker | Handler, authorization, security, range and player-runtime tests | API-issued preview token through the deployed Worker binding |
+| Worker | Real upload HTTP route → PostgreSQL → MinIO → actual worker + ClamAV; clean and rejected fixtures | Review-gate/publish/rollback orchestration |
+| Preview Worker | API-issued preview token exercised through the actual Worker handler with a disposable MinIO-backed R2 binding adapter | Cloudflare deployment/binding verification; no production Worker is invoked |
 | Release | Database and route/workflow tests for review gates, publish and rollback | One shared test identity/version/object traversing all components |
 
 A green test at one boundary must not be described as evidence for another boundary.
