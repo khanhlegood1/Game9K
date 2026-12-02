@@ -19,8 +19,8 @@ test("worker mutation endpoints reject invalid origin and method before authenti
   const identity = position(text, /currentUser\(req\)/, "authentication");
   const service = position(text, /const serviceDb = admin\(\)/, "service client");
   assert.ok(origin < method && method < identity && identity < service);
-  assert.match(text, /status\(403\)/);
-  assert.match(text, /status\(405\)/);
+  assert.match(text, /reply\(res, 403/);
+  assert.match(text, /reply\(res, 405/);
 });
 
 test("worker mutation endpoints validate version ID and reason before service access", () => {
