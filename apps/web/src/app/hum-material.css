@@ -1,12 +1,5 @@
 /* Game9K / Hallmark Hum v2.0.0 | theme: Hum | material: grained cream paper, card stock, pear-yellow action, blue-black ink, cobalt links, coral signal, mint growth | hero: editorial learning arcade dashboard */
 /* Critique: preserve the existing routes, Supabase wiring and actions; replace dark neon defaults, tracked labels and flat cards with a tactile, warm educational product language. */
-html,body{overflow-x:clip}
-html{scroll-behavior:smooth;background:var(--color-paper)}
-body{margin:0;background-color:var(--color-paper);background-image:var(--grain),var(--fibre);color:var(--color-ink);font-family:var(--font-body);font-size:16px;line-height:1.55;font-synthesis:none}
-::selection{background:var(--color-accent);color:var(--color-ink)}
-:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--color-focus)!important;outline-offset:3px}
-:where(h1,h2,h3,h4){color:var(--color-ink);font-family:var(--font-display);font-weight:600;letter-spacing:-.035em;text-wrap:balance}
-h1 span,h2 span,h3 span{color:inherit}
 .eyebrow,.dashboard-eyebrow{display:none!important}
 .site-shell,.dashboard-shell{width:min(100% - 64px,1440px);max-width:1440px;margin-inline:auto;padding-inline:0}
 .topbar,.dashboard-topbar{height:76px;border-color:var(--color-rule);background:color-mix(in oklab,var(--color-paper) 92%,transparent);backdrop-filter:blur(16px)}
@@ -135,4 +128,3 @@ footer{border-color:var(--color-rule);color:var(--color-muted)}
   .dashboard-section-heading{align-items:flex-start;flex-direction:column}.dashboard-bottom-cta{align-items:flex-start;flex-direction:column}
   .learn-path-heading{align-items:flex-start}.learn-step-card{grid-template-columns:40px minmax(0,1fr)}.learn-step-action{grid-column:2;justify-self:start}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.dashboard-page{animation:none}}
