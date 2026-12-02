@@ -47,7 +47,7 @@ export function GamePreview({ versionId, versionNumber }: { versionId: string; v
           className="game-preview-frame"
           src={previewUrl}
           title={"GAME9K preview version " + versionNumber}
-          sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+          sandbox="allow-scripts"
           referrerPolicy="no-referrer"
           allow="fullscreen"
         />

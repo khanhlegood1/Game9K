@@ -67,7 +67,8 @@ test("normalizes asset path and rejects traversal and malformed encoding", () =>
 
 test("CSP only allows configured HTTPS parent origins", () => {
   const csp = buildPreviewCsp("https://game9k.com,https://www.game9k.com");
-  assert.match(csp, /sandbox allow-scripts allow-same-origin allow-pointer-lock/);
+  assert.match(csp, /(?:^|; )sandbox allow-scripts(?:;|$)/);
+  assert.doesNotMatch(csp, /allow-same-origin|allow-pointer-lock|allow-top-navigation|allow-popups|allow-downloads|allow-forms/);
   assert.match(csp, /frame-ancestors https:\/\/game9k.com https:\/\/www.game9k.com/);
   assert.throws(() => buildPreviewCsp("https://game9k.com,https://evil.example/path"));
   assert.throws(() => buildPreviewCsp(""));

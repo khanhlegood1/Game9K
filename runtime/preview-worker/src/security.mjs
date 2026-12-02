@@ -103,7 +103,7 @@ export function buildPreviewCsp(parentOrigins) {
     if (parsed.protocol !== "https:" || parsed.origin !== origin) throw new Error("invalid_preview_parent_origin");
   }
   return [
-    "sandbox allow-scripts allow-same-origin allow-pointer-lock",
+    "sandbox allow-scripts",
     "default-src 'self' data: blob:",
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
     "style-src 'self' 'unsafe-inline'",
