@@ -1,0 +1,29 @@
+name: Game9K API Security CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/api-security-ci.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/api-security-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  api-security-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run API security contract tests
+        working-directory: apps/api
+        run: node --test test/*.test.mjs

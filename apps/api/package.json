@@ -6,7 +6,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:security": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
