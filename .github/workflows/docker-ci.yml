@@ -73,16 +73,12 @@ jobs:
     services:
       minio:
         image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+        command: ["server", "/data"]
         ports:
           - 9000:9000
         env:
           MINIO_ROOT_USER: game9k-ci
           MINIO_ROOT_PASSWORD: game9k-ci-secret
-        options: >-
-          --health-cmd "curl -f http://localhost:9000/minio/health/ready || exit 1"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 20
     env:
       MINIO_ENDPOINT: http://127.0.0.1:9000
       MINIO_ROOT_USER: game9k-ci
@@ -94,11 +90,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: worker/package-lock.json
       - name: Install worker dependencies
         working-directory: worker
-        run: npm ci
+        run: npm install --no-audit --no-fund
+      - name: Wait for MinIO readiness
+        run: |
+          node --input-type=module -e 'for (let i = 0; i < 40; i++) { try { const r = await fetch("http://127.0.0.1:9000/minio/health/ready"); if (r.ok) process.exit(0); } catch {} await new Promise((resolve) => setTimeout(resolve, 1500)); } throw new Error("MinIO did not become ready");'
       - name: Run worker unit tests
         working-directory: worker
         run: npm test
