@@ -39,8 +39,12 @@ function requestConfig(objectKey: string) {
   const bucket = requiredEnv("R2_BUCKET_QUARANTINE");
   const endpoint = process.env.R2_ENDPOINT || "https://" + accountId + ".r2.cloudflarestorage.com";
   const base = new URL(endpoint);
-  if (base.protocol !== "https:" || base.username || base.password || base.pathname !== "/") {
-    throw new Error("R2 endpoint must be a trusted HTTPS origin without a path.");
+  const localHttpAllowed = process.env.R2_ALLOW_LOCAL_HTTP === "true"
+    && process.env.NODE_ENV !== "production"
+    && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
+  if ((base.protocol !== "https:" && !(base.protocol === "http:" && localHttpAllowed))
+    || base.username || base.password || base.pathname !== "/") {
+    throw new Error("R2 endpoint must be HTTPS; HTTP is allowed only for an explicitly enabled loopback test endpoint.");
   }
   const path = "/" + [bucket, ...objectKey.split("/")].map(encodeRfc3986).join("/");
   return { base, path, url: base.origin + path, accessKey: requiredEnv("R2_ACCESS_KEY_ID"), secretKey: requiredEnv("R2_SECRET_ACCESS_KEY") };
