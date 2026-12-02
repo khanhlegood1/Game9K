@@ -69,7 +69,7 @@ let gameId, versionId;
 const extraVersionIds = [];
 let storageClient;
 try {
-  const [owner, other, player] = await Promise.all([
+  const [owner, other, player, reviewer] = await Promise.all([
     createUser("owner-"+suffix+"@example.test",password),
     createUser("other-"+suffix+"@example.test",password),
     createUser("player-"+suffix+"@example.test",password),
