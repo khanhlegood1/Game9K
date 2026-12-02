@@ -30,6 +30,13 @@ if (!tokens.includes("prefers-reduced-motion:reduce")) failures.push("missing re
 if (!layout.includes('import "./design-tokens.css";')) failures.push("shared design tokens are not loaded by the root layout");
 if (!layout.includes('import "./globals.css";')) failures.push("global stylesheet import is missing");
 if (/transition\s*:\s*all\b/i.test(tokens + material)) failures.push("transition: all is forbidden");
+for (const path of cssFiles) {
+  const source = readFileSync(path, "utf8");
+  const relative = path.slice(app.length + 1);
+  if (!source.includes("Game9K") || !source.includes("Critique:")) {
+    failures.push(`${relative}: missing Theme9K Game9K/Critique stamp`);
+  }
+}
 if (failures.length) {
   console.error("Theme9K design guardrails: FAIL");
   for (const failure of failures) console.error(`- ${failure}`);
