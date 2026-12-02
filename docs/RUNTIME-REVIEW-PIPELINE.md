@@ -1,7 +1,8 @@
 # GAME9K Game Runtime & Review Pipeline
 
-**Status:** Engineering design; not yet implemented or connected to production services.
-**Target:** Next MVP engineering milestone.
+**Status:** Implementation foundation merged to `main`; production integrations and full end-to-end sign-off remain outstanding.
+**Last verified:** 2026-12-03.
+**Target:** Complete isolated runtime deployment verification and end-to-end release acceptance.
 
 ## 1. Objective
 
@@ -109,19 +110,22 @@ Automated fixtures must include:
 
 Each fixture must assert deterministic accept/reject behavior and prove no file is written outside the ephemeral extraction root.
 
-## 11. Proposed API contract
+## 11. Implemented API route map
 
-| Endpoint | Caller | Purpose |
+The current implementation uses the Next.js App Router under `apps/web/src/app/api`. These are the route paths present on `main`; they replace the older proposed `/api/creator/*` and `/api/admin/*` paths.
+
+| Method and endpoint | Caller | Purpose |
 |---|---|---|
-| POST /api/creator/games/:gameId/versions | Creator | Create version and upload intent |
-| POST /api/creator/versions/:versionId/complete | Creator | Verify object and enqueue scan |
-| GET /api/creator/versions/:versionId | Owning creator | Read processing status and feedback |
-| GET /api/admin/review-queue | Reviewer/Admin | List versions waiting for assigned gate |
-| POST /api/admin/versions/:versionId/reviews | Reviewer | Submit immutable gate decision |
-| POST /api/admin/versions/:versionId/release | Release operator | Publish fully approved version |
-| POST /api/admin/games/:gameId/rollback | Admin/Release operator | Point live version to prior approved version |
+| `POST /api/studio/games/:gameId/uploads` | Owning developer/admin | Validate ownership and quota, create an upload intent and return a short-lived quarantine PUT URL |
+| `POST /api/studio/versions/:versionId/complete` | Owning developer/admin | HEAD the quarantine object, verify actual size and finalize idempotently through the row-locking RPC |
+| `POST /api/studio/versions/:versionId/preview` | Owning developer/admin | Issue a short-lived isolated preview URL only for `preview_ready` builds |
+| `POST /api/studio/versions/:versionId/submit` | Owning developer/admin | Submit a build for review with a changelog |
+| `POST /api/review/versions/:versionId/preview` | Reviewer/admin | Issue a short-lived reviewer preview URL for a version in review, excluding its owner |
+| `POST /api/review/versions/:versionId/decision` | Reviewer/admin | Record a technical, safety or learning-quality decision through the audited RPC |
+| `POST /api/studio/versions/:versionId/publish` | Owning developer/admin | Publish only after the database release gate succeeds |
+| `POST /api/studio/games/:gameId/rollback` | Owning developer/admin | Atomically repoint the live version to an eligible prior release |
 
-All endpoints require schema validation, authorization, rate limits and audit logging. These paths are proposed; align them with the existing app route conventions before implementation.
+The route handlers enforce session authentication, role/ownership checks and same-origin mutation checks where applicable. Database RPCs remain authoritative for state transitions and atomic release behavior. Do not add a route to this table until its handler and authorization path exist.
 
 ## 12. Definition of done
 
@@ -145,3 +149,20 @@ All endpoints require schema validation, authorization, rate limits and audit lo
 - Running creator code inside the authenticated application origin.
 - Automatic publication based only on successful ZIP upload.
 - Claiming production readiness before integration, adversarial testing and deployment.
+## 14. Current implementation and verification status
+
+The following code-level foundations are present on `main`:
+
+- `apps/web/`: authenticated upload-intent/completion, creator preview, submission, reviewer preview/decision, publish and rollback route handlers.
+- `worker/`: ZIP inspection, original archive hashing, deterministic manifest generation, ClamAV scanning, quarantine-to-inspected-object promotion, retry/backoff, lease-loss handling and dead-letter behavior.
+- `runtime/preview-worker/`: isolated preview Worker implementation; it is not evidence that production DNS, routes or secrets have been configured.
+- `supabase/`: upload finalization, review/release RPCs, RLS and catalog privilege matrices. The hosted `Game9K` project remains at 29 applied migrations; the function EXECUTE migration merged in PR #161 has not been applied remotely.
+- `worker/scripts/s3-pipeline-integration.mjs`: real S3-compatible pipeline test against disposable MinIO. It now refuses non-loopback endpoints to prevent accidental use of hosted R2.
+
+CI evidence on the exact PR heads merged on 2026-12-03:
+
+- PR #157: Theme9K Floor reported 0 findings; Web/API typecheck, lint and production build passed.
+- PR #161: disposable PostgreSQL migration + focused function EXECUTE pgTAP matrix passed.
+- PR #162: Docker Compose validation, web/worker image builds and MinIO S3 pipeline integration passed; ZIP Worker unit/policy tests and ClamAV daemon integration passed.
+
+These checks prove code and disposable-CI behavior only. They do not prove hosted Supabase Auth connectivity, production R2 configuration, Cloudflare preview Worker bindings/DNS/CSP, Vercel production deployment, backups or complete user-journey acceptance. Those remain explicit release gates.
