@@ -37,8 +37,8 @@ export default async function ReviewQueuePage() {
 
   return (
     <main className="site-shell studio-shell">
-      <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link><Link className="button secondary" href="/studio">Studio</Link></header>
-      <section className="studio-heading"><p className="eyebrow">CURATION · REVIEW QUEUE</p><h1>Version review</h1><p className="muted-copy">Review the inspected build and record a decision for each independent gate.</p></section>
+      <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link><Link className="button secondary" href="/studio">Studio</Link></header>
+      <section className="studio-heading"><h1>Version review</h1><p className="muted-copy">Review the inspected build and record a decision for each independent gate.</p></section>
       {!versions?.length ? <p className="notice">No versions are waiting for review.</p> : (
         <div className="version-list">
           {versions.map((version) => {
@@ -46,7 +46,7 @@ export default async function ReviewQueuePage() {
             if (!game || game.owner_id === user.id) return null;
             return (
               <article className="version-list-item" key={version.id}>
-                <div className="version-list-meta"><div><p className="eyebrow">{game.slug}</p><h2>{game.title} · v{version.version_number}</h2></div><span className="status-pill status-in_review">in review</span></div>
+                <div className="version-list-meta"><div><h2>{game.title} · v{version.version_number}</h2></div><span className="status-pill status-in_review">in review</span></div>
                 <p className="muted-copy">Submitted {new Date(version.submitted_at || version.created_at).toLocaleString("vi-VN")}</p>
                 <h3>Changelog</h3><p>{version.changelog || "No changelog supplied."}</p>
                 <details><summary>Technical inspection report</summary><pre className="review-json">{JSON.stringify({ scan_report: version.scan_report, manifest: version.manifest }, null, 2)}</pre></details>

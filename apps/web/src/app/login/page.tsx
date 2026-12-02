@@ -30,9 +30,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   return (
     <main className="site-shell" style={{ maxWidth: 520, paddingTop: 80, paddingBottom: 80 }}>
-      <Link className="brand" href="/"><span className="brand-mark">9K</span><span>GAME<span className="mint">9K</span></span></Link>
+      <Link className="brand" href="/"><span className="brand-mark">9K</span><span>Game<span className="mint">9K</span></span></Link>
       <section className="culture-panel" style={{ marginTop: 40 }}>
-        <p className="eyebrow">GAME9K ACCOUNT</p>
         <h2>Welcome back.</h2>
         {params.error && <p role="alert">{messages[params.error] ?? "Something went wrong."}</p>}
         {params.message && <p role="status">{messages[params.message] ?? "Success."}</p>}
