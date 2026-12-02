@@ -3,7 +3,7 @@ import "server-only";
 const encoder = new TextEncoder();
 const algorithm = "AWS4-HMAC-SHA256";
 const service = "s3";
-const region = "auto";
+const region = process.env.R2_REGION || "auto";
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
