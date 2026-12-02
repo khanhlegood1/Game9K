@@ -38,6 +38,12 @@ if (/\.eyebrow\s*\{[^}]*letter-spacing\s*:\s*\.1[0-9]+em/i.test(globals)) failur
 for (const path of cssFiles) {
   const source = readFileSync(path, "utf8");
   const relative = path.slice(app.length + 1);
+  if (/radial-gradient\s*\(/i.test(source)) {
+    failures.push(relative + ": radial glow/wash is not allowed by the Hum material gate");
+  }
+  if (/(?:filter|backdrop-filter)\s*:\s*blur\s*\(/i.test(source)) {
+    failures.push(relative + ": blur effects are not allowed in the Hum material layer");
+  }
   if (/#(?:[0-9a-f]{3,8})\b|\b(?:rgba?|hsla?)\s*\(/i.test(source)) {
     failures.push(relative + ": raw colour literals must use shared Hum tokens");
   }
