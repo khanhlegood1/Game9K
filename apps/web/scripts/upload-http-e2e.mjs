@@ -96,6 +96,8 @@ try {
   assert.equal(playerDenied.response.status,403,"player upload should be rejected");
   const otherDenied=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(otherSession),"Content-Type":"application/json"},body});
   assert.equal(otherDenied.response.status,404,"non-owner developer must not learn whether another owner game exists");
+  const reviewerUploadDenied=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(reviewerSession),"Content-Type":"application/json"},body});
+  assert.equal(reviewerUploadDenied.response.status,403,"reviewer without developer role must not create uploads");
   const invalid=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},body:JSON.stringify({filename:"../bad.zip",size:1})});
   assert.equal(invalid.response.status,400,"unsafe filename should be rejected");
 
@@ -103,6 +105,10 @@ try {
   const intent=await request(url,{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(ownerSession),"Content-Type":"application/json"},body:JSON.stringify({filename:"game9k-e2e.zip",size:archive.length})});
   assert.equal(intent.response.status,200,"owner upload intent: "+JSON.stringify(intent.data));
   versionId=intent.data.versionId;
+  const otherCompletionDenied=await request(web+"/api/studio/versions/"+versionId+"/complete",{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(otherSession)}});
+  assert.ok([403,404].includes(otherCompletionDenied.response.status),"non-owner developer must not complete another owner's upload");
+  const reviewerCompletionDenied=await request(web+"/api/studio/versions/"+versionId+"/complete",{method:"POST",headers:{Origin:"http://localhost:3000",Cookie:sessionCookie(reviewerSession)}});
+  assert.equal(reviewerCompletionDenied.response.status,403,"reviewer must not complete uploads");
   const put=await fetch(intent.data.uploadUrl,{method:"PUT",headers:{"Content-Type":"application/zip"},body:archive,redirect:"error"});
   assert.ok(put.ok,"MinIO presigned PUT failed: "+put.status+" "+await put.text());
 
