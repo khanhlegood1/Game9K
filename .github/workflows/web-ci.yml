@@ -33,6 +33,8 @@ jobs:
           cache-dependency-path: apps/web/package.json
       - name: Install dependencies
         run: npm install
+      - name: Theme9K Hum design guardrails
+        run: npm run design:check
       - name: Type check
         run: npm run typecheck
       - name: Lint
