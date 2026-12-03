@@ -116,7 +116,7 @@ The hosted Supabase project named `Game9K` (project ref `xbhedfzeltohaommispc`, 
    supabase test db
    ```
 4. Review migration SQL and security implications in a PR. Do not run destructive reset commands against the hosted project.
-5. The designated staging project currently reports 29 migrations through `20261201170755_require_clean_malware_scan_for_release`; inspected public application tables have RLS enabled and current Supabase security/performance/health checks report no findings. Recheck migration history, RLS and advisors after any approved migration.
+5. The designated staging project currently reports 29 migrations through `20261201170755_require_clean_malware_scan_for_release`; inspected public application tables have RLS enabled. Supabase advisor checks completed and currently report informational findings: 16 RLS-enabled tables without policies, 31 unindexed foreign keys and 37 unused indexes. Review each no-policy table to confirm it is intentionally inaccessible to API roles; prioritize missing FK indexes based on query patterns, and do not remove unused indexes without workload evidence. Recheck migration history, RLS and advisors after any approved migration.
 6. Treat remote checks as verification of the configured database only. They do not prove Auth settings, frontend connectivity, R2, Worker, or end-to-end user flows.
 7. Configure Auth email/password and the exact Site URL / allowed redirect URL for `/auth/callback` in the intended environment.
 8. Confirm signup creates only the player role. Provision developer/admin roles through a trusted operator process; never expose role escalation to clients.
