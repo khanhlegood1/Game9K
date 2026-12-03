@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(32);
+select plan(31);
 
 select ok(not exists (select 1 from pg_class c cross join lateral aclexplode(c.relacl) acl where c.oid='public.badge_definitions'::regclass and acl.grantee in (0, 'anon'::regrole::oid)), 'anon has no direct or PUBLIC ACL on badge_definitions');
 select ok(not exists (select 1 from pg_class c cross join lateral aclexplode(c.relacl) acl where c.oid='public.badge_definitions'::regclass and acl.grantee in (0, 'authenticated'::regrole::oid)), 'authenticated has no direct or PUBLIC ACL on badge_definitions');
