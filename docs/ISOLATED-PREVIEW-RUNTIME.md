@@ -57,7 +57,7 @@ See `runtime/preview-worker/wrangler.toml`. Keep `workers_dev = true`. Required 
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-The Worker also needs a private R2 binding to the inspected bucket. Its R2 token/binding must not grant access to the quarantine bucket. `PREVIEW_PARENT_ORIGINS` must list the exact HTTPS Studio origins, comma-separated.
+The Worker also needs a private R2 binding to the inspected bucket. Its R2 token/binding must not grant access to the quarantine bucket. `PREVIEW_PARENT_ORIGINS` must list the exact HTTPS Studio origins, comma-separated. The current Vercel project has these assigned Web origins: `https://game9k-web-khanhlegood1.vercel.app`, `https://game9k-web-iota.vercel.app` and `https://game9k-web-git-main-khanhlegood1.vercel.app`. Remove any origin not actually used by the deployed Web app and update the list whenever Vercel project domains change.
 
 ## Deployment
 
