@@ -156,3 +156,34 @@ The hosted `Game9K` staging project is shared persistent infrastructure, not a d
 - GitHub Pages deploys the root static prototype only.
 
 A green workflow is evidence for that workflow's checks only. It is not evidence that production secrets, Supabase, R2, DNS, Cloudflare Workers, Coolify or live user journeys are configured.
+
+
+## 9. Live deployment audit (2026-12-03)
+
+This section records a read-only audit of the connected Vercel and Supabase resources after PRs #179 and #180 were merged. It is an observed snapshot, not a claim that the remaining external services have been provisioned.
+
+### Vercel
+
+- The connected Vercel team currently lists two matching projects: `game9k-starter-kit` and `game9k-web`. No `game9k-api` / `Game9K API` project was present in that listing at audit time.
+- `game9k-web` is a Next.js project on Node.js 22. Its latest deployment was `READY`, but its deployment target was `null` (a Preview deployment), and the project reported `live: false`. The inspected deployment came from branch `perf/index-uncovered-foreign-keys`, not a Production deployment.
+- Project-level SSO protection is enabled for all deployment domains except custom domains. Confirm tester access before sharing a preview URL with users who do not have the required Vercel team access.
+- The Web project's configured environment-variable names were exactly: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. Values were not decrypted or copied into this audit.
+- The Web project is therefore missing the documented R2 and isolated-preview configuration at audit time: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_QUARANTINE`, `APP_BASE_DOMAIN`, `PREVIEW_BASE_DOMAIN`, and `PREVIEW_SIGNING_SECRET`. Add them only after the corresponding Cloudflare resources and domain ownership are confirmed. Never add server secrets as `NEXT_PUBLIC_*`.
+- The API README documents a separate Node.js Functions project and required cross-origin settings (`GAME9K_WEB_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `APP_BASE_DOMAIN`, `PREVIEW_BASE_DOMAIN`). That Vercel project and its environment have not yet been evidenced as created/configured. Do not route production traffic to the API scaffold until the project is provisioned and its CORS/session flow is tested.
+
+### Supabase staging
+
+- Project `xbhedfzeltohaommispc` is `ACTIVE_HEALTHY`, region `ap-southeast-1`, PostgreSQL 17.12.
+- Staging still reports 29 applied migrations, ending at `20261201170755_require_clean_malware_scan_for_release`. The merged PR #179 privilege-hardening migration (`20261203000000`) and PR #180 FK-index migration (`20261203010000`) are not yet applied to the hosted project.
+- The two migrations passed disposable PostgreSQL + pgTAP CI before merge. Review and apply them to staging as a deliberate rollout step, then re-check migration history and advisors. Do not use `db reset` or apply unrelated pending migrations as part of this step.
+- The latest security advisor snapshot still reports 16 RLS-enabled tables without policies. The privilege hardening in PR #179 removes direct `PUBLIC`/`anon`/`authenticated` table access from the 14 server-managed tables and explicitly grants `service_role`; RLS-without-policy on these tables is intentional fail-closed behavior. Re-check after migration rollout to confirm the finding is understood rather than blindly adding client policies.
+- The FK-index migration in PR #180 is additive and creates 31 indexes. Re-check the unindexed-FK advisor after rollout. Do not drop the 37 advisor-reported unused indexes until representative workload evidence exists.
+
+### Next rollout sequence
+
+1. Confirm and provision the separate `Game9K API` Vercel project with root `apps/api`, Node.js Functions (not Edge), then configure only the documented API variables and exact Web origin.
+2. Provision Cloudflare R2 quarantine and inspected buckets with least-privilege tokens; configure Web and worker variables in their respective runtimes.
+3. Deploy the preview Worker with the private inspected-bucket binding, isolated registrable domain, wildcard DNS/route and matching signing secret.
+4. Apply only the reviewed PR #179 and #180 migrations to the designated staging database; verify migration history, ACLs, FK coverage and advisor results.
+5. Run bounded, non-destructive staging smoke tests for signup/login, upload completion, worker processing, preview authorization and release flow. Keep EICAR, malicious archives, privilege-matrix manipulation and destructive failure tests in disposable CI/local infrastructure.
+6. Promote a verified `main` deployment to Production only after the Web/API origins, Auth redirect allowlist, CORS, R2, worker and isolated preview checks pass.
