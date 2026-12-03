@@ -199,3 +199,48 @@ After the audit snapshot above, the separate Vercel API project was created:
 - No deployment has been confirmed yet. The API project must not be treated as live.
 - The server-only `SUPABASE_SERVICE_ROLE_KEY` could not be securely retrieved from the existing Web project's encrypted environment through the available integration, so it was not copied or replaced. The API project still needs this secret, plus `PREVIEW_SIGNING_SECRET` and the exact `PREVIEW_WORKER_BASE_URL` after the Worker has been deployed, before the full API/preview workflow can be deployed and tested.
 - Do not substitute placeholder values or expose any of these secrets as public environment variables. Configure them only after the secret and separate preview-domain ownership are confirmed.
+
+
+---
+
+## 10. Current deployment audit — 2026-12-03 16:09 ICT
+
+This addendum supersedes earlier deployment snapshots in this document where project names, deployment commits or runtime state differ. It records read-only observations; it does not imply that a production release or external resource provisioning occurred.
+
+### Repository and CI
+
+- Current `main` commit: `9cbe528c95e45c7c53886d0cd7574cb70799d0ec` (PR #194).
+- No open pull requests were present at audit time.
+- The push-triggered [Upload HTTP E2E run #47068758405](https://github.com/khanhlegood1/Game9K/actions/runs/47068758405) completed successfully on this exact `main` commit.
+- PR #192, #193 and #194 are merged. Their checks cover Compose preview-worker configuration, iframe parent-origin configuration, and deterministic Supabase CLI setup respectively.
+- The disposable upload-to-release acceptance suite is tracked as completed in [issue #167](https://github.com/khanhlegood1/Game9K/issues/167) and [UPLOAD-TO-RELEASE-E2E.md](UPLOAD-TO-RELEASE-E2E.md). This is CI evidence only, not hosted production verification.
+
+### Vercel
+
+The connected team projects were inspected without changing settings:
+
+| Project | Project ID | Latest observed production deployment | Result |
+|---|---|---|---|
+| `game9k-web` | `prj_8fncClJ6OEZZWnOJaUf946jUTtnI` | `ff58101217000e74ce788875f6cfee5fde5328f7` (before PR #188) | READY, but stale relative to current `main` |
+| `game9k-api` | `prj_OZZAmc6fATEWuLNTuz0DVCS1h0cy` | `ff58101217000e74ce788875f6cfee5fde5328f7` (before PR #188) | ERROR: Vercel Hobby 12-function limit |
+
+- Both projects have a newer PR #192 preview deployment in READY state. These are preview deployments from `fix/compose-preview-worker-config`, not production deployments and not the current `main` commit.
+- The API catch-all consolidation in PR #188 reduces the discovered API entrypoints to one, addressing the historical 12-function-limit cause in code. A fresh production deployment of current `main` has not been verified.
+- Do not route production traffic to the API until a current-main deployment is READY and the runtime smoke tests pass.
+- The Web/API server-only environment still requires operator-managed secrets and runtime configuration documented above. Do not insert placeholders or expose secrets in GitHub, browser bundles or chat.
+
+### Cloudflare and storage
+
+- The preview Worker source is in `runtime/preview-worker`; PR #185/#189/#192/#193 align the signed path-token flow, Arena URLs, Compose variable and parent-origin allowlist.
+- Cloudflare Worker deployment, the private `game9k-inspected` R2 binding/bucket, production R2 credentials, Worker secrets and the actual account-specific `workers.dev` origin remain unverified.
+- Consequently `PREVIEW_WORKER_BASE_URL` must remain unset until the Worker is deployed and its exact origin is copied from Wrangler output. Do not guess the hostname.
+- No Cloudflare resources, R2 buckets, Vercel environment variables, hosted Supabase migrations or DNS records were changed during this audit.
+
+### Next execution order
+
+1. Provision the private inspected R2 bucket and deploy the preview Worker with the required binding and secrets; capture the exact `workers.dev` origin.
+2. Configure matching server-only preview signing secrets and the exact Worker origin in the Web/API runtime environments.
+3. Verify current-main Web and API deployments; run `/api/health`, authenticated upload and preview authorization smoke tests against disposable test records.
+4. Run the hosted Game9K staging smoke tests only after environment configuration is verified; keep destructive, malware and failure-injection tests in disposable CI.
+5. Promote to production only after the above gates pass and the existing production deployment target is explicitly confirmed.
+
