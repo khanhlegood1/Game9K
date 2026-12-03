@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { stripTypeScriptTypes } from "node:module";
 
-const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../api");
+const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../src/routes/api");
 const playerId = "11111111-1111-4111-8111-111111111111";
 const gameId = "22222222-2222-4222-8222-222222222222";
 const sessionId = "33333333-3333-4333-8333-333333333333";
