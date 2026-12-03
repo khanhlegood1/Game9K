@@ -110,8 +110,7 @@ jobs:
           R2_BUCKET_QUARANTINE: game9k-quarantine-e2e
           R2_BUCKET_INSPECTED: game9k-inspected-e2e
           PREVIEW_SIGNING_SECRET: game9k-disposable-preview-secret-32-bytes-minimum
-          PREVIEW_BASE_DOMAIN: game9k-preview.example
-          APP_BASE_DOMAIN: game9k.example
+          PREVIEW_WORKER_BASE_URL: https://game9k-isolated-preview.example-account.workers.dev
         run: |
           npm run dev -- --hostname 127.0.0.1 > /tmp/game9k-web.log 2>&1 &
           echo $! > /tmp/game9k-web.pid
@@ -134,8 +133,7 @@ jobs:
           R2_BUCKET_QUARANTINE: game9k-quarantine-e2e
           R2_BUCKET_INSPECTED: game9k-inspected-e2e
           PREVIEW_SIGNING_SECRET: game9k-disposable-preview-secret-32-bytes-minimum
-          PREVIEW_BASE_DOMAIN: game9k-preview.example
-          APP_BASE_DOMAIN: game9k.example
+          PREVIEW_WORKER_BASE_URL: https://game9k-isolated-preview.example-account.workers.dev
           CLAMD_HOST: 127.0.0.1
           CLAMD_PORT: "3310"
           CLAMD_TIMEOUT_MS: "120000"
