@@ -1,13 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.mjs";
-import { createPreviewHost } from "../src/security.mjs";
+import { createPreviewToken } from "../src/security.mjs";
 
 const gameId = "123e4567-e89b-42d3-a456-426614174000";
 const versionId = "123e4567-e89b-42d3-a456-426614174001";
 const secret = "0123456789abcdef0123456789abcdef";
-const baseDomain = "preview.game9k.net";
-const appBaseDomain = "game9k.com";
+const workerOrigin = "https://game9k-isolated-preview.example-account.workers.dev";
 const prefix = "games/" + gameId + "/versions/" + versionId + "/";
 
 async function runScopedRequest(t, {
@@ -19,10 +18,9 @@ async function runScopedRequest(t, {
   gamePublished = true
 }) {
   const expiresAt = Math.floor(Date.now() / 1000) + (scope === "arena" ? 600 : scope === "player" ? 1800 : 300);
-  const url = new URL(await createPreviewHost({
-    gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope
-  }));
-  url.pathname = "/index.html";
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "developer" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
+  url.pathname = "/p/" + token + "/index.html";
 
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
@@ -51,8 +49,6 @@ async function runScopedRequest(t, {
   t.after(() => { globalThis.fetch = originalFetch; });
 
   return worker.fetch(new Request(url), {
-    PREVIEW_BASE_DOMAIN: baseDomain,
-    APP_BASE_DOMAIN: appBaseDomain,
     PREVIEW_SIGNING_SECRET: secret,
     PREVIEW_PARENT_ORIGINS: "https://game9k.com",
     SUPABASE_URL: "https://project.supabase.co",
