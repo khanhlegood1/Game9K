@@ -51,6 +51,23 @@ test("rejects tampered, expired and malformed path tokens", async () => {
   await assert.rejects(() => verifyPreviewToken("not-a-token", { secret }));
 });
 
+test("rejects cross-game, cross-version, expiry and scope substitution", async () => {
+  const expiresAt = Math.floor(Date.now() / 1000) + 300;
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "arena" });
+  const labels = token.split(".");
+  const otherGame = "223e4567-e89b-42d3-a456-426614174000".replace(/-/g, "");
+  const otherVersion = "223e4567-e89b-42d3-a456-426614174001".replace(/-/g, "");
+
+  for (const altered of [
+    ["g" + otherGame, ...labels.slice(1)],
+    [labels[0], "v" + otherVersion, ...labels.slice(2)],
+    [labels[0], labels[1], "e" + String(expiresAt + 1), ...labels.slice(3)],
+    [labels[0], labels[1], labels[2], "p", labels[4]]
+  ]) {
+    await assert.rejects(() => verifyPreviewToken(altered.join("."), { secret }));
+  }
+});
+
 test("normalizes asset path and rejects traversal and malformed encoding", () => {
   assert.equal(safeObjectPath("/"), "index.html");
   assert.equal(safeObjectPath("/assets/app.js"), "assets/app.js");

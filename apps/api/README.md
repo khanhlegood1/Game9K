@@ -30,6 +30,8 @@ The project-level `vercel.json` explicitly selects the **Other** framework prese
 - `PREVIEW_SIGNING_SECRET` (at least 32 bytes; server-only)
 - `PREVIEW_WORKER_BASE_URL` (exact HTTPS workers.dev origin printed by Wrangler after Worker deployment; no path, query or fragment)
 
+Arena playtest session links use the same isolated-preview contract as Studio and Review: the configured `PREVIEW_WORKER_BASE_URL` workers.dev origin plus a short-lived signed token in `/p/<token>/index.html`. No `APP_BASE_DOMAIN`, `PREVIEW_BASE_DOMAIN`, custom preview hostname, or Namecheap wildcard DNS record is required. The Worker enforces the `arena` scope and rechecks the open battle/version relationship on every asset request.
+
 The Functions accept a Supabase access token in `Authorization: Bearer <access_token>` (recommended for separate Web/API domains) or the existing Supabase SSR session cookies as a compatibility fallback. The Web client must explicitly send the current access token when calling the API cross-origin; browser cookies are not assumed to be shared between Vercel hostnames. The Functions do not persist refreshed cookies; the Web app remains responsible for session refresh. CORS and all Arena requests require an exact `Origin` match. Configure Preview and Production values separately.
 
 ## Migration status
