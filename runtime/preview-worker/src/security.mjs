@@ -44,27 +44,23 @@ async function hmac(secret, message) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
 }
 
-export async function createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope = "developer" }) {
+export async function createPreviewToken({ gameId, versionId, expiresAt, secret, scope = "developer" }) {
   if (!secret || new TextEncoder().encode(secret).length < 32) throw new Error("preview_secret_too_short");
-  const { previewBaseDomain } = assertIsolatedPreviewDomain(appBaseDomain, baseDomain);
   const gameHex = uuidToHex(gameId);
   const versionHex = uuidToHex(versionId);
   const expiry = String(expiresAt);
   if (!EXPIRY.test(expiry)) throw new Error("invalid_expiry");
-  if (scope !== "developer" && scope !== "reviewer" && scope !== "arena" && scope !== "player") throw new Error("invalid_preview_scope");
+  if (!["developer", "reviewer", "arena", "player"].includes(scope)) throw new Error("invalid_preview_scope");
   const scopeLabel = scope === "reviewer" ? "r" : scope === "arena" ? "a" : scope === "player" ? "l" : "p";
-  const signature = Array.from((await hmac(secret, gameId + "." + versionId + "." + expiry + "." + scopeLabel)).slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return "https://g" + gameHex + ".v" + versionHex + ".e" + expiry + "." + scopeLabel + ".s" + signature + "." + previewBaseDomain + "/index.html";
+  const message = gameId.toLowerCase() + "." + versionId.toLowerCase() + "." + expiry + "." + scopeLabel;
+  const signature = Array.from((await hmac(secret, message)).slice(0, 16), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return "g" + gameHex + ".v" + versionHex + ".e" + expiry + "." + scopeLabel + ".s" + signature;
 }
 
-export async function verifyPreviewHost(hostname, { baseDomain, appBaseDomain, secret, now = Math.floor(Date.now() / 1000) }) {
-  const { previewBaseDomain } = assertIsolatedPreviewDomain(appBaseDomain, baseDomain);
-  const suffix = "." + previewBaseDomain;
-  const host = hostname.toLowerCase();
-  if (!host.endsWith(suffix)) throw new Error("invalid_preview_domain");
-  const labels = host.slice(0, -suffix.length).split(".");
-  if (labels.length !== 5 || !labels[0].startsWith("g") || !labels[1].startsWith("v") ||
-      !labels[2].startsWith("e") || !["p", "r", "a", "l"].includes(labels[3]) || !labels[4].startsWith("s")) throw new Error("invalid_preview_host");
+export async function verifyPreviewToken(tokenValue, { secret, now = Math.floor(Date.now() / 1000) }) {
+  if (!secret || new TextEncoder().encode(secret).length < 32 || typeof tokenValue !== "string") throw new Error("invalid_preview_token");
+  const labels = tokenValue.split(".");
+  if (labels.length !== 5 || !labels[0].startsWith("g") || !labels[1].startsWith("v") || !labels[2].startsWith("e") || !["p", "r", "a", "l"].includes(labels[3]) || !labels[4].startsWith("s")) throw new Error("invalid_preview_token");
   const gameId = hexToUuid(labels[0].slice(1));
   const versionId = hexToUuid(labels[1].slice(1));
   const expiry = labels[2].slice(1);
@@ -72,9 +68,7 @@ export async function verifyPreviewHost(hostname, { baseDomain, appBaseDomain, s
   const signature = labels[4].slice(1);
   if (!EXPIRY.test(expiry) || !SIGNATURE.test(signature)) throw new Error("invalid_preview_token");
   const expiresAt = Number(expiry);
-  if (!Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + (scopeLabel === "l" ? 30 : 10) * 60) {
-    throw new Error("preview_token_expired");
-  }
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + (scopeLabel === "l" ? 30 : 10) * 60) throw new Error("preview_token_expired");
   const expected = (await hmac(secret, gameId + "." + versionId + "." + expiry + "." + scopeLabel)).slice(0, 16);
   const actual = Uint8Array.from(signature.match(/.{2}/g) || [], (byte) => Number.parseInt(byte, 16));
   if (actual.length !== expected.length) throw new Error("invalid_preview_signature");
@@ -83,7 +77,6 @@ export async function verifyPreviewHost(hostname, { baseDomain, appBaseDomain, s
   if (mismatch !== 0) throw new Error("invalid_preview_signature");
   return { gameId, versionId, expiresAt, scope: scopeLabel === "r" ? "reviewer" : scopeLabel === "a" ? "arena" : scopeLabel === "l" ? "player" : "developer" };
 }
-
 export function safeObjectPath(pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { throw new Error("invalid_asset_path"); }

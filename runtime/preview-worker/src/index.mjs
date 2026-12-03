@@ -1,4 +1,4 @@
-import { buildPreviewCsp, safeObjectPath, verifyPreviewHost } from "./security.mjs";
+import { buildPreviewCsp, safeObjectPath, verifyPreviewToken } from "./security.mjs";
 
 function response(status, message, extraHeaders = {}) {
   return new Response(message, {
@@ -65,7 +65,7 @@ async function lookupVersion(env, versionId, gameId, tokenScope) {
 export default {
   async fetch(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") return response(405, "Method not allowed");
-    if (!env.INSPECTED_BUILDS || !env.PREVIEW_SIGNING_SECRET || !env.PREVIEW_BASE_DOMAIN || !env.APP_BASE_DOMAIN || !env.PREVIEW_PARENT_ORIGINS || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (!env.INSPECTED_BUILDS || !env.PREVIEW_SIGNING_SECRET || !env.PREVIEW_PARENT_ORIGINS || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
       return response(503, "Preview runtime is not configured");
     }
 
@@ -73,12 +73,11 @@ export default {
     let assetPath;
     let csp;
     try {
-      token = await verifyPreviewHost(new URL(request.url).hostname, {
-        baseDomain: env.PREVIEW_BASE_DOMAIN,
-        appBaseDomain: env.APP_BASE_DOMAIN,
-        secret: env.PREVIEW_SIGNING_SECRET
-      });
-      assetPath = safeObjectPath(new URL(request.url).pathname);
+      const pathname = new URL(request.url).pathname;
+      const match = /^\/p\/([^/]+)(?:\/(.*))?$/.exec(pathname);
+      if (!match) throw new Error("invalid_preview_path");
+      token = await verifyPreviewToken(match[1], { secret: env.PREVIEW_SIGNING_SECRET });
+      assetPath = safeObjectPath("/" + (match[2] || ""));
     } catch {
       return response(403, "Invalid or expired preview access");
     }

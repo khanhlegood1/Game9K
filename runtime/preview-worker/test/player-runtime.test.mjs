@@ -1,18 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.mjs";
-import { createPreviewHost } from "../src/security.mjs";
+import { createPreviewToken } from "../src/security.mjs";
 
 const gameId = "123e4567-e89b-42d3-a456-426614174000";
 const versionId = "123e4567-e89b-42d3-a456-426614174001";
 const secret = "0123456789abcdef0123456789abcdef";
-const baseDomain = "preview.game9k.net";
-const appBaseDomain = "game9k.com";
+const workerOrigin = "https://game9k-isolated-preview.example-account.workers.dev";
 
 function makeEnv(publishedPointer) {
   return {
-    PREVIEW_BASE_DOMAIN: baseDomain,
-    APP_BASE_DOMAIN: appBaseDomain,
     PREVIEW_SIGNING_SECRET: secret,
     PREVIEW_PARENT_ORIGINS: "https://game9k.com",
     SUPABASE_URL: "https://project.supabase.co",
@@ -42,7 +39,8 @@ function makeEnv(publishedPointer) {
 
 test("player runtime serves only the exact currently published game version", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 600;
-  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope: "player" }));
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "player" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const target = new URL(String(input));
@@ -62,7 +60,8 @@ test("player runtime serves only the exact currently published game version", as
 
 test("player runtime rejects a version that is no longer the live published pointer", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 600;
-  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope: "player" }));
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "player" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const target = new URL(String(input));
@@ -80,7 +79,7 @@ test("player runtime rejects a version that is no longer the live published poin
 
 
 test("preview runtime rejects non-read methods before touching storage", async () => {
-  const response = await worker.fetch(new Request("https://invalid.example/index.html", { method: "POST" }), {});
+  const response = await worker.fetch(new Request("https://game9k-isolated-preview.example-account.workers.dev/index.html", { method: "POST" }), {});
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("cache-control"), "no-store");
 });
@@ -92,7 +91,8 @@ test("preview runtime fails closed when required bindings are missing", async ()
 
 test("published player HEAD response keeps security headers and omits the body", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 600;
-  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope: "player" }));
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "player" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const target = new URL(String(input));
@@ -119,8 +119,9 @@ test("published player HEAD response keeps security headers and omits the body",
 
 test("preview runtime rejects a signed hostname for another preview domain", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 300;
-  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret }));
-  url.hostname = "g123e4567e89b42d3a456426614174000.v123e4567e89b42d3a456426614174001.e" + expiresAt + ".p.s00000000000000000000000000000000.evil.example";
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "developer" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
+  url.pathname = "/p/not-a-capability/index.html";
   const response = await worker.fetch(new Request(url), makeEnv(null));
   assert.equal(response.status, 403);
 });
@@ -128,7 +129,8 @@ test("preview runtime rejects a signed hostname for another preview domain", asy
 
 test("preview runtime returns a controlled 503 when inspected storage is unavailable", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 600;
-  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope: "player" }));
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "player" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const target = new URL(String(input));
@@ -151,7 +153,8 @@ test("preview runtime returns a controlled 503 when inspected storage is unavail
 
 test("preview runtime returns 404 when an inspected asset does not exist", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 600;
-  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope: "player" }));
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "player" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const target = new URL(String(input));
@@ -173,7 +176,7 @@ test("preview runtime returns 404 when an inspected asset does not exist", async
 
 test("preview runtime reports missing host configuration as unavailable", async () => {
   const env = makeEnv(null);
-  delete env.PREVIEW_BASE_DOMAIN;
+  delete env.PREVIEW_SIGNING_SECRET;
   const response = await worker.fetch(new Request("https://invalid.example/index.html"), env);
   assert.equal(response.status, 503);
   assert.equal(await response.text(), "Preview runtime is not configured");
@@ -181,7 +184,8 @@ test("preview runtime reports missing host configuration as unavailable", async 
 
 test("preview runtime reports invalid parent-origin configuration as unavailable", async () => {
   const expiresAt = Math.floor(Date.now() / 1000) + 300;
-  const url = new URL(await createPreviewHost({ gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret }));
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "developer" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
   const env = makeEnv(null);
   env.PREVIEW_PARENT_ORIGINS = "https://game9k.com/unexpected-path";
   const response = await worker.fetch(new Request(url), env);

@@ -11,7 +11,7 @@ This is an operational checklist for deploying the current repository. It separa
 | Database and Auth | Supabase | PostgreSQL, migrations, RLS, email/password Auth | Hosted `Game9K` project is active; 29 migrations applied; Auth configuration and app connectivity not yet E2E-verified |
 | Upload storage | Cloudflare R2 private bucket | Raw ZIP quarantine | Integration exists; bucket/credentials not verified |
 | ZIP inspection | Long-running Node.js 22 container | Claim uploads, inspect/extract ZIPs, write inspected objects | Dockerfile and Compose service included; external credentials required |
-| Game preview | Cloudflare Worker + R2 binding | Serve inspected builds on isolated wildcard origin | Worker exists; DNS/route/secrets/binding not deployed |
+| Game preview | Cloudflare Worker + R2 binding | Serve inspected builds on isolated workers.dev origin using signed path capabilities | Worker code exists; deployment, secrets and R2 binding not verified |
 
 ## 2. Coolify / Docker Compose deployment
 
@@ -50,8 +50,7 @@ The web container is not mounted read-only because Next.js runtime behavior and 
 | `R2_SECRET_ACCESS_KEY` | For uploads | R2 API token secret |
 | `R2_BUCKET_QUARANTINE` | For uploads | Private bucket receiving raw ZIP files |
 | `R2_ENDPOINT` | Optional | Defaults to account R2 S3 endpoint |
-| `APP_BASE_DOMAIN` | For preview | Application registrable domain, e.g. `game9k.com` (not `www.game9k.com`) |
-| `PREVIEW_BASE_DOMAIN` | For preview | Host under a separately owned registrable domain; sibling subdomains are rejected |
+| `PREVIEW_WORKER_BASE_URL` | For preview | Exact HTTPS workers.dev origin printed by Wrangler after deployment; no path/query/fragment |
 | `PREVIEW_SIGNING_SECRET` | For preview | At least 32 random bytes; must match preview Worker secret |
 
 Only the Supabase URL, anon key and canonical site URL are public configuration. Every R2 credential, service-role key and preview signing secret must remain server-only. Do not add a `NEXT_PUBLIC_` prefix to secrets.
@@ -83,25 +82,26 @@ The worker is a persistent process, not a serverless request handler. It uses te
 
 ## 5. Cloudflare preview Worker
 
-Deploy from `runtime/preview-worker/` using Wrangler. The `wrangler.toml` file declares the `INSPECTED_BUILDS` R2 binding and example variables.
+Deploy from `runtime/preview-worker/` using Wrangler. The Worker uses a signed path token on its provider-issued `workers.dev` origin (`/p/<token>/...`). Keep `workers_dev = true`. This avoids custom preview domains, wildcard DNS, wildcard certificates and any Namecheap DNS changes.
 
 Required Worker secrets:
-- `PREVIEW_SIGNING_SECRET` — exactly the same secret configured in the web app.
+- `PREVIEW_SIGNING_SECRET` — at least 32 random bytes; exactly the same secret configured in the API issuer.
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
 Required Worker variables:
-- `APP_BASE_DOMAIN` — the application's registrable domain, e.g. `game9k.com`.
-- `PREVIEW_BASE_DOMAIN` — a host under a separately owned registrable domain, e.g. `preview.game9k-preview.net`.
 - `PREVIEW_PARENT_ORIGINS` — comma-separated exact HTTPS origins allowed to frame preview content. Replace sample origins with actual production/staging origins.
+
+Required Web/API server variable:
+- `PREVIEW_WORKER_BASE_URL` — exact HTTPS workers.dev origin printed by `npx wrangler deploy`; no path, query or fragment. Do not guess this value before deployment.
 
 Cloudflare resources:
 1. Create a private inspected-build R2 bucket matching `bucket_name` in `wrangler.toml`.
 2. Bind it to the Worker as `INSPECTED_BUILDS`. The preview Worker should not receive quarantine-bucket access.
-3. Create proxied wildcard DNS for `*.<PREVIEW_BASE_DOMAIN>`; its registrable domain must differ from `APP_BASE_DOMAIN`.
-4. Attach the Worker route `*.<PREVIEW_BASE_DOMAIN>/*` and ensure the wildcard certificate covers it.
+3. Keep `workers_dev = true` and deploy with `npx wrangler deploy`; record the exact generated workers.dev origin.
+4. Set `PREVIEW_WORKER_BASE_URL` in the API/Web server environment and the same signing secret in the Worker and issuer.
 5. Keep the inspected bucket private; do not enable its public development URL.
-6. Deploy with `npx wrangler deploy` and run expiry, revocation and cross-origin iframe checks in [Isolated Preview Runtime](ISOLATED-PREVIEW-RUNTIME.md).
+6. Run expiry, revocation and cross-origin iframe checks in [Isolated Preview Runtime](ISOLATED-PREVIEW-RUNTIME.md).
 
 ## 6. Supabase setup and migration order
 
@@ -139,8 +139,8 @@ The hosted `Game9K` staging project is shared persistent infrastructure, not a d
 - [ ] ZIP worker is running persistently and processes a disposable valid and invalid ZIP in local/staging infrastructure.
 - [ ] ClamAV signatures are loaded; clean ZIP, EICAR detection and scanner-unavailable retry tests pass in local/CI only; port 3310 remains private.
 - [ ] Database release gate rejects unscanned versions and permits only an explicit clean verdict.
-- [ ] `APP_BASE_DOMAIN` is the application registrable domain and `PREVIEW_BASE_DOMAIN` belongs to a separate registrable domain.
-- [ ] Preview Worker rejects same-site domain configuration; secrets, R2 binding, wildcard DNS, route and parent origins are correct.
+- [ ] Preview Worker is deployed on its workers.dev origin; `PREVIEW_WORKER_BASE_URL` matches the exact deployed HTTPS origin.
+- [ ] Worker/issuer signing secrets match; private inspected R2 binding and exact parent origins are configured.
 - [ ] A preview loads only from the isolated origin; expired/revoked capabilities stop serving assets.
 - [ ] Version review, publication and rollback are tested end-to-end using disposable test data.
 - [ ] K1 → K2 → K3 → K4 player journey is tested against disposable test data.
@@ -168,8 +168,8 @@ This section records a read-only audit of the connected Vercel and Supabase reso
 - `game9k-web` is a Next.js project on Node.js 22. Its latest deployment was `READY`, but its deployment target was `null` (a Preview deployment), and the project reported `live: false`. The inspected deployment came from branch `perf/index-uncovered-foreign-keys`, not a Production deployment.
 - Project-level SSO protection is enabled for all deployment domains except custom domains. Confirm tester access before sharing a preview URL with users who do not have the required Vercel team access.
 - The Web project's configured environment-variable names were exactly: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. Values were not decrypted or copied into this audit.
-- The Web project is therefore missing the documented R2 and isolated-preview configuration at audit time: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_QUARANTINE`, `APP_BASE_DOMAIN`, `PREVIEW_BASE_DOMAIN`, and `PREVIEW_SIGNING_SECRET`. Add them only after the corresponding Cloudflare resources and domain ownership are confirmed. Never add server secrets as `NEXT_PUBLIC_*`.
-- The API README documents a separate Node.js Functions project and required cross-origin settings (`GAME9K_WEB_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `APP_BASE_DOMAIN`, `PREVIEW_BASE_DOMAIN`). That Vercel project and its environment have not yet been evidenced as created/configured. Do not route production traffic to the API scaffold until the project is provisioned and its CORS/session flow is tested.
+- The Web project is therefore missing the documented R2 and isolated-preview configuration at audit time: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_QUARANTINE`, `PREVIEW_WORKER_BASE_URL`, and `PREVIEW_SIGNING_SECRET`. Add them only after the corresponding Cloudflare resources and domain ownership are confirmed. Never add server secrets as `NEXT_PUBLIC_*`.
+- The API README documents a separate Node.js Functions project and required cross-origin settings (`GAME9K_WEB_ORIGIN`, `PREVIEW_SIGNING_SECRET`, `PREVIEW_WORKER_BASE_URL`). That Vercel project and its environment have not yet been evidenced as created/configured. Do not route production traffic to the API scaffold until the project is provisioned and its CORS/session flow is tested.
 
 ### Supabase staging
 
@@ -183,7 +183,7 @@ This section records a read-only audit of the connected Vercel and Supabase reso
 
 1. Confirm and provision the separate `Game9K API` Vercel project with root `apps/api`, Node.js Functions (not Edge), then configure only the documented API variables and exact Web origin.
 2. Provision Cloudflare R2 quarantine and inspected buckets with least-privilege tokens; configure Web and worker variables in their respective runtimes.
-3. Deploy the preview Worker with the private inspected-bucket binding, isolated registrable domain, wildcard DNS/route and matching signing secret.
+3. Deploy the preview Worker with the private inspected-bucket binding, `workers_dev = true`, exact parent origins and matching signing secret; then set the returned workers.dev origin as `PREVIEW_WORKER_BASE_URL` in the issuer.
 4. Apply only the reviewed PR #179 and #180 migrations to the designated staging database; verify migration history, ACLs, FK coverage and advisor results.
 5. Run bounded, non-destructive staging smoke tests for signup/login, upload completion, worker processing, preview authorization and release flow. Keep EICAR, malicious archives, privilege-matrix manipulation and destructive failure tests in disposable CI/local infrastructure.
 6. Promote a verified `main` deployment to Production only after the Web/API origins, Auth redirect allowlist, CORS, R2, worker and isolated preview checks pass.
@@ -197,5 +197,5 @@ After the audit snapshot above, the separate Vercel API project was created:
 - Root directory: `apps/api`; framework: Node.js; Node version: `22.x`; Functions region: `sin1`.
 - The API project has the public Supabase URL, Supabase publishable key and exact canonical Web origin configured for Preview, Production and Development.
 - No deployment has been confirmed yet. The API project must not be treated as live.
-- The server-only `SUPABASE_SERVICE_ROLE_KEY` could not be securely retrieved from the existing Web project's encrypted environment through the available integration, so it was not copied or replaced. The API project still needs this secret, plus `PREVIEW_SIGNING_SECRET`, `APP_BASE_DOMAIN` and `PREVIEW_BASE_DOMAIN`, before the full API/preview workflow can be deployed and tested.
+- The server-only `SUPABASE_SERVICE_ROLE_KEY` could not be securely retrieved from the existing Web project's encrypted environment through the available integration, so it was not copied or replaced. The API project still needs this secret, plus `PREVIEW_SIGNING_SECRET` and the exact `PREVIEW_WORKER_BASE_URL` after the Worker has been deployed, before the full API/preview workflow can be deployed and tested.
 - Do not substitute placeholder values or expose any of these secrets as public environment variables. Configure them only after the secret and separate preview-domain ownership are confirmed.
