@@ -188,27 +188,28 @@ try {
     }
   };
   const previewModule=await import(pathToFileURL(resolve(process.cwd(),"../../runtime/preview-worker/src/index.mjs")).href);
-  const previewEnv={INSPECTED_BUILDS:inspectedBinding,PREVIEW_SIGNING_SECRET:process.env.PREVIEW_SIGNING_SECRET,PREVIEW_BASE_DOMAIN:process.env.PREVIEW_BASE_DOMAIN,APP_BASE_DOMAIN:process.env.APP_BASE_DOMAIN,PREVIEW_PARENT_ORIGINS:"https://game9k.example",SUPABASE_URL:base,SUPABASE_SERVICE_ROLE_KEY:service};
+  const previewEnv={INSPECTED_BUILDS:inspectedBinding,PREVIEW_SIGNING_SECRET:process.env.PREVIEW_SIGNING_SECRET,PREVIEW_PARENT_ORIGINS:"https://game9k.example",SUPABASE_URL:base,SUPABASE_SERVICE_ROLE_KEY:service};
   const preview=await previewModule.default.fetch(new Request(previewResponse.data.url),previewEnv);
   assert.equal(preview.status,200,"preview worker should serve inspected index.html");
   assert.match(await preview.text(),/Game9K E2E/);
   assert.match(preview.headers.get("content-security-policy")||"",/frame-ancestors https:\/\/game9k\.example/);
   assert.equal(preview.headers.get("x-content-type-options"),"nosniff");
   assert.match(preview.headers.get("cache-control")||"",/no-store/);
-  const invalidPreview=await previewModule.default.fetch(new Request("https://invalid.game9k-preview.example/index.html"),previewEnv);
+  const workerOrigin=new URL(previewResponse.data.url).origin;
+  const invalidPreview=await previewModule.default.fetch(new Request(workerOrigin+"/p/not-a-capability/index.html"),previewEnv);
   assert.equal(invalidPreview.status,403,"malformed preview capabilities must fail closed");
 
+  const makePreviewToken=(game,version,expiry,scope="p")=>{
+    const signature=createHmac("sha256",process.env.PREVIEW_SIGNING_SECRET).update(game+"."+version+"."+expiry+"."+scope).digest().subarray(0,16).toString("hex");
+    return "g"+game.replaceAll("-","")+".v"+version.replaceAll("-","")+".e"+expiry+"."+scope+".s"+signature;
+  };
   const expiredAt=Math.floor(Date.now()/1000)-1;
-  const gameHex=gameId.replaceAll("-","");
-  const versionHex=versionId.replaceAll("-","");
-  const expiredSignature=createHmac("sha256",process.env.PREVIEW_SIGNING_SECRET).update(gameId+"."+versionId+"."+expiredAt+".p").digest().subarray(0,16).toString("hex");
-  const expiredUrl="https://g"+gameHex+".v"+versionHex+".e"+expiredAt+".p.s"+expiredSignature+"."+process.env.PREVIEW_BASE_DOMAIN+"/index.html";
+  const expiredUrl=workerOrigin+"/p/"+makePreviewToken(gameId,versionId,expiredAt)+"/index.html";
   const expiredPreview=await previewModule.default.fetch(new Request(expiredUrl),previewEnv);
   assert.equal(expiredPreview.status,403,"expired preview capabilities must fail closed");
   const wrongVersionId=randomUUID();
   const wrongExpiry=Math.floor(Date.now()/1000)+120;
-  const wrongSignature=createHmac("sha256",process.env.PREVIEW_SIGNING_SECRET).update(gameId+"."+wrongVersionId+"."+wrongExpiry+".p").digest().subarray(0,16).toString("hex");
-  const wrongVersionUrl="https://g"+gameHex+".v"+wrongVersionId.replaceAll("-","")+".e"+wrongExpiry+".p.s"+wrongSignature+"."+process.env.PREVIEW_BASE_DOMAIN+"/index.html";
+  const wrongVersionUrl=workerOrigin+"/p/"+makePreviewToken(gameId,wrongVersionId,wrongExpiry)+"/index.html";
   const wrongVersionPreview=await previewModule.default.fetch(new Request(wrongVersionUrl),previewEnv);
   assert.equal(wrongVersionPreview.status,404,"validly signed capability for a different version must not expose assets");
 
