@@ -105,7 +105,7 @@ Cloudflare resources:
 
 ## 6. Supabase setup and migration order
 
-The hosted Supabase project named `Game9K` (project ref `xbhedfzeltohaommispc`, Singapore) is the single configured remote database for this deployment. Do not create or repurpose another hosted Supabase project as staging.
+The hosted Supabase project named `Game9K` (project ref `xbhedfzeltohaommispc`, Singapore) is explicitly designated by the owner as the Game9K staging database. Use this exact project for bounded, non-destructive staging verification; do not create another hosted Supabase project.
 
 1. Develop schema changes locally and keep every committed schema change in a versioned migration under `supabase/migrations/`.
 2. Run the database/pgTAP suite against a fresh local Supabase/PostgreSQL test database. GitHub Database CI uses a disposable PostgreSQL database; it does not migrate the hosted project.
@@ -116,7 +116,7 @@ The hosted Supabase project named `Game9K` (project ref `xbhedfzeltohaommispc`, 
    supabase test db
    ```
 4. Review migration SQL and security implications in a PR. Do not run destructive reset commands against the hosted project.
-5. After review/authorization, apply the approved migration sequence to remote project `xbhedfzeltohaommispc`, then verify the remote migration history, RLS, and Supabase advisors.
+5. The designated staging project currently reports 29 migrations through `20261201170755_require_clean_malware_scan_for_release`; inspected public application tables have RLS enabled and current Supabase security/performance/health checks report no findings. Recheck migration history, RLS and advisors after any approved migration.
 6. Treat remote checks as verification of the configured database only. They do not prove Auth settings, frontend connectivity, R2, Worker, or end-to-end user flows.
 7. Configure Auth email/password and the exact Site URL / allowed redirect URL for `/auth/callback` in the intended environment.
 8. Confirm signup creates only the player role. Provision developer/admin roles through a trusted operator process; never expose role escalation to clients.
@@ -124,7 +124,7 @@ The hosted Supabase project named `Game9K` (project ref `xbhedfzeltohaommispc`, 
 
 ### Test environment boundary
 
-The single hosted `Game9K` project is not a disposable test environment. Run destructive tests, role-matrix fixtures, malware/EICAR samples, scanner-unavailable tests, and failure-injection tests only in local Supabase/PostgreSQL or disposable CI resources. Never upload EICAR or intentionally unsafe archives to the hosted project. Do not test destructive rollback or release-gate scenarios against live user data.
+The hosted `Game9K` staging project is shared persistent infrastructure, not a disposable database. Bounded, non-destructive smoke tests may use tagged disposable test accounts/records and must clean up only the records created by that test. Run destructive resets, role-matrix fixtures requiring privilege manipulation, malware/EICAR samples, scanner-unavailable tests, failure injection and destructive rollback/release-gate scenarios only in local Supabase/PostgreSQL or disposable CI resources. Never upload EICAR or intentionally unsafe archives to the hosted staging project.
 
 ## 7. Release gates before production traffic
 
