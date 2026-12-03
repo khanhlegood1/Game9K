@@ -35,7 +35,7 @@ The API currently issues five-minute URLs for developer and reviewer previews. T
    - `PREVIEW_SIGNING_SECRET`: random secret of at least 32 bytes.
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
-4. Verify `PREVIEW_PARENT_ORIGINS` in `wrangler.toml`. Replace the example parent origins with the exact production and staging origins.
+4. Verify `PREVIEW_PARENT_ORIGINS` in `wrangler.toml`. The currently assigned Game9K Web Vercel origins are `https://game9k-web-khanhlegood1.vercel.app`, `https://game9k-web-iota.vercel.app` and `https://game9k-web-git-main-khanhlegood1.vercel.app`; keep only origins actually used by the deployed Web app and update this list if Vercel domains change.
 5. Deploy from this directory with `npx wrangler deploy`, then copy the exact workers.dev origin into `PREVIEW_WORKER_BASE_URL` in Vercel (all required environments).
 
 Keep the inspected bucket private. Do not configure a custom domain that shares the GAME9K registrable domain.
