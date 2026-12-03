@@ -31,12 +31,12 @@ The API currently issues five-minute URLs for developer and reviewer previews. T
 
 1. Create a **private** R2 bucket named `game9k-inspected` (or change the binding's `bucket_name`).
 2. Keep `workers_dev = true` in `wrangler.toml`; Cloudflare provisions the workers.dev hostname automatically. No custom DNS record, Namecheap change, Worker route or wildcard certificate is required.
-4. Set secrets:
+3. Set secrets:
    - `PREVIEW_SIGNING_SECRET`: random secret of at least 32 bytes.
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
-5. Verify `PREVIEW_PARENT_ORIGINS` in `wrangler.toml`. Replace the example parent origins with the exact production and staging origins.
-6. Deploy from this directory with `npx wrangler deploy`, then copy the exact workers.dev origin into `PREVIEW_WORKER_BASE_URL` in Vercel (all required environments).
+4. Verify `PREVIEW_PARENT_ORIGINS` in `wrangler.toml`. Replace the example parent origins with the exact production and staging origins.
+5. Deploy from this directory with `npx wrangler deploy`, then copy the exact workers.dev origin into `PREVIEW_WORKER_BASE_URL` in Vercel (all required environments).
 
 Keep the inspected bucket private. Do not configure a custom domain that shares the GAME9K registrable domain.
 
