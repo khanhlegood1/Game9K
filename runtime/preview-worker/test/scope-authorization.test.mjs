@@ -18,7 +18,7 @@ async function runScopedRequest(t, {
   gamePublished = true
 }) {
   const expiresAt = Math.floor(Date.now() / 1000) + (scope === "arena" ? 600 : scope === "player" ? 1800 : 300);
-  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "developer" });
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope });
   const url = new URL("/p/" + token + "/index.html", workerOrigin);
   url.pathname = "/p/" + token + "/index.html";
 
