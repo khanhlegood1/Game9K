@@ -187,3 +187,15 @@ This section records a read-only audit of the connected Vercel and Supabase reso
 4. Apply only the reviewed PR #179 and #180 migrations to the designated staging database; verify migration history, ACLs, FK coverage and advisor results.
 5. Run bounded, non-destructive staging smoke tests for signup/login, upload completion, worker processing, preview authorization and release flow. Keep EICAR, malicious archives, privilege-matrix manipulation and destructive failure tests in disposable CI/local infrastructure.
 6. Promote a verified `main` deployment to Production only after the Web/API origins, Auth redirect allowlist, CORS, R2, worker and isolated preview checks pass.
+
+
+### Follow-up: API project provisioning (2026-12-03)
+
+After the audit snapshot above, the separate Vercel API project was created:
+
+- Project: `game9k-api` (Vercel project ID `prj_OZZAmc6fATEWuLNTuz0DVCS1h0cy`).
+- Root directory: `apps/api`; framework: Node.js; Node version: `22.x`; Functions region: `sin1`.
+- The API project has the public Supabase URL, Supabase publishable key and exact canonical Web origin configured for Preview, Production and Development.
+- No deployment has been confirmed yet. The API project must not be treated as live.
+- The server-only `SUPABASE_SERVICE_ROLE_KEY` could not be securely retrieved from the existing Web project's encrypted environment through the available integration, so it was not copied or replaced. The API project still needs this secret, plus `PREVIEW_SIGNING_SECRET`, `APP_BASE_DOMAIN` and `PREVIEW_BASE_DOMAIN`, before the full API/preview workflow can be deployed and tested.
+- Do not substitute placeholder values or expose any of these secrets as public environment variables. Configure them only after the secret and separate preview-domain ownership are confirmed.
