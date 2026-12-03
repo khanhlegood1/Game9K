@@ -2,7 +2,7 @@
 
 Vercel Project: **Game9K API** · Root Directory: `apps/api` · Runtime: **Node.js Functions** (not Edge Runtime), Node.js 22.x.
 
-The project-level `vercel.json` explicitly selects the **Other** framework preset and maps every nested `api/**/*.ts` handler to the pinned `@vercel/node@5.5.0` runtime. This is intentional: the API is a collection of Vercel Functions, not a standalone Node HTTP server with a single `main` entrypoint. Keep the Vercel project's Root Directory set to `apps/api`.
+The project-level `vercel.json` explicitly selects the **Other** framework preset and configures the single `api/[...route].ts` catch-all entrypoint for the pinned `@vercel/node@5.5.0` runtime. It dispatches the 15 public endpoint paths below to their existing handler implementations under `src/routes/api/`. Keep route implementations outside the top-level `api/` directory so Vercel does not discover them as separate Functions; the Hobby plan's 12-function limit is therefore not exceeded. This is a collection of Node.js Functions, not a standalone Node HTTP server with a `main` entrypoint. Keep the Vercel project's Root Directory set to `apps/api`.
 
 ## Implemented Functions
 
@@ -20,6 +20,9 @@ The project-level `vercel.json` explicitly selects the **Other** framework prese
 | `/api/arena/games/:gameId/leaderboard` | GET | Bradley–Terry version rankings and uncertainty |
 | `/api/arena/sessions/:sessionId/phase` | POST | Record left/right play phases |
 | `/api/arena/sessions/:sessionId/vote` | POST | Submit one final A/B/tie/neither vote |
+| `/api/admin/worker/audit` | GET | Read bounded, filtered worker inspection audit events (admin only) |
+| `/api/admin/worker/versions/:versionId/retry` | POST | Retry an eligible quarantined inspection (admin only; reason required) |
+| `/api/admin/worker/versions/:versionId/requeue` | POST | Requeue an expired inspection lease (admin only; reason required) |
 
 ## Required Vercel Environment Variables
 
