@@ -1,13 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.mjs";
-import { createPreviewHost } from "../src/security.mjs";
+import { createPreviewToken } from "../src/security.mjs";
 
 const gameId = "123e4567-e89b-42d3-a456-426614174000";
 const versionId = "123e4567-e89b-42d3-a456-426614174001";
 const secret = "0123456789abcdef0123456789abcdef";
-const baseDomain = "preview.game9k.net";
-const appBaseDomain = "game9k.com";
+const workerOrigin = "https://game9k-isolated-preview.example-account.workers.dev";
 
 function makeEnv() {
   const calls = { get: 0, head: 0 };
@@ -21,9 +20,7 @@ function makeEnv() {
   return {
     calls,
     env: {
-      PREVIEW_BASE_DOMAIN: baseDomain,
-    APP_BASE_DOMAIN: appBaseDomain,
-      PREVIEW_SIGNING_SECRET: secret,
+        PREVIEW_SIGNING_SECRET: secret,
       PREVIEW_PARENT_ORIGINS: "https://game9k.com",
       SUPABASE_URL: "https://project.supabase.co",
       SUPABASE_SERVICE_ROLE_KEY: "service-role-test-key",
@@ -56,9 +53,8 @@ async function withPublishedGame(t, callback) {
   };
   t.after(() => { globalThis.fetch = originalFetch; });
   const expiresAt = Math.floor(Date.now() / 1000) + 600;
-  const url = new URL(await createPreviewHost({
-    gameId, versionId, expiresAt, baseDomain, appBaseDomain, secret, scope: "player"
-  }));
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope: "player" });
+  const url = new URL("/p/" + token + "/index.html", workerOrigin);
   await callback(url);
 }
 
