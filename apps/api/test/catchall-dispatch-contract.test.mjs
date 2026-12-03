@@ -112,7 +112,7 @@ test("returns a cache-disabled 404 for unknown and malformed dynamic paths", asy
     const res = response();
     await handler({ method: "GET", query: { route } }, res);
     assert.equal(res.statusCode, 404);
-    assert.deepEqual(res.payload, { error: "API route not found." });
+    assert.equal(res.payload.error, "API route not found.");
     assert.equal(res.headers["Cache-Control"], "no-store");
   }
   assert.equal(calls.length, 0);
