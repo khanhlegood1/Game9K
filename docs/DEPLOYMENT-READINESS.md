@@ -99,7 +99,7 @@ Cloudflare resources:
 1. Create a private inspected-build R2 bucket matching `bucket_name` in `wrangler.toml`.
 2. Bind it to the Worker as `INSPECTED_BUILDS`. The preview Worker should not receive quarantine-bucket access.
 3. Keep `workers_dev = true` and deploy with `npx wrangler deploy`; record the exact generated workers.dev origin.
-4. Set `PREVIEW_WORKER_BASE_URL` in the API/Web server environment and the same signing secret in the Worker and issuer.
+4. Set `PREVIEW_WORKER_BASE_URL` in the API/Web server environment and the same signing secret in the Worker and issuer. `PREVIEW_PARENT_ORIGINS` in `wrangler.toml` must match the exact Web origins; the current Vercel project domains are `game9k-web-khanhlegood1.vercel.app`, `game9k-web-iota.vercel.app` and `game9k-web-git-main-khanhlegood1.vercel.app`.
 5. Keep the inspected bucket private; do not enable its public development URL.
 6. Run expiry, revocation and cross-origin iframe checks in [Isolated Preview Runtime](ISOLATED-PREVIEW-RUNTIME.md).
 
