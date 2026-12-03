@@ -17,18 +17,15 @@ import playStart from "../src/routes/api/play/sessions";
 
 type RouteHandler = (req: VercelRequest, res: VercelResponse) => unknown;
 const handlers: Record<string, RouteHandler> = {
-  "GET /health": health, "GET /loyalty/me": loyalty,
-  "POST /play/sessions": playStart,
-  "GET /admin/worker/audit": adminAudit,
-  "GET /arena/battles": battles, "POST /arena/battles": battles
+  "/health": health, "/loyalty/me": loyalty, "/play/sessions": playStart,
+  "/admin/worker/audit": adminAudit, "/arena/battles": battles
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const raw = req.query.route;
   const parts = (Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : []).filter(Boolean);
   const path = "/" + parts.join("/");
-  const method = (req.method || "GET").toUpperCase();
-  let selected: RouteHandler | undefined = handlers[method + " " + path];
+  let selected: RouteHandler | undefined = handlers[path];
   const params: Record<string, string> = {};
   const match = (pattern: RegExp, names: string[], route: RouteHandler) => {
     const found = path.match(pattern);
