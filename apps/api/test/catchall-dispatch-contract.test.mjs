@@ -17,12 +17,12 @@ const handlerNames = [
 
 function loadDispatcher() {
   const transformed = source
-    .replace(/^import type .*?;\\s*/gm, "")
-    .replace(/^import (\\w+) from ["'][^"']+["'];\\s*$/gm,
-      (_match, name) => `const ${name} = globalThis.__deps.${name};`)
+    .replace(/^import type .*?;\s*/gm, "")
+    .replace(/^import (\w+) from ["'][^"']+["'];\s*$/gm,
+      (_match, name) => "const " + name + " = globalThis.__deps." + name + ";")
     .replace("export default async function handler", "async function handler");
   const compiled = stripTypeScriptTypes(
-    transformed + "\\nglobalThis.__handler = handler;\\n",
+    transformed + "\nglobalThis.__handler = handler;\n",
     { mode: "strip" }
   );
   const calls = [];
