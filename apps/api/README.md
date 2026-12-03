@@ -1,6 +1,8 @@
 # Game9K API
 
-Vercel Project: **Game9K API** · Root Directory: `apps/api` · Runtime: **Node.js Functions** (not Edge Runtime), Node.js 22+.
+Vercel Project: **Game9K API** · Root Directory: `apps/api` · Runtime: **Node.js Functions** (not Edge Runtime), Node.js 22.x.
+
+The project-level `vercel.json` explicitly selects the **Other** framework preset and maps every nested `api/**/*.ts` handler to the pinned `@vercel/node@5.5.0` runtime. This is intentional: the API is a collection of Vercel Functions, not a standalone Node HTTP server with a single `main` entrypoint. Keep the Vercel project's Root Directory set to `apps/api`.
 
 ## Implemented Functions
 
