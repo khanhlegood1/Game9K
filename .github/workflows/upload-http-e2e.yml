@@ -40,9 +40,11 @@ jobs:
           - 3310:3310
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: latest
+          version: 3.5.0
+      - name: Verify pinned Supabase CLI version
+        run: supabase --version
       - name: Start disposable Supabase Auth, PostgREST and PostgreSQL
         run: supabase start
       - name: Apply repository migrations to the disposable local stack
