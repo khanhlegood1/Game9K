@@ -26,8 +26,7 @@ Vercel Project: **Game9K API** · Root Directory: `apps/api` · Runtime: **Node.
 - `SUPABASE_SERVICE_ROLE_KEY` (server-only; never expose to browser)
 - `GAME9K_WEB_ORIGIN` (exact Web origin, e.g. `https://game9k.example.com`, no trailing slash)
 - `PREVIEW_SIGNING_SECRET` (at least 32 bytes; server-only)
-- `APP_BASE_DOMAIN` (application registrable domain)
-- `PREVIEW_BASE_DOMAIN` (separate registrable domain for untrusted game builds)
+- `PREVIEW_WORKER_BASE_URL` (exact HTTPS workers.dev origin printed by Wrangler after Worker deployment; no path, query or fragment)
 
 The Functions accept a Supabase access token in `Authorization: Bearer <access_token>` (recommended for separate Web/API domains) or the existing Supabase SSR session cookies as a compatibility fallback. The Web client must explicitly send the current access token when calling the API cross-origin; browser cookies are not assumed to be shared between Vercel hostnames. The Functions do not persist refreshed cookies; the Web app remains responsible for session refresh. CORS and all Arena requests require an exact `Origin` match. Configure Preview and Production values separately.
 
