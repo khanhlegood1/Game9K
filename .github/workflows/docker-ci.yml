@@ -9,6 +9,7 @@ on:
       - "worker/**"
       - "supabase/**"
       - "docker-compose.yml"
+      - "scripts/validate-preview-deployment-config.mjs"
       - ".dockerignore"
       - ".github/workflows/docker-ci.yml"
   push:
@@ -19,6 +20,7 @@ on:
       - "worker/**"
       - "supabase/**"
       - "docker-compose.yml"
+      - "scripts/validate-preview-deployment-config.mjs"
       - ".dockerignore"
       - ".github/workflows/docker-ci.yml"
 
@@ -44,6 +46,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate Compose configuration
         run: docker compose config --quiet
+      - name: Verify preview Worker environment wiring
+        run: node scripts/validate-preview-deployment-config.mjs
 
   build-images:
     runs-on: ubuntu-latest
