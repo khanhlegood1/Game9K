@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../api");
+const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../src/routes/api");
 const source = (path) => readFileSync(resolve(apiRoot, path), "utf8");
 
 const protectedRoutes = [

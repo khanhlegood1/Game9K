@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { stripTypeScriptTypes } from "node:module";
 
-const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../api");
+const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../src/routes/api");
 
 function loadHandler(relativePath, deps) {
   let source = readFileSync(resolve(apiRoot, relativePath), "utf8");
