@@ -1,13 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import handler from "../src/index.mjs";
-import { createPreviewHost } from "../src/security.mjs";
+import { createPreviewToken } from "../src/security.mjs";
 
 const gameId = "123e4567-e89b-42d3-a456-426614174000";
 const versionId = "123e4567-e89b-42d3-a456-426614174001";
 const secret = "0123456789abcdef0123456789abcdef";
-const appBaseDomain = "game9k.com";
-const previewBaseDomain = "preview.game9k-preview.net";
+const workerOrigin = "https://game9k-isolated-preview.example-account.workers.dev";
 
 function makeObject(body = "game asset") {
   const bytes = new TextEncoder().encode(body);
@@ -43,8 +42,6 @@ function makeEnv({ versionStatus = "preview_ready", gamePublished = true, storag
       }
     },
     PREVIEW_SIGNING_SECRET: secret,
-    PREVIEW_BASE_DOMAIN: previewBaseDomain,
-    APP_BASE_DOMAIN: appBaseDomain,
     PREVIEW_PARENT_ORIGINS: "https://game9k.com,https://www.game9k.com",
     SUPABASE_URL: "https://project.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "test-only-service-role-key"
@@ -70,22 +67,13 @@ function makeEnv({ versionStatus = "preview_ready", gamePublished = true, storag
 
 async function previewRequest(t, { scope = "developer", path = "/index.html", method = "GET" } = {}) {
   const expiresAt = Math.floor(Date.now() / 1000) + 300;
-  const previewUrl = await createPreviewHost({
-    gameId,
-    versionId,
-    expiresAt,
-    baseDomain: previewBaseDomain,
-    appBaseDomain,
-    secret,
-    scope
-  });
-  const url = new URL(previewUrl);
-  url.pathname = path;
+  const token = await createPreviewToken({ gameId, versionId, expiresAt, secret, scope });
+  const url = new URL("/p/" + token + path, workerOrigin);
   return new Request(url, { method });
 }
 
 test("fails closed when required runtime configuration is missing", async () => {
-  const response = await handler.fetch(new Request("https://invalid.example/index.html"), {
+  const response = await handler.fetch(new Request("https://game9k-isolated-preview.example-account.workers.dev/index.html"), {
     APP_BASE_DOMAIN: appBaseDomain
   });
   assert.equal(response.status, 503);
@@ -107,7 +95,7 @@ test("rejects methods other than GET and HEAD before touching dependencies", asy
 test("rejects invalid preview hostnames without querying Supabase or storage", async () => {
   const { env, calls, restore } = makeEnv();
   try {
-    const response = await handler.fetch(new Request("https://not-a-capability.preview.game9k-preview.net/index.html"), env);
+    const response = await handler.fetch(new Request("https://game9k-isolated-preview.example-account.workers.dev/p/not-a-capability/index.html"), env);
     assert.equal(response.status, 403);
     assert.equal(calls.versionLookups, 0);
     assert.equal(calls.gets, 0);
