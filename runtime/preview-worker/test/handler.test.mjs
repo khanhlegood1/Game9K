@@ -74,7 +74,7 @@ async function previewRequest(t, { scope = "developer", path = "/index.html", me
 
 test("fails closed when required runtime configuration is missing", async () => {
   const response = await handler.fetch(new Request("https://game9k-isolated-preview.example-account.workers.dev/index.html"), {
-    APP_BASE_DOMAIN: appBaseDomain
+    // intentionally incomplete configuration
   });
   assert.equal(response.status, 503);
 });
