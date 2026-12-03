@@ -1,7 +1,7 @@
 # GAME9K — disposable upload-to-release E2E plan
 
-**Tracking issue:** [#167](https://github.com/khanhlegood1/Game9K/issues/167)  
-**Status:** Phases A–D are merged and pass disposable CI. The integrated acceptance scenario covers authenticated upload → ZIP worker/ClamAV → preview → three review gates → publish → rollback using disposable services. Cloudflare production deployment is intentionally out of scope.  
+**Tracking issue:** [#167](https://github.com/khanhlegood1/Game9K/issues/167) (completed)  
+**Status:** Phases A–D are merged and pass disposable CI. The integrated acceptance scenario covers authenticated upload → ZIP worker/ClamAV → preview → three review gates → publish → rollback using disposable services. The remaining deployment and hosted-integration work is tracked by [issue #1](https://github.com/khanhlegood1/Game9K/issues/1). Cloudflare production deployment is intentionally out of scope for this test plan.  
 **Safety boundary:** Disposable local/CI services only. Never use the hosted `Game9K` Supabase project, production R2, production Vercel, or production Cloudflare resources.
 
 ## 1. Existing integration evidence
@@ -16,7 +16,7 @@
 
 A green test at one boundary must not be described as evidence for another boundary.
 
-## 2. Proposed disposable topology
+## 2. Disposable topology
 
 ```text
 Test runner
@@ -31,19 +31,13 @@ Test runner
 
 All services use generated test credentials and ephemeral volumes. CI cleanup must run with `if: always()`; no external endpoint may be accepted for storage or database tests.
 
-## 3. Execution phases
+## 3. Completed execution phases
 
 ### Phase A — identity and upload authorization (merged; CI green)
 - `apps/web/scripts/upload-http-e2e.mjs` creates disposable Auth users, grants test roles, seeds a draft game, signs in through the real password-grant endpoint and calls the Next.js upload route over HTTP.
 - The harness asserts anonymous, player and non-owner developer denials, rejects an unsafe filename, obtains a presigned MinIO URL, uploads a valid ZIP, completes twice and checks the persisted PostgreSQL state.
 - `.github/workflows/upload-http-e2e.yml` starts a local Supabase stack and private MinIO buckets; all data is test-only and cleanup is explicit.
 - `R2_ALLOW_LOCAL_HTTP=true` permits HTTP only for loopback hosts and only when `NODE_ENV` is not `production`; production endpoints remain HTTPS-only.
-- CI has not yet reported a pass for this branch. The harness is not yet evidence of worker, preview or release-gate E2E.
-- Create disposable developer A, developer B, player and reviewer identities through the local Auth service.
-- Obtain real session tokens; call the upload-intent HTTP route.
-- Assert only developer A can create an upload for a game owned by A.
-- Assert anonymous, player, reviewer and developer B receive the expected denial without creating rows or objects.
-- Assert same-origin/CSRF and content-type/size constraints.
 
 ### Phase B — upload completion and worker pipeline (merged; CI green)
 - PUT a deterministic ZIP fixture to MinIO using the returned scoped upload URL.
@@ -58,7 +52,8 @@ All services use generated test credentials and ephemeral volumes. CI cleanup mu
 - Exercise the Preview Worker with the same scoped token.
 - Assert expired, malformed and correctly signed wrong-version capabilities fail closed; non-owner developers and players cannot obtain owner preview capabilities.
 - Assert response headers enforce the configured CSP, nosniff and no credential leakage.
-- The handler reads only through the inspected-build binding adapter; quarantine storage is not exposed to the preview handler.\n- The adapter is backed by disposable MinIO and is not a Cloudflare production binding.
+- The handler reads only through the inspected-build binding adapter; quarantine storage is not exposed to the preview handler.
+- The adapter is backed by disposable MinIO and is not a Cloudflare production binding.
 
 ### Phase D — review, publish and rollback (merged; CI green)
 - Submit the inspected version for review.
@@ -68,15 +63,14 @@ All services use generated test credentials and ephemeral volumes. CI cleanup mu
 - Publish a second approved version, then rollback; verify the pointer returns to the prior approved version and object hashes remain unchanged.
 - Verify audit rows identify actor, gate, decision, reason and timestamp.
 
-## 4. CI execution
+## 4. CI maintenance requirements
 
-1. Reuse the current PostgreSQL migration bootstrap and pgTAP setup from Database/Docker CI.
-2. Start the local Supabase Auth + PostgREST services with pinned CLI/container versions; do not emulate authenticated requests with a hand-written JWT.
-3. Add a dedicated workflow job with explicit service health checks and a bounded timeout.
-4. Reuse the worker integration fixture builders and existing route/preview/release contract suites; avoid duplicating test-only business logic.
-5. Add one orchestration test that passes the same game/version/object IDs across each boundary.
-6. Capture stage-level artifacts/log summaries without tokens, secrets, ZIP contents or personal data.
-7. Run the test on pull requests touching `apps/web/**`, `apps/api/**`, `worker/**`, `runtime/preview-worker/**`, `supabase/**` or the workflow itself.
+1. Keep the PostgreSQL migration bootstrap and pgTAP setup aligned with Database/Docker CI.
+2. Keep local Supabase Auth + PostgREST services pinned; do not emulate authenticated requests with a hand-written JWT.
+3. Preserve explicit service health checks, bounded timeouts and cleanup with `if: always()`.
+4. Reuse worker integration fixture builders and route/preview/release contract suites; avoid duplicating test-only business logic.
+5. Keep stage-level artifacts/log summaries free of tokens, secrets, ZIP contents and personal data.
+6. Run the integrated test on pull requests touching `apps/web/**`, `apps/api/**`, `worker/**`, `runtime/preview-worker/**`, `supabase/**` or the workflow itself.
 
 ## 5. Completion criteria
 
