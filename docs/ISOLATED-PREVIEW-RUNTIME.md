@@ -2,79 +2,71 @@
 
 ## Architecture
 
-The Studio application does not serve untrusted HTML5 build files. A logged-in developer requests a preview token from the Next.js API after the API verifies the developer role, game ownership and `preview_ready` version status.
+The Studio application does not serve untrusted HTML5 build files. A logged-in developer requests a preview capability from the Next.js API after the API verifies the developer role, game ownership and `preview_ready` version status.
 
-The API returns a short-lived signed capability URL on a dedicated wildcard subdomain, for example:
+The API returns a short-lived signed capability URL on the Cloudflare Worker’s provider-issued `workers.dev` origin:
 
-`https://g<game-id>.v<version-id>.e<expiry>.p.s<signature>.preview.game9k.com/index.html`
+`https://<worker-subdomain>.<account-subdomain>.workers.dev/p/<signed-token>/index.html`
 
-The Cloudflare Worker verifies the HMAC signature on every request, checks the current version and publication/battle state in Supabase according to the token scope, and reads only the corresponding prefix from the private inspected R2 bucket. The Worker serves assets on the preview origin with restrictive browser security headers. The main application never proxies or executes uploaded game code.
+The token is one opaque path segment containing game ID, version ID, expiry, scope and a truncated HMAC-SHA256 signature. It is not encoded into DNS labels and is not placed in a query string. This removes the need for a custom preview domain, wildcard DNS, a wildcard certificate or any change to the existing Namecheap DNS zone.
+
+The Cloudflare Worker verifies the HMAC signature on every request, checks the current version and publication/battle state in Supabase according to the token scope, and reads only the corresponding prefix from the private inspected R2 bucket. The Worker serves assets on the separate workers.dev site with restrictive browser security headers. The main application never proxies or executes uploaded game code.
 
 ## Capability scopes and revocation
 
-The hostname signature binds the game ID, version ID, expiry and scope. The scope is not interchangeable:
+The signed token binds the game ID, version ID, expiry and scope. The scope is not interchangeable:
 
-- **Developer (`p`):** the Studio API issues a five-minute capability after checking developer/admin role, game ownership and `preview_ready` status. The Worker rechecks that the version remains `preview_ready` on every asset request.
-- **Reviewer (`r`):** the review API issues a five-minute capability after checking reviewer/admin role, `in_review` status and that the reviewer is not the game owner. The Worker rechecks `in_review` on every asset request.
-- **Arena (`a`):** the Worker accepts capabilities for up to ten minutes and requires an allowed version lifecycle status plus at least one currently open battle for the same game that includes the version.
-- **Player (`l`):** the player URL helper issues a 30-minute capability. The Worker requires the version to remain `published` and verifies that the game's current `published_version_id` still points to that exact version on every asset request.
+- **Developer (`p`):** Studio API issues a five-minute capability after checking developer/admin role, game ownership and `preview_ready` status. The Worker rechecks that the version remains `preview_ready` on every asset request.
+- **Reviewer (`r`):** Review API issues a five-minute capability after checking reviewer/admin role, `in_review` status and that the reviewer is not the game owner. The Worker rechecks `in_review` on every asset request.
+- **Arena (`a`):** Worker accepts capabilities for up to ten minutes and requires an allowed version lifecycle status plus at least one currently open battle for the same game that includes the version.
+- **Player (`l`):** Player URL helper issues a 30-minute capability. Worker requires the version to remain `published` and verifies that the game's current `published_version_id` still points to that exact version on every asset request.
 
-The Worker rejects developer, reviewer and arena expiries more than ten minutes in the future, and player expiries more than 30 minutes in the future. Expired tokens are rejected. Version status changes, publication pointer changes and battle closure revoke the corresponding capability on subsequent requests.
+Worker rejects developer, reviewer and arena expiries more than ten minutes in the future, and player expiries more than 30 minutes in the future. Expired tokens are rejected. Version status changes, publication pointer changes and battle closure revoke the corresponding capability on subsequent requests.
 
 ## Browser isolation and site boundary
 
-The Studio embeds the preview in an iframe with:
+The Studio embeds preview in an iframe with:
 
 - `sandbox="allow-scripts"`
 - no `allow-top-navigation`, `allow-popups`, `allow-downloads` or form submission permission
 - `referrerpolicy="no-referrer"`
 - fullscreen permission only
 
-The preview must be a **different site** from the Studio application, using a separate registrable domain (for example, `game9k.com` for the app and an independently owned domain such as `game9k-preview.net` for preview). A sibling such as `preview.game9k.com` is only cross-origin, not cross-site. Cross-origin separation prevents the preview from reading the parent DOM, but it does not prevent cookies scoped to `.game9k.com` from being sent to, or set by, the preview subdomain. Host-only cookies for `game9k.com` are not sent to `preview.game9k.com`.
+The preview runs on Cloudflare's `workers.dev` site, which is separate from the GAME9K application’s registrable domain. Do not attach a custom domain sharing the GAME9K registrable domain. The API issuer validates that `PREVIEW_WORKER_BASE_URL` is an HTTPS `workers.dev` origin, not the application origin. Host-only GAME9K cookies are not sent to this unrelated site.
 
-**Production security requirement:** configure `APP_BASE_DOMAIN` to the application's registrable domain (for example, `game9k.com`) and `PREVIEW_BASE_DOMAIN` to a domain under a separately owned registrable domain (for example, `preview.game9k-preview.net`). The web token issuer and Worker reject equal domains and parent/child subdomain relationships. This is a conservative boundary check, not a Public Suffix List implementation: operators must supply the actual registrable domain in `APP_BASE_DOMAIN`. Never configure a sibling subdomain as the preview domain. Do not put secrets, privileged APIs or sensitive user data on the preview site. Confirm actual cookie attributes in browser developer tools before enabling untrusted public uploads.
-
-The Worker applies a restrictive Content Security Policy, including a document-level `sandbox` directive that prevents top-level navigation, popups, downloads and form submission even if a preview URL is opened outside the intended player iframe. The policy retains only `allow-scripts`. It deliberately withholds `allow-same-origin` and `allow-pointer-lock`, as well as top-level navigation, popups, downloads and form submission. The resulting opaque iframe origin prevents the uploaded game from using same-origin storage or DOM access even within its own preview host; games requiring those capabilities must go through a separately reviewed policy change. It also disables camera/microphone/geolocation/payment/USB permissions, rejects non-GET/HEAD requests, disables caching and validates every requested asset path. GET requests support a single HTTP byte range through the R2 Workers API, including `206 Partial Content` and `416 Range Not Satisfiable`; `HEAD` remains metadata-only and does not open an asset body stream. The CSP intentionally blocks remote scripts and network APIs by default. Games that depend on external services will need an explicit reviewed allowlist in a future policy.
+The Worker applies a restrictive Content Security Policy, including a document-level `sandbox` directive that retains only `allow-scripts`. It deliberately withholds `allow-same-origin`, pointer lock, top-level navigation, popups, downloads and form submission. The resulting opaque iframe origin prevents the uploaded game from using same-origin storage or DOM access even within its own preview host; games requiring those capabilities must go through a separately reviewed policy change. It also disables camera/microphone/geolocation/payment/USB permissions, rejects non-GET/HEAD requests, disables caching and validates every requested asset path. GET requests support a single HTTP byte range through the R2 Workers API, including `206 Partial Content` and `416 Range Not Satisfiable`; `HEAD` remains metadata-only and does not open an asset body stream. The CSP intentionally blocks remote scripts and network APIs by default. Games that depend on external services will need an explicit reviewed allowlist in a future policy.
 
 This is browser-origin isolation, not a full hostile-code execution sandbox.
 
 ## Required configuration
 
-### Web application secrets
+### Web/API runtime
 
-Add to the web runtime (not `NEXT_PUBLIC_*`):
+Add to the server runtime (never `NEXT_PUBLIC_*`):
 
-- `APP_BASE_DOMAIN`: the application's registrable domain (not `www` or another subdomain).
-- `PREVIEW_BASE_DOMAIN`: the preview host/base domain on a separate registrable domain from `APP_BASE_DOMAIN`.
 - `PREVIEW_SIGNING_SECRET`: at least 32 random bytes, identical to the Worker secret.
+- `PREVIEW_WORKER_BASE_URL`: exact HTTPS workers.dev origin printed by Wrangler after deployment; no path, query or fragment.
+
+Do not configure the URL until the Worker has been deployed and its actual hostname is known. Do not invent or guess the account subdomain.
 
 ### Cloudflare Worker
 
-See `runtime/preview-worker/wrangler.toml`. Required secrets:
+See `runtime/preview-worker/wrangler.toml`. Keep `workers_dev = true`. Required secrets:
 
 - `PREVIEW_SIGNING_SECRET`
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-The Worker also needs a private R2 binding to the inspected bucket. Its R2 token/binding must not grant access to the quarantine bucket.
-
-### DNS and route
-
-- Configure a proxied wildcard DNS record for the selected dedicated preview domain.
-- Configure the matching wildcard Worker route.
-- Ensure the wildcard certificate covers the generated preview hostnames.
-- Set `PREVIEW_PARENT_ORIGINS` to the exact HTTPS Studio origins, comma-separated. No wildcard origins are accepted.
+The Worker also needs a private R2 binding to the inspected bucket. Its R2 token/binding must not grant access to the quarantine bucket. `PREVIEW_PARENT_ORIGINS` must list the exact HTTPS Studio origins, comma-separated.
 
 ## Deployment
 
-1. Apply the existing GAME9K database migrations, including the ZIP inspection migration.
-2. Select and verify a preview registrable domain separate from the application's registrable domain.
-3. Configure the private inspected R2 bucket binding in Wrangler.
-4. Set Worker secrets and exact parent origins.
-5. Deploy the Worker from `runtime/preview-worker`.
-6. Configure the web secrets and deploy the Next.js application.
-7. Verify in browser developer tools that no application session cookie is sent to the preview host and that preview content cannot set or overwrite application-domain cookies.
-8. Test with a disposable HTML5 ZIP containing root `index.html`, one JS file and one image.
-9. Confirm that the preview loads, that the preview site is cross-site from the Studio, and that direct requests after expiry or relevant version/publication/battle state changes are rejected.
+1. Create the private inspected-build R2 bucket matching `bucket_name` in Wrangler.
+2. Set Worker secrets with `npx wrangler secret put`; never commit secret values.
+3. Verify `PREVIEW_PARENT_ORIGINS` in `wrangler.toml` against actual production/staging origins.
+4. Deploy from `runtime/preview-worker/` using `npx wrangler deploy`; Wrangler provisions the workers.dev hostname.
+5. Copy the exact deployed origin into `PREVIEW_WORKER_BASE_URL` in the Web/API server environment. Set the same `PREVIEW_SIGNING_SECRET` in the issuer and Worker.
+6. Verify the Web/API deployment and test with a disposable HTML5 ZIP containing root `index.html`, one JS file and one image.
+7. Confirm the preview loads, that its site differs from the Studio site, and that direct requests after expiry or relevant version/publication/battle state changes are rejected.
 
-The repository changes do not deploy Cloudflare DNS, Worker secrets, R2 bindings or the production web application automatically.
+No Namecheap DNS records or root-domain settings need to change for this architecture. The repository changes do not deploy the Worker, provision R2, configure Worker secrets or set Vercel environment variables automatically.
